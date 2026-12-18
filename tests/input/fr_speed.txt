@@ -1,0 +1,31 @@
+# Game speed against the refresh rate (NOTES 24): first_stage.txt's start (NEW GAME -> SQUIRE -> the
+# opening, no skipping) with a snap every 20 s through the opening movie and the in-engine scenes, then
+# the first stage. Run at the console's 60 Hz and at --video_mode_refresh_rate=120: if the game steps a
+# fixed amount per frame, the 120 Hz run reaches each scene sooner.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++22000 press A 150
++3000  press A 150
++20000 snap c020
++20000 snap c040
++20000 snap c060
++20000 snap c080
++20000 snap c100
++20000 snap c120
++20000 snap c140
++20000 snap c160
++20000 snap c180
++20000 snap c200
++20000 snap c220
++20000 snap c240
++20000 snap c260
++20000 snap c280
++10000 snap c290_popup
++0     press START 150
++3000  snap c293
++0     stick L 0 1 6000
++6000  snap c299_walked
++0     quit

@@ -1,0 +1,32 @@
+# PC SETTINGS and EXIT GAME rows (kc_pc_menu, NOTES 24), from the after_create save: main menu, DOWN to
+# the last row (NEW GAME, LOAD GAME, OPTIONS, PC SETTINGS, EXIT GAME), snaps on each, A on both new rows.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++6000  snap m01_menu
++0     press DOWN 150
++1200  press DOWN 150
++1200  press DOWN 150
++1500  snap m02_pc_settings
++0     log pc: A on PC SETTINGS
++0     press A 150
++4000  snap m03_after_a
++0     press START 150
++3000  snap m04_after_b
++0     press DOWN 150
++1500  snap m05_exit_game
++0     press DOWN 150
++1500  snap m06_down_at_end
++0     log pc: A on EXIT GAME
++0     press A 150
++4000  snap m07_after_a
++0     press B 150
++3000  snap m08_after_b
++0     log pc: A on EXIT GAME, then A on Yes (the game should close)
++0     press A 150
++3000  snap m09_asked_again
++0     press A 150
++5000  snap m10_still_running
++0     quit

@@ -1,0 +1,55 @@
+# PC SETTINGS pages (kc_pc_menu, NOTES 24), from the after_create save: main menu -> PC SETTINGS (4th row)
+# -> Display (rows, Right on the second), B -> Graphics (rows), B -> Performance, B, START closes, then
+# the game's own OPTIONS to see its rows are back.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++6000  press DOWN 150
++1200  press DOWN 150
++1200  press DOWN 150
++1500  snap s01_menu_pc_settings
++0     press A 150
++4000  snap s02_top
++0     log pc: Display
++0     press A 150
++2500  snap s03_display
++0     press DOWN 150
++1500  snap s04_display_row2
++0     press RIGHT 150
++1500  snap s05_display_right
++0     press LEFT 150
++1500  press DOWN 150
++1200  press DOWN 150
++1200  press DOWN 150
++1200  press DOWN 150
++1500  snap s06_display_last
++0     press B 150
++2000  snap s07_back_top
++0     log pc: Graphics
++0     press DOWN 150
++1500  press A 150
++2500  snap s08_graphics
++0     press B 150
++2000  log pc: Performance
++0     press DOWN 150
++1500  press A 150
++2500  snap s09_performance
++0     press DOWN 150
++1500  press DOWN 150
++1500  press DOWN 150
++1500  snap s10_performance_down
++0     press B 150
++2000  log pc: close
++0     press START 150
++4000  snap s11_closed
++0     log pc: options
++0     press UP 150
++1500  press A 150
++4000  snap s12_options_top
++0     press DOWN 150
++1500  press A 150
++2500  snap s13_options_system
++0     press START 150
++3000  quit

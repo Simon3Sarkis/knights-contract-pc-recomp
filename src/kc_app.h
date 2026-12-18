@@ -20,10 +20,12 @@
 
 #include "kc_icon.h"
 #include "kc_launcher.h"
+#include "kc_menu.h"
 #include "kc_shader_prep.h"
 
 REXCVAR_DECLARE(bool, launcher);
 REXCVAR_DECLARE(bool, kc_check_setup);
+REXCVAR_DECLARE(bool, kc_pc_menu);
 
 class KnightsContractApp : public rex::ReXApp {
  public:
@@ -113,6 +115,7 @@ class KnightsContractApp : public rex::ReXApp {
   // The program's icon from the player's own game: its dashboard tile (kc_icon.cpp), for the window
   // and, as knightscontract.ico beside the exe, for shortcuts. No art ships with the port.
   void OnPostLoadXexImage() override {
+    MakeSettingsModel();
     auto ico = kc::MakeGameIcon(runtime());
     if (ico.empty()) return;
     if (!IsScriptedRun()) {
@@ -120,6 +123,24 @@ class KnightsContractApp : public rex::ReXApp {
     }
     app_context().CallInUIThreadDeferred([this, ico = std::move(ico)]() {
       if (auto* w = window()) w->SetIcon(ico.data(), ico.size());
+    });
+  }
+
+  // The settings behind the game's PC SETTINGS pages (kc_pc_menu, kc_menu.cpp): the launcher's, read
+  // from the cvars. Scripted runs change them but never save them.
+  void MakeSettingsModel() {
+    if (!REXCVAR_GET(kc_pc_menu)) return;
+    kc::SetQuitAction([this]() {
+      app_context().CallInUIThreadDeferred([this]() {
+        if (auto* w = window()) w->RequestClose();
+      });
+    });
+    app_context().CallInUIThreadDeferred([this]() {
+      rex::ui::SettingsModel::Config config;
+      if (!IsScriptedRun()) config.settings_path = UserSettingsPath();
+      config.defaults_path = rex::filesystem::GetExecutableFolder() / "knightscontract.toml";
+      config.in_game = true;
+      kc::SetSettingsModel(std::make_unique<rex::ui::SettingsModel>(window(), std::move(config)));
     });
   }
 

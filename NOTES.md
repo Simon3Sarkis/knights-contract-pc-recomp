@@ -296,6 +296,57 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       "1920 x 1080" (`game_has_1080p_mode = false`, Top Spin 3's launcher switch, SDK e729c574
       cherry-picked from topspin3) and sharper pictures come from the render scale.
     - Default stays 1x (the console's 1280x720); 2x/3x/4x are the Graphics page's choices.
+24. **PC SETTINGS and EXIT GAME in the game's own menus (2026-12-18, `kc_pc_menu`, default off =
+    console; `src/kc_menu.cpp`).** Everything is the game's own movies, screens and popup; no file of
+    the game is changed and no art ships.
+    - Main menu (title movie `menu_titlemenu.gfx`): six rows exist in the movie. LEADERBOARDS
+      (`record`, command `SELECT_RANKING`; on a PC it can only say Xbox LIVE is missing) becomes
+      **PC SETTINGS**, and the hidden sixth row (`game_extra`, INSTALL, shown when
+      `_root.select_install_enable == 1`, which this game never sets) becomes **EXIT GAME**. Texts:
+      the title's text setter `sub_8236AF38` gets ours for `game_record.text` / `game_extra.text`;
+      help lines through the message lookup `sub_82164098` (`m_title_00021/22`, asked only by the
+      title movie). A seventh row would need the movie's key handler and highlight frames patched
+      (bytecode); not done, as six rows cover both (owner's choice in `_shared/MORNING.md`).
+    - EXIT GAME asks with the game's own Yes/No popup, as the title asks its own questions
+      (`sub_8218B2E0` at 0x8218C33C): `sub_821ACB00(out, *0x82C32480, caption id, "s_360_00014" yes,
+      "s_360_00015" no)`, `keyLock` = 1, then the title's update polls `sub_821AD8C0` (0x1C while
+      asking) and `sub_821ADA10(mgr, mgr+0x3C8)` (2 yes, 3 no). Yes closes the window as its close
+      button does; No unlocks the title (`keyLock`, `_isDecideTmp` = 0). The caption is our message id
+      `kc_pc_00001`, given its text by the message hook.
+    - PC SETTINGS opens the game's options screen (`TaskFlashMenuOption`, named task UI_OPTION_MENU,
+      `menu_option_360.gfx`) by OPTIONS' own path (the command is passed on as `SELECT_OPTION`), in a PC
+      mode: the top rows Sound / System / Controller Setting read **Display / Graphics / Performance**,
+      each opens the SYSTEM page's layout (BRIGHTNESS row with its value in the label, four rows with
+      arrows, DEFAULT), filled from the SDK's settings model (the launcher's rows, `SettingsModel`).
+      Left/Right (or A) changes a row and saves to `knightscontract.user.toml` (scripted runs: not
+      saved); DEFAULT keeps the game's own Yes/No and restores the PC defaults. Map of the screen:
+      update `sub_8217C2B8` (state +0x1D4; SYSTEM rows 0xC, 0xE, 0x10, 0x12, 0x14, 0x16), labels
+      `sub_8217AA10`, values `sub_8217B5F8`, game defaults `sub_8217BEE0`, close `sub_8218A7B8`, frame
+      labels `sub_823631B0`, input `sub_821B2BB8` (pressed) / `sub_821B2C28` (repeat) on the UI
+      manager, A 0x4000, B 0x2000, START 0x8, Left 0x80|0x80000, Right 0x20|0x20000.
+    - Runs (build of 14:05, after_create save, `--kc_pc_menu=true`): `pcm2` (tests/input/pc_menu.txt):
+      the title shows NEW GAME, LOAD GAME, OPTIONS, PC SETTINGS, EXIT GAME with our help lines; EXIT
+      GAME opens the game's popup "Quit Knights Contract? Progress since your last save will be lost."
+      with Yes/No (cursor on Yes, as the game's own questions); B = No (answer 3) gives the menu back;
+      Yes (answer 2) logs "Window closing, shutting down" and the process ends. `pcs2`
+      (tests/input/pc_settings.txt): top page Display / Graphics / Performance; Display page Screen
+      mode, Display, Refresh rate, Vsync, FPS counter; Graphics Resolution, Anti-aliasing, Texture
+      filtering, Upscaling, Sharpening; Performance Frame rate, Display type, New shaders; Right on
+      Display changes it (logged); B back to the top, START closes; the game's own OPTIONS afterwards
+      reads Sound / System / Controller Setting and its SYSTEM page Brightness / Camera / Subtitles /
+      Tutorial / Restore default settings, as before.
+    - Two things found on the way: the title's help lines come by the movie's REQUEST_TEXT, not the
+      title's command handler, and the game expands tokens in them (`m_title_00021` is
+      "View the [Hard_14]."), so ours are given at the message lookup itself (any caller: only the
+      title movie asks for these two ids). The first row's text field is sized for "Brightness";
+      PC mode widens it (`text_brightness_._width` = 520) so "Screen mode:  Borderless" fits. The
+      options movie is loaded again for each opening, so the game's own screen keeps its width.
+    - In-game pause menu (`TaskFlashMenuSystem`, `menu_subsystem_inside_360.gfx`): no OPTIONS row and
+      no free row; its SYSTEM tab has two rows (quit to episode select, quit to title) whose Yes/No is
+      frames of the movie itself, driven by `sub_82189F70` (+0x1E0 cursor). PC rows there need that
+      movie and its C++ states extended. Not done yet. In-game the way out stays: quit to title, then
+      EXIT GAME.
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.
