@@ -28,7 +28,9 @@ while (-not $HaveLock) {
 }
 # The previous run's game may still be closing (it holds the GPU DLL that run_script copies).
 $t1 = Get-Date
-while ((Get-Process knightscontract -ErrorAction SilentlyContinue) -and ((Get-Date) - $t1).TotalSeconds -lt 120) { Start-Sleep 2 }
+# Only this project's exe (the SDK session runs its own knightscontract.exe elsewhere).
+while ((Get-Process knightscontract -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$root\*" }) -and
+       ((Get-Date) - $t1).TotalSeconds -lt 120) { Start-Sleep 2 }
 if (-not $HaveLock) { "Knights Contract $Name $(Get-Date -Format s)" | Out-File -Encoding utf8 $lock }
 try {
   $cache = Join-Path $root "work\cache_cold\$CacheName"

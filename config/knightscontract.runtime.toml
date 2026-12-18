@@ -21,7 +21,18 @@ resolution = '720p'
 # The console's own render resolution, 1280x720 (the SDK's default is 2x). At 2x every 3D scene and the
 # title screen showed a bright vertical line at x 1238.5 and garbage in the last 2 columns and 2-3 rows
 # (owner's report, 2026-12-18; stage1 p04/p10 at 2560x1440: columns 2477 and 2556-2557, rows 1435-1439);
-# at 1x the same spots are clean (stage1x1). Higher internal resolutions come with the Graphics settings
-# page, once these edges are fixed.
+# at 1x the same spots are clean (stage1x1). Fixed by the half-pixel switch below (NOTES 23): 2x, 3x and 4x
+# are clean and offered by the setup window's Graphics page; 1x stays the default as the console's.
 draw_resolution_scale_x = 1
 draw_resolution_scale_y = 1
+
+# Above 1x only (no effect at the console's 1x): the SDK moves scaled draws by half a pixel, which drew
+# the line and the edge garbage above at 2x. Off, stage1 p01-p04 at 2560x1440 have no line (strongest
+# column 2-9x the median, as at 1x; on: column 2556 at 50-59x, rows 1436-1438 at 35-55x). Back on: true.
+draw_resolution_scaled_half_pixel_offset = false
+
+# The game draws 1280 x 720 in the console's 1080p video mode too (run res_1080, 2026-12-18: every
+# snap 1280x720, p01 within 1.4 of the 720p run's): sharper pictures come from the render scale (2x
+# 2560x1440, 3x 3840x2160, 4x 5120x2880, all checked clean, NOTES 23), so the setup window doesn't
+# offer a "1920 x 1080" that would be 720p upscaled.
+game_has_1080p_mode = false

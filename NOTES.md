@@ -270,6 +270,32 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       "cold" runs in NOTES 18 were cold in the game's cache only; their pipeline counts hold, their hitch
       times may be lower than a fresh install's.
 
+23. **Higher resolutions without the edge lines (2026-12-18, build of 12:20, first_stage start, save
+    after_create, each run on its own copy of one cold cache; nothing else running).** The lines the
+    owner saw at 2x (a bright column at x 1238.5 of 1280, garbage in the last 2 columns and 2-3 rows)
+    come from the SDK's `draw_resolution_scaled_half_pixel_offset` (default on). Off, in the config:
+    - Measure (`tools/resdiff.py <1x run> <run>`): the scaled picture box-filtered to 1280x720, mean
+      difference from the 1x run overall / last 8 columns / last 8 rows / interior, and the strongest
+      single column and row against their neighbours as a multiple of the median (the line was a
+      column at 50-59x and rows at 35-55x with the offset on, st_base).
+    - p01 is a static tutorial popup, the same frame in every run: 2x 3.59 (right edge 3.84, bottom
+      4.59, interior 3.59), 3x 3.60 (4.85 / 4.31 / 3.59), 4x 3.52 (4.15 / 3.58 / 3.51); strongest
+      column 8.4x, 8.9x, 8.3x where the 1x run's own is 9.3x (the popup's frame edge). The edges
+      differ no more than the middle: nothing is drawn there that 1x doesn't draw.
+    - The moving snaps (p02-p12) differ 8-37 from 1x by timing alone (enemies elsewhere); their
+      strongest columns 1.9-3.5x and rows 1.6-4.0x, as 1x's own 1.8-3.4x.
+    - Looked at: 3x p04 whole and its lower-right 1280x720 at full size; 1x/2x/3x lower-right
+      quarters side by side; p01 differences 3x-1x and 2x-1x (only edges of geometry, sharper at
+      3x, and animated characters). No line, no coloured band, no edge garbage. 4x (5120x2880) ran
+      the whole script, no errors in the log.
+    - One thing seen at 3x and 2x as at 1x: faint vertical streaks in a ground shadow (p04, lower
+      right). Same at every scale, so not from the scaling; the game's own shadow filtering, not
+      chased.
+    - The game's 1080p video mode (`resolution = '1080p'`, run res_1080) draws 1280x720 too (every
+      snap 1280x720; p01 1.43 from the 720p run): the console scaled it. So the setup window hides
+      "1920 x 1080" (`game_has_1080p_mode = false`, Top Spin 3's launcher switch, SDK e729c574
+      cherry-picked from topspin3) and sharper pictures come from the render scale.
+    - Default stays 1x (the console's 1280x720); 2x/3x/4x are the Graphics page's choices.
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.
