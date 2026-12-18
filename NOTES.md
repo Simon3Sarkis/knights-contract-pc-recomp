@@ -253,6 +253,23 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     - Not explained yet: a few green pixels on character outlines, at 1x and 2x (stage1x1 p04). To compare
       with console footage.
 
+22. **Paused 2026-12-18 ~06:01** (owner: one game at a time, `_shared/ORDER.md`; Knights Contract is 2nd).
+    The game runs were closed and the turn stopped mid-work. Where it stood:
+    - 2x edge lines (NOTES 21): `--draw_resolution_scaled_half_pixel_offset=false` removes them at 2x
+      (`st_nohpo` vs `st_base`, p04/p10: no line at column 2477, clean last rows/columns, clean corners).
+      Not in the config yet. The 3x (`st_3x_nohpo`) and the game's 1080p mode (`st_1080`) runs were cut off
+      (exit 255): rerun them, then the owner's 4K check (1x vs 2x/3x/4x at the same spots: first_stage
+      p01-p03 are the same spot every run).
+    - Menus: the title movie's hidden 6th slot (cursor 5, frame `game_extra`, shown when
+      `select_install_enable` is 1; the game handles `SELECT_INSTALL` in sub_8218C9B0 -> state 22) can carry
+      PC SETTINGS with no movie change; EXIT GAME needs a 7th slot (a movie patch at load). The game's code
+      never sees cursor moves (all in the movie's onKeyDown). Nothing built yet.
+    - SDK session's offline-shaders branch (fork, 244ffd64): 0 pipelines in a cold tour with
+      `--vulkan_offline_pipelines --kc_prepare_all_shaders --kc_prepare_created_shaders`. Not merged here yet.
+      Its finding: `__GL_SHADER_DISK_CACHE=0` doesn't stop NVIDIA's Vulkan disk cache (driver 610.88), so the
+      "cold" runs in NOTES 18 were cold in the game's cache only; their pipeline counts hold, their hitch
+      times may be lower than a fresh install's.
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.
