@@ -1,0 +1,29 @@
+# From the after_create save: NEW GAME -> SQUIRE -> opening (no skipping) -> first stage. Close the
+# "Immortality" tutorial with START (its icon), then walk, attack (X), and snap every few seconds.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++22000 press A 150
++3000  press A 150
++290000 snap p01_popup
++0     press START 150
++3000  snap p02_closed
++3000  snap p03
++0     stick L 0 1 3000
++3000  snap p04_walked
++0     press X 150
++500   press X 150
++500   press X 150
++500   snap p05_attack
++3000  snap p06
++0     stick L 0.7 0.7 3000
++3000  snap p07
++0     press Y 150
++1500  snap p08_y
++3000  snap p09
++5000  snap p10
++5000  snap p11
++5000  snap p12
++0     quit

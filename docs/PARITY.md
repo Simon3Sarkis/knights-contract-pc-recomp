@@ -24,9 +24,9 @@ Runs: `tests/input/*.txt` with `tools/run_script.ps1`. Pictures: `work/snaps/<ru
 
 | Item | Status | Evidence |
 |---|---|---|
-| Opening movie | Plays | NOTES 8 |
+| Opening movie | Plays | NOTES 8-9 |
 | First in-engine cutscene | Plays | NOTES 8 |
-| First stage, play | Not reached yet | |
+| First stage, play: tutorial popup (START closes it), walk, weak / strong attacks, enemies | Works | NOTES 9, 11, `stage1` |
 | Every stage, boss, cutscene (62 WMV + in-engine) | Not checked | |
 
 ## Areas of the gate
@@ -36,8 +36,8 @@ Runs: `tests/input/*.txt` with `tools/run_script.ps1`. Pictures: `work/snaps/<ru
 | Picture | Logos and title match Xenia; rest not compared | NOTES 3 |
 | Movies | Opening and attract play | |
 | Audio | Not checked | |
-| Timing / frame rate / 50 Hz | Not measured | ANALYSIS "Frame rate and 50 Hz" |
+| Timing / frame rate / 50 Hz | 30.0 FPS everywhere measured (every second 60 Hz vblank); no 50 Hz mode in the code; not yet compared | NOTES 10 |
 | Input | Pad via scripts (system boxes included) | NOTES 4 |
 | Saves | Create and load work | NOTES 7-8 |
-| Stability | No crash so far (runs up to about 4 min) | |
+| Stability | No crash so far (runs up to about 7 min) | |
 | Content | Not checked | |

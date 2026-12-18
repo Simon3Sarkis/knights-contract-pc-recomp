@@ -63,6 +63,24 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
    Just what I need..."). One frame at about 120 s after the start of the movie was flat grey (n12): to
    check whether that is a fade in the original.
 
+9. **The opening runs on its own into the first stage** (`long1`, `new_game_long.txt`): movie (about 85 s),
+   a black frame between the movie and the in-engine cutscene (in `newgame2` it was grey: a fade, not
+   checked against Xenia yet), in-engine cutscenes (town, the knight Heinrich, "Hey you... What do you think
+   you're doing?"), then play starts about 4.5 min after picking the difficulty, with the game's tutorial
+   popup "Immortality ... Close". The popup closes with START (its icon is the START button; A and B do
+   nothing, `fps1`).
+10. **Frame rate** (`fps1`, `fps_phases.txt`, `--log_frame_stats=true`, under `_shared\locks\perf.lock`;
+    Forza 3 and GRAW 2 were running at the same time): 30.0 FPS in every phase - logos (7 windows of 2 s),
+    title (13), menu 29.9 (16), opening movie (44), in-engine cutscene (86), tutorial popup (11), play standing
+    still (19). The command processor waits about 30 ms of each 33.3 ms frame in wait_reg_mem (the vblank
+    wait): the game presents every second 60 Hz vblank. Worst frames: 98 ms once in the menu and once in play
+    (first sight of shaders, to check). No 50 Hz branch in the code: none of the 4 XGetVideoMode callers reads
+    RefreshRate (+0x14) or VideoStandard (+0x18); they read width, height and widescreen only.
+11. **First stage plays** (`stage1`, `first_stage.txt`): START closes the popup, the left stick walks, X
+    (weak) and Y (strong) attack, the game shows its control hints (Weak / Strong attacks, Grab enemies),
+    enemies fight back, the companion calls "Ahh! H-help me!". Log: no errors; one "Skipping Vulkan frame
+    presentation due to async placeholder draw usage" (a frame drawn while a shader was still compiling).
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.

@@ -25,10 +25,10 @@ the console, each written down with its evidence. Every change from stock behavi
 | Phase | Content | Status |
 |---|---|---|
 | 0. Setup | project, SDK branch, tools | Done |
-| 1. Know the game | ANALYSIS.md, supported-discs.json | Done (frame rate / 50 Hz still to measure) |
+| 1. Know the game | ANALYSIS.md, supported-discs.json | Done (30 FPS, no 50 Hz mode: NOTES 10) |
 | 2. Clean codegen | 0 unresolved, exe links | Done (28,926 functions, 0 errors) |
 | 3. Boot | logos, title, intro movie | Done (NOTES 1-5) |
-| 4. Everything works | menus, saves, first stage, every stage, every boss and cutscene, audio, movies, options, controller, rumble | In progress (NOTES 6-) |
+| 4. Everything works | menus, saves, first stage, every stage, every boss and cutscene, audio, movies, options, controller, rumble | In progress: menus, saves, first stage work (NOTES 6-11) |
 | 5. Prove 1:1 | `docs/PARITY.md` area by area against Xenia / footage | Not started |
 | 6. Package | portable folder, no game files, setup script that extracts the player's own ISO | Not started |
 

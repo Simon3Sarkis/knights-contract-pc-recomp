@@ -75,10 +75,11 @@ about 1 min, exe 64 MB.
 - The disc is PAL only (region 00FF0000). There are no 50Hz / PAL60 strings in the image.
 - Strings `_fixFrameRateFlag`, `mSceneFPS` and `PRESENTINTERVAL` exist: the engine has a fixed-rate switch and
   a per-scene FPS value.
-- `XGetVideoMode` is called from 4 places (the callers are not read yet).
-- **Not settled yet.** The plan: measure the present interval in the menus, a cutscene and play
-  (vblank count per present), and read the XGetVideoMode callers to see whether a 50 Hz mode changes
-  anything. The target is what a PAL console shows on a 60 Hz TV.
+- `XGetVideoMode` is called from 4 places; none reads RefreshRate (+0x14) or VideoStandard (+0x18), only
+  width, height and widescreen. So the game code has **no 50 Hz mode** (no branch on the TV's rate); the
+  target is a PAL console on a 60 Hz TV.
+- **Measured** (NOTES 10): 30.0 FPS in logos, title, menus, movie, cutscene and play; the game waits for
+  every second 60 Hz vblank. The 1:1 target is 30 FPS at 60 Hz (to be confirmed against Xenia / footage).
 
 ## Saves
 
