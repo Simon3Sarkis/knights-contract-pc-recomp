@@ -44,5 +44,7 @@ Runs: `tests/input/*.txt` with `tools/run_script.ps1`. Pictures: `work/snaps/<ru
 | Input | Pad via scripts (system boxes included) | NOTES 4 |
 | Saves | Create and load work | NOTES 7-8 |
 | Shaders (Stage B) | Every used shader found or caught (182 of 182: 171 from the player's files, 11 compiled by the game). First start on an empty cache: 1 pipeline built in a 16-min tour (was 236), second start 0; with the SDK's offline mode (now the default) 0 built on the first start, worst hitch 76 ms | NOTES 18, 25 |
+| PC SETTINGS / EXIT GAME (Stage B, `kc_pc_menu`, off by default) | Main menu and pause menu (System tab, second page) work: the game's own options screen with Display / Graphics / Performance pages, its own Yes/No; Yes closes the game | NOTES 24, `pcm2`, `pcs2`, `pcp7` |
+| Frame rate above 30 (Stage B) | Not offered: at 120 Hz play stays ~32 FPS (menus 60); needs engine work | NOTES 26 |
 | Stability | No crash in any run; longest 26 min (10 min of play, then pause menus); memory 2.2 -> 3.2 GB, flat in menus. Hitches up to 421 ms, 23 of 32 from first-use pipeline builds (Stage B shader prep) | NOTES 17 |
 | Content | Not checked | |

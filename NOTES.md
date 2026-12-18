@@ -341,11 +341,34 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       title movie asks for these two ids). The first row's text field is sized for "Brightness";
       PC mode widens it (`text_brightness_._width` = 520) so "Screen mode:  Borderless" fits. The
       options movie is loaded again for each opening, so the game's own screen keeps its width.
-    - In-game pause menu (`TaskFlashMenuSystem`, `menu_subsystem_inside_360.gfx`): no OPTIONS row and
-      no free row; its SYSTEM tab has two rows (quit to episode select, quit to title) whose Yes/No is
-      frames of the movie itself, driven by `sub_82189F70` (+0x1E0 cursor). PC rows there need that
-      movie and its C++ states extended. Not done yet. In-game the way out stays: quit to title, then
-      EXIT GAME.
+    - In-game pause menu (BACK in play; START is the combo list): `TaskFlashMenuSystem`,
+      `menu_subsystem_inside_360.gfx`, tabs MAP / RECORD / System. Its System tab has two rows (Quit to
+      Episode Select, Quit to Title Screen), no free row and only their frames, driven by `sub_82189F70`
+      (+0x1E0: 0 `episele`, 1 `epi_yes`, 2 `epi_no`, 3 `menu_sele`, 4 `menu_sele_yes`, 5 `menu_sele_no`);
+      its texts are set once by `sub_821886B0` while +0x1DC is 0. PC mode: moving past either end of the
+      two rows turns them into a second page, **PC SETTINGS** and **EXIT GAME** (texts swapped through the
+      text setter, +0x1DC cleared so the game sets them again, the game's own frames and help lines; down
+      and up wrap through all four rows). EXIT GAME's A opens Quit to Title's own confirm (vertical
+      Yes/No, cursor on No) with "Quit Knights Contract." / "Progress since your last save will be lost.";
+      Yes closes the game. PC SETTINGS opens the options screen in PC mode as the hub does
+      (`sub_82237018(0x82C4B018)`, `sub_821A9D88(mgr, 0x25, 0, 0, 0x25)`); the paused menu's update waits
+      while it is open (`sub_82363138(handle)`).
+    - Two things that stage needed: (1) the options movie's texture pack is in the title's and hub's UI
+      lists (`FS/ui/uif/title`, `episode`) but not the stage's (`mission`); opened without it the movie
+      asks for a loose `menu_option_360_I2D.dds`, the dirty-disc error follows and the game stops (run
+      `pcp4`). So `UI_OPTION_MENU_DDS` is loaded first into the scene's UI group as those lists do
+      (`sub_8226F6E0(*0x82C9DC00, hash, *(mgr+0x1D4), 0)`, hash `sub_829FD200`, FNV-1), freed with the
+      stage's UI at the next scene. (2) Screens draw by depth, which `sub_821A9D88` sets per UI id (options
+      500, pause tabs 600, pause page 800; `sub_8236A8D0`), so the options screen was open but under the
+      pause menu (`pcp6`); it is moved to 900.
+    - Run `pcp7` (tests/input/pc_pause.txt, after_create, first stage, `--kc_pc_menu=true`, offline shaders
+      off for the script's timing): System tab rows, down to page 2 (PC SETTINGS / EXIT GAME), wrap to page
+      1 and back; PC SETTINGS shows Options (Display / Graphics / Performance) over the paused game, the
+      Display page, START back to the pause menu's page 2; EXIT GAME's confirm, B back, Yes: "Window
+      closing, shutting down", the process ends.
+    - Scripted runs with the offline shader mode on start about 2 s later relative to the script: use
+      `--input_script_clock_from_first_poll=true` or the old timing breaks (run `pcp2`: the knight was down
+      when the script paused).
 
 25. **Shaders: the SDK's offline mode, on by default (2026-12-18).** The fork's `offline-shaders` branch
     (0e12f8d6) merged into `knightscontract` as 60e30737: the only conflicts were the earlier cherry-pick of
@@ -367,6 +390,22 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     - Config: `vulkan_offline_pipelines`, `kc_prepare_all_shaders`, `kc_prepare_created_shaders` = true. All
       three false = the stock pipeline cache. Needs Vulkan 1.3 with graphics pipeline libraries; without
       them the SDK falls back to stock.
+26. **Frame rate above 30: measured, not changed (2026-12-18, build of 14:05, tests/input/fr_speed.txt from
+    after_create: NEW GAME -> SQUIRE -> opening -> first stage, `--log_frame_stats=true`, nothing else
+    running).** `fr60` at the console's 60 Hz video mode, `fr120` with `--video_mode_refresh_rate=120`.
+    - fr60: 181 two-second windows, every one 29-30 FPS (menus, opening movie, cutscenes, play).
+    - fr120: menus and the opening part 60 FPS (windows 1-35); in-engine cutscenes and play **31-34 FPS,
+      median 32.8** (windows 36-170); the tutorial popup (game paused) 60 FPS again. So in play the game
+      holds itself near 30 at any refresh; only its menus follow the refresh (every second vblank).
+    - Game speed: the tutorial popup (end of the opening cutscenes) came 248.4 s after snap c020 in fr60
+      (the CP's vblank wait changes from 30.3 to 28.4 ms per frame there) and 246.6 s in fr120 (FPS jumps
+      to 60): 1.8 s (0.7%) sooner over about 250 s, though fr120 drew ~7% more frames in the cutscenes.
+      Same-time snaps (c160, c220, c260) look a little ahead at 120 Hz; not measured more finely.
+    - So: a higher refresh gives no smoother play in this game, only faster-drawn menus. More than 30 in
+      play means finding what holds the game at 30 (a time-based limiter, by the numbers) and then proving
+      every system's speed (animation, physics, timers, audio sync) at 60 and above: engine work, not
+      started. The console's 60 Hz stays, and the Frame rate row is hidden in the setup window and PC
+      SETTINGS (`game_frame_rate_choice = false`, SDK switch added for this).
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.

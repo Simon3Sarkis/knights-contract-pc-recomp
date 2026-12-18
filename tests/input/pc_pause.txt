@@ -1,0 +1,49 @@
+# Pause menu PC SETTINGS and EXIT GAME (kc_pc_menu, NOTES 24), from the after_create save: the first stage
+# as first_stage.txt, then BACK (pause menu, MAP tab), LB to SYSTEM, down through both pages, PC SETTINGS
+# (Display page, back, START closes), EXIT GAME (No, then Yes: the game should close).
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++22000 press A 150
++3000  press A 150
++290000 snap q00_popup
++0     press START 150
++4000  log pc: pause (BACK: MAP / RECORD / SYSTEM; START is the combo list)
++0     press BACK 150
++3000  snap q01_map
++0     press LB 150
++2500  snap q02_system
++0     press DOWN 150
++1500  snap q03_row2
++0     press DOWN 150
++1500  snap q04_page2
++0     press DOWN 150
++1500  snap q05_exit
++0     press DOWN 150
++1500  snap q06_wrap
++0     press UP 150
++1500  snap q07_back_exit
++0     press UP 150
++1500  log pc: A on pause PC SETTINGS
++0     press A 150
++4000  snap q08_pc_settings
++0     press A 150
++2500  snap q09_display
++0     press B 150
++2000  press START 150
++4000  snap q10_closed
++0     press DOWN 150
++1500  log pc: A on pause EXIT GAME
++0     press A 150
++2500  snap q11_confirm
++0     press B 150
++2000  snap q12_after_b
++0     press A 150
++2000  press UP 150
++1500  snap q13_yes
++0     log pc: Yes on EXIT GAME (the game should close)
++0     press A 150
++5000  snap q14_still_running
++0     quit

@@ -110,7 +110,7 @@ const GuestTexts& Texts() {
     GuestTexts t;
     t.select_install_enable = GuestAscii("select_install_enable");
     t.pc_settings = GuestAscii("PC SETTINGS");
-    t.pc_settings_help = GuestAscii("Change the display, graphics and frame rate settings.");
+    t.pc_settings_help = GuestAscii("Change the display, graphics and performance settings.");
     t.exit_game = GuestAscii("EXIT GAME");
     t.exit_game_help = GuestAscii("Quit Knights Contract.");
     t.exit_question = GuestAscii("Quit Knights Contract? Progress since your last save will be lost.");
@@ -121,6 +121,22 @@ const GuestTexts& Texts() {
 
 // Set while the title screen handles a command from its movie (help line requests among them).
 thread_local bool t_in_title_command = false;
+
+// The pause menu's SYSTEM tab (below).
+struct PauseMenu {
+  int page = 0;                  // 1: PC SETTINGS / EXIT GAME
+  uint32_t options = 0xFFFFFFFF;  // the options screen opened from here, while it is open
+};
+PauseMenu g_pause;  // the game's UI thread only
+// The pause menu's texts on page 1.
+std::optional<std::string> PauseText(const std::string& field) {
+  if (field == "text_quitES.text" || field == "text_quitES_gray.text") return std::string("PC SETTINGS");
+  if (field == "text_quitTM.text" || field == "text_quitTM_gray.text") return std::string("EXIT GAME");
+  if (field == "text_ESinfo.text") return std::string("Change the display, graphics and performance settings.");
+  if (field == "text_TMinfo.text") return std::string("Quit Knights Contract.");
+  if (field == "text_TMok.text") return std::string("Progress since your last save will be lost.");
+  return std::nullopt;
+}
 
 // EXIT GAME: the question's message id (its text comes from the message hook) and the title screen
 // waiting for the answer (0: none).
@@ -389,6 +405,12 @@ REX_HOOK_RAW(sub_8236AF38) {
       REXLOG_INFO("kc menu: 8236AF38 movie {} name '{}' text '{}'", int32_t(ctx.r4.u32), n, t);
     }
   }
+  if (REXCVAR_GET(kc_pc_menu) && g_pause.page == 1 && GuestPtrOk(ctx.r5.u32)) {
+    const std::string field = GuestStr(ctx.r5.u32, base);
+    if (const auto text = PauseText(field)) {
+      ctx.r6.u64 = TextBuffer(field, *text);
+    }
+  }
   if (g_pc.active && GuestPtrOk(ctx.r5.u32)) {
     const std::string field = GuestStr(ctx.r5.u32, base);
     if (const auto text = PcText(field)) {
@@ -599,6 +621,139 @@ REX_HOOK_RAW(sub_8218B2E0) {
   static const uint32_t decide_tmp = GuestAscii("_isDecideTmp");
   CallGuest(ctx, base, __imp__sub_82364E00, title, 0x820E3204, 0);  // keyLock
   CallGuest(ctx, base, __imp__sub_82364E00, title, decide_tmp, 0);
+}
+
+// --- The in-game pause menu's SYSTEM tab ----------------------------------------------------------------
+//
+// TaskFlashMenuSystem (menu_subsystem_inside_360.gfx): update sub_821886B0 (r3 task; +0x1D4 tab: 2 MAP,
+// 3 RECORD, 1 SYSTEM, 7 closing; +0x1DC 0 = set the texts again), its SYSTEM tab sub_82189F70 (+0x1E0
+// state: 0 "episele" row 1, 1 "epi_yes", 2 "epi_no", 3 "menu_sele" row 2, 4 "menu_sele_yes",
+// 5 "menu_sele_no"). Two rows, QUIT TO EPISODE SELECT and QUIT TO TITLE, no free one, and the movie
+// has only their frames. kc_pc_menu: past either end of the two rows the same two rows turn into a
+// second page, PC SETTINGS and EXIT GAME (their texts swapped, the frames the game's own). PC SETTINGS
+// opens the options screen in PC mode over the paused menu (the title's and hub's way); EXIT GAME's
+// question is QUIT TO TITLE's own (its frames, its unsaved-progress line), and Yes closes the game.
+
+constexpr uint32_t kLabelEpisele = 0x820E2E6C, kLabelMenuSele = 0x820E2E60;
+
+// Moves the SYSTEM tab's cursor as the game does (state, then the frame).
+void PauseState(PPCContext& ctx, uint8_t* base, uint32_t task, uint32_t state, uint32_t label) {
+  PPCContext probe = ctx;
+  probe.r3.u64 = REX_LOAD_U32(task + 0x1D8);
+  sub_82363138(probe, base);
+  const uint32_t movie = probe.r3.u32;
+  if (!movie) return;
+  REX_STORE_U32(task + 0x1E0, state);
+  CallGuest(ctx, base, __imp__sub_823631B0, REX_LOAD_U32(movie + 0x174), label, 1);
+}
+
+// Screens are drawn by depth (sub_821A9D88 gives each UI id one: options 500, the pause menu's tabs 600
+// and its pages 800), so the options screen opened from the pause menu would be under it: it is moved
+// above them with the game's depth setter (sub_8236A8D0, as sub_821A9D88 calls it).
+constexpr uint32_t kPauseOptionsDepth = 900;
+void RaiseScreen(PPCContext& ctx, uint8_t* base, uint32_t handle, uint32_t depth) {
+  PPCContext probe = ctx;
+  probe.r3.u64 = handle;
+  sub_82363138(probe, base);
+  if (!probe.r3.u32) return;
+  const uint32_t movie = REX_LOAD_U32(probe.r3.u32 + 0x174);
+  probe = ctx;
+  probe.r3.u64 = REX_LOAD_U32(0x82C4A8B4);  // the Flash manager
+  probe.r4.u64 = movie;
+  probe.r5.u64 = depth;
+  sub_8236A8D0(probe, base);
+}
+uint32_t UiInput(PPCContext& ctx, uint8_t* base, void (*fn)(PPCContext&, uint8_t*)) {
+  PPCContext probe = ctx;
+  probe.r3.u64 = REX_LOAD_U32(kUiManagerPtr);
+  fn(probe, base);
+  return probe.r3.u32;
+}
+
+// The pause menu's update: waits while PC SETTINGS is open over it; back on the first page when it
+// leaves the SYSTEM tab.
+REX_HOOK_RAW(sub_821886B0) {
+  const uint32_t task = ctx.r3.u32;
+  if (REXCVAR_GET(kc_pc_menu)) {
+    if (g_pause.options != 0xFFFFFFFF) {
+      PPCContext probe = ctx;
+      probe.r3.u64 = g_pause.options;
+      sub_82363138(probe, base);
+      if (probe.r3.u32) return;  // still open: the paused menu takes no input
+      g_pause.options = 0xFFFFFFFF;
+      REXLOG_INFO("kc menu: pause PC SETTINGS closed");
+    }
+    if (g_pause.page != 0 && REX_LOAD_U32(task + 0x1D4) != 1) {
+      g_pause.page = 0;
+      REX_STORE_U32(task + 0x1DC, 0);  // the game's own texts again
+    }
+  }
+  __imp__sub_821886B0(ctx, base);
+}
+
+REX_HOOK_RAW(sub_82189F70) {
+  if (!REXCVAR_GET(kc_pc_menu)) {
+    __imp__sub_82189F70(ctx, base);
+    return;
+  }
+  const uint32_t task = ctx.r3.u32;
+  const uint32_t state = REX_LOAD_U32(task + 0x1E0);
+  const uint32_t pressed = UiInput(ctx, base, sub_821B2BB8), repeat = UiInput(ctx, base, sub_821B2C28);
+  const bool down = repeat & (0x40 | 0x40000), up = repeat & (0x10 | 0x10000), a = pressed & 0x4000;
+  if ((state == 3 && down) || (state == 0 && up)) {
+    // Past the end of this page's two rows: the other page, the cursor on its near row.
+    g_pause.page ^= 1;
+    REX_STORE_U32(task + 0x1DC, 0);  // the update sets the texts again (ours on page 1)
+    CallGuest(ctx, base, sub_822C4550, 0);  // the cursor sound
+    if (state == 3) {
+      PauseState(ctx, base, task, 0, kLabelEpisele);
+    } else {
+      PauseState(ctx, base, task, 3, kLabelMenuSele);
+    }
+    return;
+  }
+  if (g_pause.page == 1 && state == 0 && a) {
+    REXLOG_INFO("kc menu: pause PC SETTINGS chosen");
+    CallGuest(ctx, base, sub_822C4550, 1);
+    g_pc.active = true;
+    g_pc.page = -1;
+    g_pc.rows.clear();
+    // The options movie's texture pack is in the title's and the hub's UI lists (FS/ui/uif/title,
+    // episode) but not a stage's (mission): load it into the scene's UI group as those lists do
+    // (sub_8226F6E0, mode 0 = loaded on return), freed with the stage's own UI at the next scene.
+    // Without it the movie asks for loose menu_option_360_I2D.dds and the game stops (run pcp4).
+    {
+      static const uint32_t dds_name = GuestAscii("UI_OPTION_MENU_DDS");
+      PPCContext probe = ctx;
+      probe.r3.u64 = dds_name;
+      sub_829FD200(probe, base);  // the table's name hash
+      const uint32_t hash = probe.r3.u32;
+      probe = ctx;
+      probe.r3.u64 = REX_LOAD_U32(0x82C9DC00);  // the UI file table
+      probe.r4.u64 = hash;
+      probe.r5.u64 = REX_LOAD_U32(REX_LOAD_U32(kUiManagerPtr) + 0x1D4);  // the scene's UI group
+      probe.r6.u64 = 0;
+      sub_8226F6E0(probe, base);
+    }
+    CallGuest(ctx, base, sub_82237018, 0x82C4B018);  // the settings as they are (the hub's call)
+    const PPCContext saved = ctx;
+    ctx.r3.u64 = REX_LOAD_U32(kUiManagerPtr);
+    ctx.r4.u64 = 0x25;
+    ctx.r5.u64 = 0;
+    ctx.r6.u64 = 0;
+    ctx.r7.u64 = 0x25;
+    sub_821A9D88(ctx, base);
+    g_pause.options = ctx.r3.u32;
+    ctx = saved;
+    RaiseScreen(ctx, base, g_pause.options, kPauseOptionsDepth);
+    return;
+  }
+  if (g_pause.page == 1 && state == 4 && a) {
+    REXLOG_INFO("kc menu: pause EXIT GAME yes");
+    if (g_quit) g_quit();
+    return;
+  }
+  __imp__sub_82189F70(ctx, base);
 }
 
 namespace kc {

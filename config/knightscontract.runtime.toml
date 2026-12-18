@@ -45,3 +45,9 @@ game_has_1080p_mode = false
 vulkan_offline_pipelines = true
 kc_prepare_all_shaders = true
 kc_prepare_created_shaders = true
+
+# Frame rate (NOTES 26): told the video mode is 120 Hz (run fr120), the menus run at 60 FPS but play and
+# in-engine cutscenes stay at about 32 (30 at the console's 60 Hz, run fr60): the game holds itself near 30
+# whatever the refresh. A higher rate gives no smoother play, only faster-drawn menus, so the console's
+# 60 Hz is kept and the setup window and PC SETTINGS offer no Frame rate row (true shows it again).
+game_frame_rate_choice = false
