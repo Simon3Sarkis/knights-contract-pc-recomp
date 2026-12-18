@@ -36,6 +36,7 @@
 #include <rex/filesystem/vfs.h>
 #include <rex/logging.h>
 #include <rex/runtime.h>
+#include <rex/system/interfaces/graphics.h>
 #include <rex/system/xmemory.h>
 
 #define XXH_INLINE_ALL
@@ -107,6 +108,7 @@ constexpr char kTitle[] = "4E4D0821";
 // OnShaderCreated's state: the cache folder and the shaders it has (set by PrepareShaders).
 std::mutex g_made_mutex;
 std::filesystem::path g_cache_dir;
+rex::system::IGraphicsSystem* g_graphics = nullptr;
 std::set<uint64_t> g_made_have;
 std::set<uint64_t> g_dumped;
 
@@ -302,7 +304,13 @@ void PrepareShaders(rex::Runtime* runtime) {
   }
   fclose(xsh);
 
-  // Pipelines whose shaders are all in the cache now.
+  // Pipelines whose shaders are all in the cache now, or will be: a shader the game compiles itself
+  // (kPrepMade) arrives while it runs, and the SDK builds the pipelines waiting for it in the
+  // background then (OnShaderCreated, IGraphicsSystem::PrepareGuestShader, SDK d32373e7 from Top Spin 3).
+  std::set<uint64_t> usable = have;
+  for (const PrepMade& m : kPrepMade) {
+    if (m.dword_count) usable.insert(m.hash);
+  }
   size_t added_pipelines = 0;
   auto add_pipelines = [&](const std::string& file, std::span<const uint8_t> header,
                            std::span<const uint8_t> records, size_t count) {
@@ -324,7 +332,7 @@ void PrepareShaders(rex::Runtime* runtime) {
       std::memcpy(&hash, r, 8);
       std::memcpy(&vs, r + 8, 8);
       std::memcpy(&ps, r + 24, 8);
-      if (present_hashes.count(hash) || !have.count(vs) || (ps && !have.count(ps))) continue;
+      if (present_hashes.count(hash) || !usable.count(vs) || (ps && !usable.count(ps))) continue;
       fwrite(r, 1, kPipelineRecordSize, f);
       ++added_pipelines;
     }
@@ -343,6 +351,7 @@ void PrepareShaders(rex::Runtime* runtime) {
               added_shaders, added_pipelines, blobs_read, failed_shaders, added_made, ms);
   std::lock_guard<std::mutex> lock(g_made_mutex);
   g_cache_dir = dir;
+  g_graphics = runtime->graphics_system();
   g_made_have = have;
 }
 
@@ -379,6 +388,14 @@ void OnShaderCreated(uint32_t type, const uint8_t* ucode, size_t size) {
       w[3] = uint8_t(patch.value);
     }
     if (XXH3_64bits(drawn.data(), drawn.size()) != m.hash) continue;
+    // Not in the cache at this start: the GPU loads it now and builds the recorded pipelines that use
+    // it in the background, before the game's first draw with it (on the first start these shaders
+    // are made during the boot logos, seconds before the menus use them).
+    if (g_graphics) {
+      std::vector<uint32_t> words(m.dword_count);
+      std::memcpy(words.data(), drawn.data(), drawn.size());
+      g_graphics->PrepareGuestShader(m.type, words.data(), m.dword_count);
+    }
     const auto path = g_cache_dir / (std::string(kTitle) + ".kc_made.xsh");
     const bool fresh = !std::filesystem::exists(path);
     if (FILE* f = rex::filesystem::OpenFile(path, "ab")) {

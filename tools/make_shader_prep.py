@@ -37,6 +37,31 @@ import zlib
 import numpy as np
 import xxhash
 
+NOP_EXPORT = (0xC8000000, 0x00000000, 0x02000000)  # an output write the draw replaced (unused interpolator)
+
+
+def draw_time_rewrite(created, drawn):
+    """Whether two same-size vertex shaders differ only the way the game's draws rewrite one: within
+    3-word instructions that are vertex fetches in both (same fetch constant; format, stride and
+    destination may change), an output write replaced by NOP_EXPORT (an interpolator the pixel shader
+    doesn't read) or moved to another interpolator slot. Measured 2026-12-18: the game-compiled vertex shaders drawn in coldoff2 differ from
+    their creation form in 8-16 of 27-39 words, all of these two kinds (NOTES 18)."""
+    if len(created) % 3:
+        return False
+    for i in range(0, len(created), 3):
+        a, b = tuple(int(x) for x in created[i:i + 3]), tuple(int(x) for x in drawn[i:i + 3])
+        if a == b or b == NOP_EXPORT:
+            continue
+        # vertex fetch in both, same fetch constant (bits 20-24)
+        if a[0] & 0x1F == 0 and b[0] & 0x1F == 0 and (a[0] >> 20) & 0x1F == (b[0] >> 20) & 0x1F:
+            continue
+        # an output write moved to another interpolator slot (export register, low byte of word 0)
+        if (a[0] ^ b[0]) & ~0xFF == 0 and a[1:] == b[1:] and a[0] >> 24 == 0xC8:
+            continue
+        return False
+    return True
+
+
 TITLE = '4E4D0821'
 IMAGE_BASE = 0x82000000
 PIPELINE_RECORD = 68  # PipelineStoredDescription: description hash (8) + PipelineDescription (60)
@@ -223,8 +248,9 @@ def main():
             for ch, (ct, cu) in created.items():
                 if ct != t or len(cu) != len(ucode):
                     continue
-                diff = np.nonzero(np.frombuffer(cu, dtype='>u4') != want)[0]
-                if len(diff) > MAX_PATCHED_FRACTION * len(want):
+                have = np.frombuffer(cu, dtype='>u4')
+                diff = np.nonzero(have != want)[0]
+                if len(diff) > MAX_PATCHED_FRACTION * len(want) and not draw_time_rewrite(have, want):
                     continue
                 if best is None or len(diff) < len(best[1]):
                     best = (ch, diff)

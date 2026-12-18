@@ -185,3 +185,6 @@ KC_MENU_COMMAND_HOOK(8218E148)
 REX_HOOK_RAW(sub_8236AEA8) { MenuName("8236AEA8", ctx.r4.u32, ctx.r5.u32, base); __imp__sub_8236AEA8(ctx, base); }
 REX_HOOK_RAW(sub_8236B340) { MenuName("8236B340", ctx.r4.u32, ctx.r5.u32, base); __imp__sub_8236B340(ctx, base); }
 REX_HOOK_RAW(sub_8236B200) { MenuName("8236B200", ctx.r4.u32, ctx.r5.u32, base); __imp__sub_8236B200(ctx, base); }
+// sub_82364E00 (task r3, name r4, bool r5): sets a variable in the task's movie (title: "keyLock";
+// TaskFlashMenuDialogEx: "_enable_yes_no").
+REX_HOOK_RAW(sub_82364E00) { MenuName("82364E00", ctx.r5.u32, ctx.r4.u32, base); __imp__sub_82364E00(ctx, base); }
