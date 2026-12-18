@@ -77,6 +77,7 @@ class KnightsContractApp : public rex::ReXApp {
     options.game_path = defaults.game_data_root;
     options.settings_path = UserSettingsPath();
     options.defaults_path = rex::filesystem::GetExecutableFolder() / "knightscontract.toml";
+    if (!REXCVAR_GET(kc_pc_menu)) options.game_menus_note.clear();  // the game's menus as the console's
     options.picker_hint =
         "Select your Knights Contract disc image (.iso), read as it is, or an extracted game folder.";
     // "Build shaders now": this program again, without a window, on the same folders.

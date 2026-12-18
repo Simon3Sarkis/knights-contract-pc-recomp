@@ -406,6 +406,17 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       every system's speed (animation, physics, timers, audio sync) at 60 and above: engine work, not
       started. The console's 60 Hz stays, and the Frame rate row is hidden in the setup window and PC
       SETTINGS (`game_frame_rate_choice = false`, SDK switch added for this).
+27. **Setup window seen on screen (2026-12-18, frames from the game's own presenter,
+    `--present_capture_interval_ms=2500`, `--launcher=true`, own user-data and cache folders).** `launcher1`:
+    the window (2560x1440 capture) shows KNIGHTS CONTRACT, the game row "Ready: Knights Contract (Europe),
+    the version this port was made and tested with.", tabs Display / Graphics / Performance / Audio /
+    Controls, Restore defaults / Quit / Play; Play (`--launcher_autoplay_ms=12000`) boots to the logos
+    (HEXA DRIVE at 26.8 s). `launcher3` (`--options_menu_tab=2`): Performance shows Display type, New
+    shaders, Build shaders, no Frame rate row; its hint and the footer no longer mention things this game
+    doesn't have by default (SDK: the frame-rate hint follows `game_frame_rate_choice`; the footer's
+    "In the game: PC SETTINGS..." is `Options::game_menus_note`, cleared by the app while `kc_pc_menu` is
+    off). The settings file the first run wrote next to the test exe was removed afterwards.
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.

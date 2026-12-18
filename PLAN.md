@@ -57,14 +57,16 @@ The owner's order (2026-12-18), with status:
    the cold run with it, then tours of more stages, bosses, cutscenes and every resolution.
 2. **Setup window.** Done in code (`kc_launcher.cpp`, `kc_icon.cpp`): the disc image or folder checked
    against the European Default.xex, "Build now" prepares every shader with a progress bar, the icon is the
-   game's own dashboard tile read from the player's disc, later starts go straight to the game. Not yet
-   seen on screen by a person.
+   game's own dashboard tile read from the player's disc, later starts go straight to the game. Seen on
+   screen through the game's frame capture (NOTES 27); not yet by a person.
 3. **PC SETTINGS and EXIT GAME** in the game's own main and pause menus, from its UI files, with its own
-   Yes/No popup. Not started.
+   Yes/No popup. Done, switch `kc_pc_menu` (off by default): main menu (LEADERBOARDS -> PC SETTINGS,
+   hidden sixth row -> EXIT GAME) and the pause menu's System tab (second page) (NOTES 24).
 4. **Settings pages.** Display (window mode, output resolution, refresh; 16:9 only), Graphics (internal
    resolution: console 1280x720, 1080p, 1440p, 4K, no artifacts), Frame rate (30 default; 60/120/144/
-   display/unlimited with no change of game speed, proven by stopwatch and lip sync). Not started. Note:
-   the SDK's `draw_resolution_scale` defaults to 2, so test runs so far render at 2560x1440.
+   display/unlimited with no change of game speed, proven by stopwatch and lip sync). Pages done (PC
+   SETTINGS and the setup window). Resolutions 1x-4x clean (NOTES 23); 1080p mode hidden (draws 720p).
+   Frame rate: the game holds ~30 in play at any refresh (NOTES 26): engine work, not started; row hidden.
 5. **Owner play checks** when a person's eyes are needed.
 
 ## 5. Stage C: Steam Deck, locked 60
