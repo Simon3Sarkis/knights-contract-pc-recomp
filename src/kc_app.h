@@ -18,6 +18,7 @@
 #include <rex/ui/overlay/launcher_overlay.h>
 #include <rex/ui/windowed_app_context.h>
 
+#include "kc_icon.h"
 #include "kc_launcher.h"
 #include "kc_shader_prep.h"
 
@@ -46,8 +47,9 @@ class KnightsContractApp : public rex::ReXApp {
     paths.game_data_root = kc::FindGame(exe_dir);
   }
 
-  // The launcher: shown before the game when there is no playable game yet, or when turned on
-  // (launcher = true); scripted runs never show it.
+  // The launcher: shown at the first start (no shader cache yet: the player can prepare the shaders
+  // there), while there is no playable game, or always with launcher = true. Later starts go straight
+  // to the game. Scripted runs never show it.
   std::optional<rex::PathConfig> OnFinalizePaths(
       const rex::PathConfig& defaults, std::function<void(rex::PathConfig)> resume) override {
     const auto check = kc::CheckGame(defaults.game_data_root);
@@ -56,8 +58,16 @@ class KnightsContractApp : public rex::ReXApp {
     if (REXCVAR_GET(kc_check_setup)) {
       std::exit(check.ok ? 0 : 2);  // the check only (tests, support): no window, no game
     }
-    if (IsScriptedRun() || (check.ok && !REXCVAR_GET(launcher)) || !imgui_drawer()) {
+    std::error_code ec;
+    const bool first_start = !std::filesystem::exists(
+        defaults.cache_root / "shaders" / "shareable" / "4E4D0821.xsh", ec);
+    if (IsScriptedRun() || (check.ok && !first_start && !REXCVAR_GET(launcher)) || !imgui_drawer()) {
       return defaults;
+    }
+    // The icon saved at an earlier start (made from the game), before the game is loaded.
+    if (auto ico = kc::ReadIconFile(rex::filesystem::GetExecutableFolder() / "knightscontract.ico");
+        !ico.empty()) {
+      window()->SetIcon(ico.data(), ico.size());
     }
     rex::ui::LauncherDialog::Options options;
     options.title = "Knights Contract";
@@ -99,6 +109,19 @@ class KnightsContractApp : public rex::ReXApp {
   // pipelines in the shader cache, so the SDK builds them before the first frame
   // (kc_prepare_shaders, kc_shader_prep.cpp).
   void OnPreLaunchModule() override { kc::PrepareShaders(runtime()); }
+
+  // The program's icon from the player's own game: its dashboard tile (kc_icon.cpp), for the window
+  // and, as knightscontract.ico beside the exe, for shortcuts. No art ships with the port.
+  void OnPostLoadXexImage() override {
+    auto ico = kc::MakeGameIcon(runtime());
+    if (ico.empty()) return;
+    if (!IsScriptedRun()) {
+      kc::SaveIcon(ico, rex::filesystem::GetExecutableFolder() / "knightscontract.ico");
+    }
+    app_context().CallInUIThreadDeferred([this, ico = std::move(ico)]() {
+      if (auto* w = window()) w->SetIcon(ico.data(), ico.size());
+    });
+  }
 
  private:
   static bool IsScriptedRun() { return !rex::cvar::Query<std::string>("input_script").empty(); }

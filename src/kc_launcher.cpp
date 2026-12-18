@@ -23,9 +23,10 @@
 #include <rex/logging.h>
 #include <rex/system/xtypes.h>
 
-REXCVAR_DEFINE_BOOL(launcher, true, "Knights Contract",
-                    "Show the launcher (the game disc, settings, shader preparation) before the game "
-                    "starts. Scripted runs (input_script) skip it; without a game it is shown anyway");
+REXCVAR_DEFINE_BOOL(launcher, false, "Knights Contract",
+                    "Show the launcher (the game disc, settings, shader preparation) at every start. "
+                    "It is shown anyway at the first start and while no playable game is set up; "
+                    "scripted runs (input_script) never show it");
 REXCVAR_DEFINE_BOOL(kc_check_setup, false, "Knights Contract",
                     "Log which game would be used and its check, then exit: 0 = playable");
 
