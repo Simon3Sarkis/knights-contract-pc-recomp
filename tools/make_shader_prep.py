@@ -24,7 +24,8 @@ Add --made <file> (a dump from a run with --kc_dump_created_shaders=<file>) to c
 compiles itself (Scaleform, the movie player): matched by type and size against the cached shaders
 not found in any file, they become PrepMade entries (hash at creation -> hash drawn + patches); the port
 saves them in the player's cache when the game creates them, for the next start.
-Add --all to list every shader in the game's files, not only those in the caches (translated at start;
+Every shader in the game's files is listed: those seen in the caches first (kPrepUsedShaderCount), then
+the rest, which the port adds only with kc_prepare_all_shaders (for the SDK's offline pipeline libraries;
 pipelines still come only from the caches).
 """
 import glob
@@ -119,7 +120,7 @@ def main():
     if len(args) < 3:
         sys.exit(__doc__)
     game, image_path, cache_dirs = args[0], args[1], args[2:]
-    list_all = '--all' in sys.argv
+    list_all = True
 
     # Shaders and pipelines from every cache.
     shaders, xsh_header = {}, None
@@ -302,10 +303,11 @@ def main():
     lines += ['};', '']
     patch_list = []
     lines.append('constexpr PrepShader kPrepShaders[] = {')
-    for h, (t, si, o, n, patches) in sorted(recipes.items()):
+    ordered = sorted(recipes.items(), key=lambda kv: (kv[0] not in shaders, kv[0]))
+    for h, (t, si, o, n, patches) in ordered:
         lines.append(f'    {{0x{h:016X}ull, {t}, {index[si]}, {o}, {n}, {len(patch_list)}, {len(patches)}}},')
         patch_list += patches
-    lines += ['};', '', 'constexpr PrepMade kPrepMade[] = {']
+    lines += ['};', f'constexpr size_t kPrepUsedShaderCount = {seen};', '', 'constexpr PrepMade kPrepMade[] = {']
     for h, (ch, t, n, patches) in sorted(made.items()):
         lines.append(f'    {{0x{ch:016X}ull, 0x{h:016X}ull, {t}, {n}, {len(patch_list)}, {len(patches)}}},')
         patch_list += patches

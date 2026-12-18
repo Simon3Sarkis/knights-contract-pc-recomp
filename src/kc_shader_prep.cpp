@@ -65,6 +65,18 @@ REXCVAR_DEFINE_BOOL(kc_prepare_shaders, true, "Knights Contract",
                     "while each is first used). Off: each builds the first time a scene shows it")
     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
 
+REXCVAR_DEFINE_BOOL(kc_prepare_all_shaders, false, "Knights Contract",
+                    "With kc_prepare_shaders: also add every shader in the game's files that no recorded "
+                    "run used (about 1,150 more), for the SDK's vulkan_offline_pipelines. Off: only the "
+                    "shaders recorded in play")
+    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
+
+REXCVAR_DEFINE_BOOL(kc_prepare_created_shaders, false, "Knights Contract",
+                    "Hand every shader the game creates to the GPU at once (IGraphicsSystem::"
+                    "PrepareGuestShader), not only the ones it compiles itself; for the SDK's "
+                    "vulkan_offline_pipelines. Off: only the game-compiled shaders")
+    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
+
 namespace kc {
 namespace {
 
@@ -110,6 +122,7 @@ std::mutex g_made_mutex;
 std::filesystem::path g_cache_dir;
 rex::system::IGraphicsSystem* g_graphics = nullptr;
 std::set<uint64_t> g_made_have;
+std::set<uint64_t> g_created_sent;  // kc_prepare_created_shaders: each sent once
 std::set<uint64_t> g_dumped;
 
 // An open game file, read in pieces.
@@ -237,7 +250,10 @@ void PrepareShaders(rex::Runtime* runtime) {
   // Missing shaders, grouped by source (each file or stream is read once). Sources of one file are
   // read with one open file.
   std::map<uint32_t, std::vector<const PrepShader*>> by_source;
-  for (const PrepShader& s : kPrepShaders) {
+  const size_t listed = REXCVAR_GET(kc_prepare_all_shaders) ? std::size(kPrepShaders)
+                                                              : kPrepUsedShaderCount;
+  for (size_t i = 0; i < listed; ++i) {
+    const PrepShader& s = kPrepShaders[i];
     if (!have.count(s.hash)) by_source[s.source].push_back(&s);
   }
   size_t added_shaders = 0, failed_shaders = 0, blobs_read = 0;
@@ -372,6 +388,11 @@ void OnShaderCreated(uint32_t type, const uint8_t* ucode, size_t size) {
     }
   }
   if (!REXCVAR_GET(kc_prepare_shaders) || g_cache_dir.empty()) return;
+  if (REXCVAR_GET(kc_prepare_created_shaders) && g_graphics && g_created_sent.insert(created).second) {
+    std::vector<uint32_t> words(size / 4);
+    std::memcpy(words.data(), ucode, size);
+    g_graphics->PrepareGuestShader(type, words.data(), uint32_t(size / 4));
+  }
   for (const PrepMade& m : kPrepMade) {
     if (m.created_hash != created || m.type != type || size_t(m.dword_count) * 4 != size ||
         g_made_have.count(m.hash)) {
