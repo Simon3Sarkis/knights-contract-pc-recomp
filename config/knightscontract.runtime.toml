@@ -17,3 +17,11 @@ gpu_backend = 'vulkan'
 
 # Video mode the game reads (VdQueryVideoMode): 720p, as a 360 set to 720p HDMI/component output.
 resolution = '720p'
+
+# The console's own render resolution, 1280x720 (the SDK's default is 2x). At 2x every 3D scene and the
+# title screen showed a bright vertical line at x 1238.5 and garbage in the last 2 columns and 2-3 rows
+# (owner's report, 2026-12-18; stage1 p04/p10 at 2560x1440: columns 2477 and 2556-2557, rows 1435-1439);
+# at 1x the same spots are clean (stage1x1). Higher internal resolutions come with the Graphics settings
+# page, once these edges are fixed.
+draw_resolution_scale_x = 1
+draw_resolution_scale_y = 1

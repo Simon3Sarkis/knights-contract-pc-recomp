@@ -37,11 +37,12 @@ Runs: `tests/input/*.txt` with `tools/run_script.ps1`. Pictures: `work/snaps/<ru
 
 | Area | Status | Evidence |
 |---|---|---|
-| Picture | Logos and title match Xenia; brightness card steps even; rest not compared (Xenia can't be driven here) | NOTES 3, 12, 13 |
+| Picture | Logos and title match Xenia; brightness card steps even; rest not compared (Xenia can't be driven here). Renders at the console's 1280x720 (the SDK's 2x default drew edge lines in 3D scenes); small green specks on character outlines at 1x and 2x, not yet explained | NOTES 3, 12, 13, 21 |
 | Movies | Opening (RTM0001) and attract (MOV0001) play; 60 others not checked | NOTES 9, 16 |
 | Audio | No underruns, no empty frames, no clipping, real time over 6.5 min; title music length matches Xenia; level 4.2-4.7 dB below Xenia from the SDK's normalised stereo fold (prevents clipping) | NOTES 14 |
 | Timing / frame rate / 50 Hz | 30.0 FPS everywhere measured (every second 60 Hz vblank); Xenia 29.9-30.1 FPS; no 50 Hz mode in the code | NOTES 10, 12 |
 | Input | Pad via scripts (system boxes included) | NOTES 4 |
 | Saves | Create and load work | NOTES 7-8 |
+| Shaders (Stage B) | Every used shader found or caught (182 of 182: 171 from the player's files, 11 compiled by the game). First start on an empty cache: 1 pipeline built in a 16-min tour (was 236), second start 0 | NOTES 18 |
 | Stability | No crash in any run; longest 26 min (10 min of play, then pause menus); memory 2.2 -> 3.2 GB, flat in menus. Hitches up to 421 ms, 23 of 32 from first-use pipeline builds (Stage B shader prep) | NOTES 17 |
 | Content | Not checked | |

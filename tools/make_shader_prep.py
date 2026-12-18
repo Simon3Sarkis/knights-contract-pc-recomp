@@ -223,6 +223,16 @@ def main():
             rebuilt[i * 4:i * 4 + 4] = struct.pack('>I', v)
         assert xxhash.xxh3_64_intdigest(bytes(rebuilt)) == h
         recipes[h] = (t, si, o, n, patches)
+    # Raw microcode in the program image, outside any container: D3D's own built-in shaders (2 vertex
+    # shaders used in play, at 0x82000770 and 0x82000CD0; found 2026-12-18, NOTES 18).
+    for h, (t, ucode) in shaders.items():
+        if h in recipes:
+            continue
+        o = blobs[0].find(ucode)
+        while o >= 0 and o % 4:
+            o = blobs[0].find(ucode, o + 1)
+        if o >= 0:
+            recipes[h] = (t, 0, o, len(ucode) // 4, [])
     seen = len(recipes)
     if list_all:
         for h, (t, si, o, u) in every.items():

@@ -15,7 +15,13 @@ $scriptPath = (Resolve-Path $Script).Path
 if (-not $Name) { $Name = [IO.Path]::GetFileNameWithoutExtension($scriptPath) + '_' + (Get-Date -Format 'HHmmss') }
 
 # Same staging as iterate.ps1: runtime DLLs, config, game junction.
-Get-ChildItem (Join-Path $root 'third_party\rexglue-sdk\out\win-amd64') -Filter *.dll | Copy-Item -Destination $bin -Force
+# A DLL that is already current is left alone: another run of this game may have it open.
+Get-ChildItem (Join-Path $root 'third_party\rexglue-sdk\out\win-amd64') -Filter *.dll | ForEach-Object {
+  $dest = Join-Path $bin $_.Name
+  if (-not (Test-Path $dest) -or (Get-Item $dest).LastWriteTime -ne $_.LastWriteTime -or (Get-Item $dest).Length -ne $_.Length) {
+    Copy-Item $_.FullName $dest -Force
+  }
+}
 Copy-Item (Join-Path $root 'config\knightscontract.runtime.toml') (Join-Path $bin 'knightscontract.toml') -Force
 if (-not (Test-Path (Join-Path $bin 'game'))) { cmd /c mklink /J "$(Join-Path $bin 'game')" "$(Join-Path $root 'game')" | Out-Null }
 
@@ -30,8 +36,10 @@ $before = Get-ChildItem (Join-Path $bin 'logs') -Filter *.log -ErrorAction Silen
 # `snap <name>` lines in the script save the game's own frames to work\snaps\<Name>\<name>.bmp
 # (converted to .png at the end). They can't be covered by other windows, unlike -At screen copies.
 $snapDir = Join-Path $root "work\snaps\$Name"
+# Its own log file: with two runs at once the newest log can be the other run's (2026-12-18).
+$runLog = Join-Path $bin "logs\run_$Name.log"
 $args = @("--input_script=`"$scriptPath`"", "--user_data_root=`"$userData`"", "--cache_root=`"$cache`"",
-          "--input_script_snap_dir=`"$snapDir`"") + $GameArgs
+          "--input_script_snap_dir=`"$snapDir`"", "--log_file=`"$runLog`"") + $GameArgs
 $proc = Start-Process (Join-Path $bin 'knightscontract.exe') -WorkingDirectory $bin -ArgumentList $args -PassThru
 Start-Sleep -Seconds 1
 "run $Name (pid $($proc.Id))"
@@ -43,8 +51,9 @@ if (-not $proc.HasExited) {
   Stop-Process -Id $proc.Id -Force; "timed out after ${Timeout}s (script had no quit, or the game hung)"
 }
 
-$log = Get-ChildItem (Join-Path $bin 'logs') -Filter *.log | Where-Object { $before -notcontains $_.FullName } |
-  Sort-Object LastWriteTime | Select-Object -Last 1
+$log = if (Test-Path $runLog) { Get-Item $runLog } else { $null }
+if (-not $log) { $log = Get-ChildItem (Join-Path $bin 'logs') -Filter *.log | Where-Object { $before -notcontains $_.FullName } |
+  Sort-Object LastWriteTime | Select-Object -Last 1 }
 if (-not $log) { $log = Get-ChildItem (Join-Path $bin 'logs') -Filter *.log | Sort-Object LastWriteTime | Select-Object -Last 1 }
 $runs = Join-Path $root 'work\runs'; New-Item -ItemType Directory -Force $runs | Out-Null
 Copy-Item $log.FullName (Join-Path $runs "$Name.log") -Force

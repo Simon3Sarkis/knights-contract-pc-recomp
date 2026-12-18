@@ -174,6 +174,39 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       of the first stage; empty cache, NVIDIA driver cache off, preparation off; GRAW 2 running): 28,851
       frames, **76 pipelines built during play, 76 frames held back for a pipeline, 6 frames over 66.7 ms**
       (menu 150, opening 145, play 89/118/82/124 ms).
+    - The SDK's own count ("pipelines built" in hitch_report) only lists builds over 5 ms; the exact number
+      built during a run is the growth of the `.fbo.vk.xpso` beyond what was prepared.
+    - Prepared runs, same tour, empty cache, driver cache off, 2x render scale (pipelines built during the
+      run = cache growth; held = frames held back for a pipeline; hitches = frames over 66.7 ms):
+
+      | run | build | other games at start | prepared | built in run | held | hitches |
+      |---|---|---|---|---|---|---|
+      | coldoff2 | prep off | GRAW 2 | 0 | 236 | 76 | 6 |
+      | coldon1 | 7 game-made shaders matched, only at the next start | Forza 3 (GRAW 2 from 03:21) | 231 | 48 | 26 | 20 |
+      | coldearlyb1 | 11 matched, sent to the GPU when made (own SDK change) | Forza 3, GRAW, GRAW 2, Top Spin 3 | 272 | 17 | 4 | 22 |
+      | coldts1 | same, with SDK d32373e7 (Top Spin 3's `PrepareGuestShader`) | Forza 3, GRAW 2 x2, Top Spin 3 | 272 | 15 | 3 | 25 |
+      | coldts2 | second start on coldts1's cache | Forza 3, GRAW 2, Top Spin 3 | 287 | **0** | **0** | 32 |
+
+      - coldts1: the game made its 11 shaders at 03:57:30.26-.30; 29 of the 30 waiting pipelines were queued
+        by then, 1 more at 03:58:42 (its shader comes later). One frame was held at 03:57:30.145, before
+        the shaders existed; two in play (04:03:40, 04:10:14).
+      - The 15 built in coldts1 and 17 in coldearlyb1 were nearly all for 2 vertex shaders found nowhere in
+        the files the tool searched: they are D3D's built-in shaders, raw microcode in the program image at
+        0x82000770 and 0x82000CD0 (not in a container). `make_shader_prep.py` now searches the image for any
+        shader left over: **182 of 182 used shaders found** (171 from files, 11 made by the game), all 289
+        recorded pipelines prepared.
+    - `coldfull1` (that build, first start, empty cache, driver cache off; **1x render scale**, the new
+      default, NOTES 21; Forza 3, GRAW 2, Top Spin 3 running): 28,727 frames, **1 pipeline built during
+      the run, 1 frame held** (04:45:41, a known shader pair, vs DFBC55CA937FEB5F / ps 636887F775D5DF85,
+      in a blend state no earlier run had: 71.5 ms in the background), 36 frames over 66.7 ms, none with
+      shader work. Every pipeline seen in any run is now in the list (291).
+    - What is left: render states the tour never reaches (later stages, bosses, magic). A recorded list can
+      only hold what was seen; the SDK session "build every shader from the game files" works on pipelines
+      that depend only on the shader pair, which would close this for good.
+      - The hitches in the prepared runs are not shader builds (none built in coldts2). With 3-4 other
+        games running they point at CPU load; e.g. coldts1 04:07:07, 1,747 ms, no pipeline or shader work
+        around it. To be judged in the final run with no other game.
+
 19. **Setup window** (owner's item 2; `src/kc_launcher.cpp`, `src/kc_icon.cpp`, builds 8adbb1b, 8956122).
     - Disc check (`--kc_check_setup=true` logs it and exits, 0 = playable): the European disc image read in
       place -> "Ready", exit 0; the extracted `game` folder -> "Ready", exit 0; `README.md` -> "This file
@@ -208,6 +241,17 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     - Not found yet: what moves the flame highlight to the chosen item (not the movie's script; the game
       does not read `menuCursor` by name). Next: a run that logs every command and Scaleform call while
       moving through the menus.
+21. **Edge lines at 2x render scale** (owner's report 2026-12-18: "2 lines on the right side" and a coloured
+    line at the bottom). Every run so far used the SDK's default `draw_resolution_scale` 2 (2560x1440).
+    - At 2x, every 3D scene and the title screen (stage1 p01/p04/p10, coldearlyb1 p03/s02-s08, boot1 t15)
+      show a bright vertical line at columns 2476-2478 (x 1238.5 on the console's 1280), red and coloured
+      garbage in columns 2554-2559 and rows 1435-1439. The menus (menus1 m01) are clean.
+    - At 1x (`stage1x1`, same script and save): no line, clean last columns and rows in p01, p04, p10.
+    - Fix for Stage A: `draw_resolution_scale_x/y = 1` in `config/knightscontract.runtime.toml`, the console's
+      own resolution and the 1:1 target anyway. Higher internal resolutions (owner's item 4) need these
+      edges solved first: probably a full-screen pass (post effect) that reads past its scaled source.
+    - Not explained yet: a few green pixels on character outlines, at 1x and 2x (stage1x1 p04). To compare
+      with console footage.
 
 ## Test loop
 
