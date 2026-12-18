@@ -30,6 +30,7 @@ endif()
 set(KC_SOURCES
     src/main.cpp
     src/kc_hooks.cpp
+    src/kc_shader_prep.cpp
 )
 
 if(WIN32)
@@ -40,6 +41,8 @@ endif()
 
 # Since SDK 0.10 the Xenos GPU emulation is a runtime-loaded plugin.
 rexglue_setup_target(knightscontract GPU_PLUGINS xenos)
+# xxHash (header only, inlined) for the shader preparation's checks.
+target_include_directories(knightscontract PRIVATE ${REXSDK_DIR}/thirdparty/xxHash)
 if(WIN32)
     target_link_libraries(knightscontract PRIVATE dbghelp)
 endif()
