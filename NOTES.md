@@ -174,6 +174,33 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       of the first stage; empty cache, NVIDIA driver cache off, preparation off; GRAW 2 running): 28,851
       frames, **76 pipelines built during play, 76 frames held back for a pipeline, 6 frames over 66.7 ms**
       (menu 150, opening 145, play 89/118/82/124 ms).
+19. **Setup window** (owner's item 2; `src/kc_launcher.cpp`, `src/kc_icon.cpp`, builds 8adbb1b, 8956122).
+    - Disc check (`--kc_check_setup=true` logs it and exits, 0 = playable): the European disc image read in
+      place -> "Ready", exit 0; the extracted `game` folder -> "Ready", exit 0; `README.md` -> "This file
+      isn't an Xbox 360 disc image.", exit 2. Another Knights Contract version or another game is refused
+      (the program is built from one Default.xex: 13,250,560 bytes, FNV-1a 64 632A416A85146218).
+    - Icon: the game's dashboard tile (XDBF in the program image at 0x82DE8280, image 0x8000, 64x64 PNG of
+      Gretchen) read from guest memory after the program loads; window icon plus `knightscontract.ico`
+      beside the exe. The `FS/ui/logo` textures are only publisher logos.
+    - The SDK launcher shows at the first start (no shader cache), while no playable game is set up, or with
+      `launcher = true`; "Build now" runs the shader preparation and builds every pipeline with a progress
+      bar (`build_shaders` calls OnPreLaunchModule). Not yet seen on screen.
+20. **The game's menus, for PC SETTINGS and EXIT GAME** (owner's item 3; `tools/gfx_dump.py`,
+    `tools/xref.py`). Findings so far, nothing changed yet:
+    - The menus are Scaleform movies (`FS/ui/menu/*.gfx`, "CFX" = zlib SWF v9, ActionScript 2) with their
+      textures in `*_dds.pak` (zlib DDS, DXT5).
+    - `menu_titlemenu.gfx`: the main menu's script keeps `menuCursor` 0-5 = NEW GAME, CONTINUE (skipped and
+      hidden while `select_continue_enable` is 0), LOAD GAME, OPTIONS, LEADERBOARDS (`SELECT_RANKING`),
+      INSTALL (only when `select_install_enable`; `menuCursorMax` 4 or 5). A choice calls
+      `SendCommand('MOVE', 'SELECT_...')`; descriptions come from the game (`REQUEST_TEXT`, `m_title_000xx`).
+      The movie also holds unused text fields (Extra, Record) and frames (`game_extra`, `record`).
+    - The game side: each screen is a `TaskFlash*` class (Title, Option, Dialog, SaveLoad, Menu, ...;
+      shared base methods 0x823646E0/0x82364690/0x823647A8) whose vtable slot 4 receives the movie's
+      commands. The title's is `sub_8218C9B0` (vtable 0x820E32DC): it compares the two strings and sets
+      the task's next state (+308). New commands can be caught there by a hook.
+    - Not found yet: what moves the flame highlight to the chosen item (not the movie's script; the game
+      does not read `menuCursor` by name). Next: a run that logs every command and Scaleform call while
+      moving through the menus.
 
 ## Test loop
 

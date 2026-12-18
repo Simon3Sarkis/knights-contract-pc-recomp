@@ -47,9 +47,25 @@ Same recipe as FIFA Street 3: every option is a cvar whose default is the consol
 game's own menus (PC SETTINGS built from the game's own UI files), the same row in the RecompLauncher
 manifest, an A/B 1:1 test, a release-notes line.
 
-Planned: 4K / 8K render, proper ultra-wide (HUD kept 16:9), every shader prepared before play (the
-ShaderPack permutations plus a collection tour through every stage, cutscene and boss), PC SETTINGS and EXIT
-GAME in the game's menus, the program icon made from the player's own files at setup.
+The owner's order (2026-12-18), with status:
+
+1. **Every shader prepared before play.** Proof on a cold driver cache and a fresh install: pipeline builds
+   during play (target 0) and frames over 2x 33.3 ms (target 0), in NOTES. In progress: the game's shaders
+   rebuilt from its files and the recorded pipelines added before the first frame (`kc_shader_prep.cpp`,
+   NOTES 18); the 13 shaders the game compiles itself are kept from the first start (create hooks in
+   `kc_hooks.cpp`). Cold baseline without it: 76 pipelines built, 6 hitches on the 16-minute tour. Next:
+   the cold run with it, then tours of more stages, bosses, cutscenes and every resolution.
+2. **Setup window.** Done in code (`kc_launcher.cpp`, `kc_icon.cpp`): the disc image or folder checked
+   against the European Default.xex, "Build now" prepares every shader with a progress bar, the icon is the
+   game's own dashboard tile read from the player's disc, later starts go straight to the game. Not yet
+   seen on screen by a person.
+3. **PC SETTINGS and EXIT GAME** in the game's own main and pause menus, from its UI files, with its own
+   Yes/No popup. Not started.
+4. **Settings pages.** Display (window mode, output resolution, refresh; 16:9 only), Graphics (internal
+   resolution: console 1280x720, 1080p, 1440p, 4K, no artifacts), Frame rate (30 default; 60/120/144/
+   display/unlimited with no change of game speed, proven by stopwatch and lip sync). Not started. Note:
+   the SDK's `draw_resolution_scale` defaults to 2, so test runs so far render at 2560x1440.
+5. **Owner play checks** when a person's eyes are needed.
 
 ## 5. Stage C: Steam Deck, locked 60
 
