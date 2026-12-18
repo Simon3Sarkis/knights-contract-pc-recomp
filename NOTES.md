@@ -198,6 +198,13 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       shared base methods 0x823646E0/0x82364690/0x823647A8) whose vtable slot 4 receives the movie's
       commands. The title's is `sub_8218C9B0` (vtable 0x820E32DC): it compares the two strings and sets
       the task's next state (+308). New commands can be caught there by a hook.
+    - `menu_dialog_360.gfx` (the Yes/No box): the game sets `_caption_text`, `_yes_text`, `_no_text`,
+      `_enable_yes_no` and reads `ret_value` back (`SendEOFReturnParam`); its cursor moves in the movie's
+      own script (`_cursor01._y` from `select_y_base`). EXIT GAME can use it with its own caption.
+    - `menu_option_360.gfx` (OPTIONS): pages Sound / System / Controller, each row a `SendCommand('MOVE',
+      ...)` command (`SOUND_BGM`, `SYSTEM_BRIGHT`, `PAD_VIB`, ...): the model for PC SETTINGS pages.
+    - Debug hooks for a logged run: `--kc_log_menus=true` (`src/kc_hooks.cpp`; command handlers of eight
+      TaskFlash screens and the game's three name-based movie calls), script `tests/input/menu_log.txt`.
     - Not found yet: what moves the flame highlight to the chosen item (not the movie's script; the game
       does not read `menuCursor` by name). Next: a run that logs every command and Scaleform call while
       moving through the menus.

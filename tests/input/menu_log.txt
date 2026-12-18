@@ -1,0 +1,46 @@
+# For NOTES 20 (PC SETTINGS / EXIT GAME): with --kc_log_menus=true, from the after_create save. Main menu:
+# each item focused in turn (snap), OPTIONS opened and closed, LEADERBOARDS' box, back to the title, the
+# main menu again; then NEW GAME -> difficulty list -> back out with B.
+0      log phase: boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++6000  log phase: menu
++0     snap l01_new_game
++0     press DOWN 150
++1500  snap l02_load_game
++0     press DOWN 150
++1500  snap l03_options
++0     press DOWN 150
++1500  snap l04_leaderboards
++0     press DOWN 150
++1500  snap l05_down_at_end
++0     press UP 150
++1000  press UP 150
++1500  log phase: options
++0     press A 150
++4000  snap l06_options_open
++0     press START 150
++2500  snap l07_options_close
++0     press A 150
++4000  log phase: leaderboards
++0     press DOWN 150
++1500  press A 150
++3000  snap l08_leaderboards_box
++0     press A 150
++3000  log phase: newgame
++0     press UP 150
++1000  press UP 150
++1000  press UP 150
++1500  press A 150
++3000  snap l09_difficulty
++0     press B 150
++3000  snap l10_back
++0     log phase: title
++0     press B 150
++4000  snap l11_title
++0     press START 150
++5000  snap l12_menu_again
++0     log phase: end
++0     quit
