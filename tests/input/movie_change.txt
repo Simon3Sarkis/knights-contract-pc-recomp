@@ -1,0 +1,95 @@
+# Same start as new_game.txt; snaps every 0.5 s from 128 s to 168 s after boot (the opening
+# movie's end, the change to the in-engine cutscene: is there a flat grey frame, how long?).
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 snap n01_autosave_note
++0     press A 150
++6000  snap n02_menu
++0     press A 150
++3000  snap n03_difficulty
++0     press A 150
++3000  snap n03b
++72000 snap g000
++500   snap g001
++500   snap g002
++500   snap g003
++500   snap g004
++500   snap g005
++500   snap g006
++500   snap g007
++500   snap g008
++500   snap g009
++500   snap g010
++500   snap g011
++500   snap g012
++500   snap g013
++500   snap g014
++500   snap g015
++500   snap g016
++500   snap g017
++500   snap g018
++500   snap g019
++500   snap g020
++500   snap g021
++500   snap g022
++500   snap g023
++500   snap g024
++500   snap g025
++500   snap g026
++500   snap g027
++500   snap g028
++500   snap g029
++500   snap g030
++500   snap g031
++500   snap g032
++500   snap g033
++500   snap g034
++500   snap g035
++500   snap g036
++500   snap g037
++500   snap g038
++500   snap g039
++500   snap g040
++500   snap g041
++500   snap g042
++500   snap g043
++500   snap g044
++500   snap g045
++500   snap g046
++500   snap g047
++500   snap g048
++500   snap g049
++500   snap g050
++500   snap g051
++500   snap g052
++500   snap g053
++500   snap g054
++500   snap g055
++500   snap g056
++500   snap g057
++500   snap g058
++500   snap g059
++500   snap g060
++500   snap g061
++500   snap g062
++500   snap g063
++500   snap g064
++500   snap g065
++500   snap g066
++500   snap g067
++500   snap g068
++500   snap g069
++500   snap g070
++500   snap g071
++500   snap g072
++500   snap g073
++500   snap g074
++500   snap g075
++500   snap g076
++500   snap g077
++500   snap g078
++500   snap g079
++500   snap g080
++0     quit

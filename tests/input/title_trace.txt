@@ -1,0 +1,9 @@
+# Boot, title screen with no input; kernel trace (noisy) on from 12 s to 48 s to see how the title
+# music file (sound\BGM\e9426dfd.gtd, opened about 15 s in) is read while it plays and when it stops.
+0      log phase: boot
+12000  set log_noisy true
++0     set log_level trace
+48000  set log_level info
++0     set log_noisy false
++0     log phase: end
++2000  quit

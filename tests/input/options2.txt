@@ -1,0 +1,33 @@
+# From the after_create save: OPTIONS -> Sound (snap, B back) -> Controller Setting (snap, B) ->
+# System -> Brightness (A, snap, B) -> START to the main menu.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++6000  press DOWN 150
++1000  press DOWN 150
++1500  press A 150
++4000  press A 150
++3000  snap q01_sound
++0     press DOWN 150
++1000  snap q02_sound_row2
++0     press B 150
++3000  snap q03_back
++0     press DOWN 150
++800   press DOWN 150
++1000  press A 150
++3000  snap q04_controller
++0     press DOWN 150
++1500  snap q05_controller_row2
++0     press B 150
++3000  snap q06_back
++0     press UP 150
++1000  press A 150
++3000  press A 150
++3000  snap q07_brightness
++0     press B 150
++3000  snap q08_back
++0     press START 150
++3000  snap q09_menu
++0     quit

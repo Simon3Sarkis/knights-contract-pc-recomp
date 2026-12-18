@@ -1,0 +1,12 @@
+# Boot with no input; snaps at the same seconds as tools\xenia_snap.ps1 -At 20,25,40,60,70,80,90,100
+# (title screen, then the attract movie) for a side-by-side with Xenia.
+0      log boot
+20000  snap att_20s
+25000  snap att_25s
+40000  snap att_40s
+60000  snap att_60s
+70000  snap att_70s
+80000  snap att_80s
+90000  snap att_90s
+100000 snap att_100s
++0     quit

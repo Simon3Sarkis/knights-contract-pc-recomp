@@ -1,0 +1,4 @@
+# Boot and stay on the title screen with no input for 75 s (title music; the attract movie follows).
+0      log phase: boot
+75000  log phase: end
++0     quit

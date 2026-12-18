@@ -11,6 +11,7 @@ Disc facts: `docs/ANALYSIS.md`. Plan: `PLAN.md`. 1:1 checklist: `docs/PARITY.md`
 | While a system UI is open, the title reads an empty pad (`xam_ui_hides_input_from_title`, default on), as on the console | xam_input.cpp | The A that closes a box must not also reach the game |
 | Overlapped XEnumerate that fails completes with ERROR_FUNCTION_FAILED (as Xenia, xam_enum.cc) | xam_enum.cpp | Fresh profile got "save file appears to be damaged" (NOTES 6) |
 | Debug logs: XamContentCreate arguments and result; message box title, text, buttons, focus | xam_content.cpp, xam_ui.cpp | Debugging the save path |
+| `audio_dump_wav` (testing, default off): writes everything handed to the audio device to a WAV file | sdl_audio_driver.cpp/.h | Audio checks through the game, not the Windows mix (NOTES 14) |
 
 ## Port code
 
@@ -81,6 +82,53 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     enemies fight back, the companion calls "Ahh! H-help me!". Log: no errors; one "Skipping Vulkan frame
     presentation due to async placeholder draw usage" (a frame drawn while a shader was still compiling).
 
+12. **Xenia reference without input** (owner, 2026-12-17: the game has no title update, so the base disc is
+    the target). Xenia's keyboard input needs real key presses with its window focused
+    (GetAsyncKeyState plus a HasFocus check in its winkey driver), which would take over the desktop
+    while other sessions' games run, so Xenia is used only where no input is needed: boot, title, attract
+    movie, title music.
+    - Frame rate: Xenia's window title shows 29.93-30.05 FPS from the title to the attract movie
+      (`xenia_snap.ps1 -At 20,...,100`): the same 30 FPS as ours (NOTES 10).
+    - Title picture: whole-frame mean RGB 23.5/10.5/8.7 (Xenia, `xenia/xen1_25s`) vs 23.0/10.6/8.8 (ours,
+      `attract1/att_40s`). The Xenia captures of 2026-12-17 21:0x are dimmed (max 141 everywhere): a Windows
+      Firewall prompt for another session's graw2.exe was open on the desktop. Not used.
+13. **Main menu items** (`menus3.txt`, `options.txt`, `options2.txt`): this game closes screens with START
+    (its "Close" icon is the START button; B is "Back" inside OPTIONS pages only).
+    - LOAD GAME: save slots 01-... "No Data"; START asks "Cancel loading and return to the main menu?"
+      (Yes focused).
+    - OPTIONS: Sound (Music, SFX sliders, Restore defaults), System (Brightness, Camera horizontal /
+      vertical, Subtitles, Tutorial, Restore defaults), Controller Setting (TYPE A layout picture,
+      Vibration, Auto-Combo).
+    - Brightness test card: 11 bars measured 0, 12, 35, 62, 88, 114, 142, 170, 198, 226, 255 (even steps,
+      no crushed blacks or clipped whites).
+    - LEADERBOARDS: "You need to be signed into Xbox LIVE to access the leaderboards. OK" (right for a
+      console without LIVE). B on the main menu goes back to the title.
+14. **Audio, measured from the game's own output** (new SDK cvar `audio_dump_wav`: everything handed to the
+    device, after the fold and volume, inserted silence included; `tools/audio_check.py` from FIFA Street 3).
+    `audio1` (first_stage.txt, 393 s: title, menus, movie, cutscenes, play): after the first 5 s no
+    inserted silence (`audio_stats` silence_chunks 0 in 77 windows), guest_zero_frames 0, no clipping
+    (peak -1.0 dBFS), 5 click candidates in 6.5 min, audio at real time (187.5 frames/s).
+    - **Title / menu music stops after about 28 s.** The track `sound\BGM\e9426dfd.gtd` is about 112 s
+      long (GHS header: 5.36 M samples, 7.27 MB), but plays about 28.6 s and then the title and main
+      menu are silent until the next screen. The game stops reading the file at the same moment (128 KB
+      reads every 1.85 s, 2.1 MB read in all, `titletrace1`), so the player stops, the data is not
+      missing. **Xenia does the same**: its own audio (new `tools/proc_audio_capture.cpp`, Windows process
+      loopback: Xenia's sound only) has the title music for 27.5 s, then silence (`xenia_titleidle.wav`).
+      So this matches the reference. With `xma_use_old_decoder=false` the music plays 42 s instead: the
+      default (old) decoder is the one that matches Xenia.
+    - **Level: Xenia is 4.2 dB (L) / 4.7 dB (R) louder**, the same in every band from 20 Hz to 16 kHz. The
+      SDK's 5.1-to-stereo fold divides by 1.707 (-4.64 dB) so the fold can't clip (our peak -1.0 dBFS; it
+      would be about +3.6 dBFS without it). This headset is a stereo endpoint, so the fold is used. Not
+      changed: what the console's own stereo downmix does is not known here.
+15. **The 98 ms frames** (`fps1`): the one in the menu phase is 3 s after the difficulty is picked, when
+    loading starts (`XGIUserSetContextEx`, "NOW LOADING"). The one in "play" happened with the tutorial
+    popup open and nothing else in the log. Both once per run so far.
+
+16. **The grey frame between the opening movie and the cutscene is the game's own fade** (`moviechange1`,
+    `movie_change.txt`, snaps every 0.5 s, whole-frame mean RGB): the movie (`movie\RTM0001.wmv`) fades
+    to full white (255/254/255 for 1 s), then 199 -> 112 -> 21 -> 0 over about 1.5 s, black for 3 s, then
+    the cutscene fades in. The flat 112/111/113 frame in `newgame2` is the middle of that fade.
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.
@@ -96,5 +144,10 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
 - Running `devenv.bat` by bare name from a background shell: not found. Use its full quoted path.
 - Taking the first scanned address list as is: jump-table bases split functions (NOTES 2).
 - Looking for the LIVE box in `snap` pictures: they never show the SDK's overlay (NOTES 5).
+- Recording the Windows audio mix: other sessions' games are in it. Use `audio_dump_wav` for ours and
+  `work/bin/proc_audio_capture.exe` (tools/build_proc_audio_capture.ps1) for Xenia.
+- Comparing Xenia screen copies while a system prompt is open: Windows dims them (NOTES 12).
+- Driving Xenia by keyboard: it reads real key state with its window focused; not done on the shared
+  desktop.
 - Thinking the "damaged" message came from the device data or free-space checks (sub_8223B958): those are
   for other commands; the result code of the enumerate decides it (NOTES 6).

@@ -18,7 +18,7 @@ Checked on this PC, 2026-12-17, from `Knights Contract (Europe).iso` (read only;
 | Decrypted image | SHA-1 E391961033A90934BC89D8A5128B3F0D7B0F4186 | `rexgluerd dump-xex` |
 | Original PE name | FS.exe (internal project name "FS") | XEX header |
 | Image | base 82000000, size 00E80000, entry 82691548 | same |
-| Title update | none known: none found on the web, no `default.xexp` on the disc | web search 2026-12-17 |
+| Title update | none: the owner confirmed on 2026-12-17 that the game has no update; none on the web, no `default.xexp` on the disc. The base disc is the 1:1 target. | owner, web search 2026-12-17 |
 
 All of it is in `config/supported-discs.json`; other images are refused.
 

@@ -11,20 +11,23 @@ Runs: `tests/input/*.txt` with `tools/run_script.ps1`. Pictures: `work/snaps/<ru
 | Item | Status | Evidence |
 |---|---|---|
 | Logos: BANDAI NAMCO Games, BANDAI, HEXA DRIVE | Matches Xenia (timing and picture) | NOTES 3, `logos_vk_fix1` |
-| Title: "Press START button", copyright line | Matches Xenia | NOTES 3 |
+| Title: "Press START button", copyright line | Matches Xenia (whole-frame mean within 0.5 of 255) | NOTES 3, 12 |
 | Attract movie | Works | NOTES 2 |
 | Xbox LIVE warning (system box, focus No) | Works | NOTES 4 |
 | Fresh profile: "No save data present... Create?" | Works | NOTES 6, `create1` |
 | Create save, auto-save note, "Saving content" | Works | NOTES 7, `menu3` |
 | Existing save loads at start | Works | NOTES 8, `newgame2` |
 | Main menu, difficulty list | Works | NOTES 7 |
-| LOAD GAME, OPTIONS, LEADERBOARDS | Not checked | |
+| LOAD GAME: slots, cancel box | Works | NOTES 13 |
+| OPTIONS: Sound, System (Brightness card, camera, subtitles, tutorial), Controller Setting | Works | NOTES 13 |
+| LEADERBOARDS without LIVE: "You need to be signed into Xbox LIVE..." | Works | NOTES 13 |
+| Title / menu music: plays about 28 s, then silence until the next screen | Matches Xenia | NOTES 14 |
 
 ## Game
 
 | Item | Status | Evidence |
 |---|---|---|
-| Opening movie | Plays | NOTES 8-9 |
+| Opening movie (RTM0001.wmv), fade to white then black | Plays | NOTES 8-9, 16 |
 | First in-engine cutscene | Plays | NOTES 8 |
 | First stage, play: tutorial popup (START closes it), walk, weak / strong attacks, enemies | Works | NOTES 9, 11, `stage1` |
 | Every stage, boss, cutscene (62 WMV + in-engine) | Not checked | |
@@ -33,10 +36,10 @@ Runs: `tests/input/*.txt` with `tools/run_script.ps1`. Pictures: `work/snaps/<ru
 
 | Area | Status | Evidence |
 |---|---|---|
-| Picture | Logos and title match Xenia; rest not compared | NOTES 3 |
-| Movies | Opening and attract play | |
-| Audio | Not checked | |
-| Timing / frame rate / 50 Hz | 30.0 FPS everywhere measured (every second 60 Hz vblank); no 50 Hz mode in the code; not yet compared | NOTES 10 |
+| Picture | Logos and title match Xenia; brightness card steps even; rest not compared (Xenia can't be driven here) | NOTES 3, 12, 13 |
+| Movies | Opening (RTM0001) and attract (MOV0001) play; 60 others not checked | NOTES 9, 16 |
+| Audio | No underruns, no empty frames, no clipping, real time over 6.5 min; title music length matches Xenia; level 4.2-4.7 dB below Xenia from the SDK's normalised stereo fold (prevents clipping) | NOTES 14 |
+| Timing / frame rate / 50 Hz | 30.0 FPS everywhere measured (every second 60 Hz vblank); Xenia 29.9-30.1 FPS; no 50 Hz mode in the code | NOTES 10, 12 |
 | Input | Pad via scripts (system boxes included) | NOTES 4 |
 | Saves | Create and load work | NOTES 7-8 |
 | Stability | No crash so far (runs up to about 7 min) | |

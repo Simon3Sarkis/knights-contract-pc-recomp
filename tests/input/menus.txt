@@ -1,0 +1,39 @@
+# From the after_create save: main menu -> LOAD GAME, OPTIONS, LEADERBOARDS, each with snaps.
+# START closes a screen (its "Close" icon is the START button; B does nothing on LOAD GAME); LOAD GAME
+# then asks "Cancel loading and return to the main menu?" with Yes focused, answered with A.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++6000  snap m01_menu
++0     set log_level debug
++0     press DOWN 150
++1500  press A 150
++4000  snap m03_load
++0     press START 150
++2500  snap m04_cancel_box
++0     press A 150
++4000  snap m05_menu_back
++0     press DOWN 150
++1000  press DOWN 150
++1500  snap m06_options_focus
++0     press A 150
++4000  snap m07_options
++0     press DOWN 150
++1500  snap m08_opt_row2
++0     press DOWN 150
++1500  snap m09_opt_row3
++0     press DOWN 150
++1500  snap m10_opt_row4
++0     press DOWN 150
++1500  snap m11_opt_row5
++0     press DOWN 150
++1500  snap m12_opt_row6
++0     press START 150
++2500  snap m13_opt_close
++0     press A 150
++4000  snap m14_after_close
++0     press B 150
++3000  snap m15_after_b
++0     quit

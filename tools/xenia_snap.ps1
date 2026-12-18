@@ -1,8 +1,11 @@
 # Reference run: launch this project's copy of Xenia Canary (work\xenia, accuracy settings) on the
 # extracted game, capture its window at the given seconds, then stop it (by its process id).
-# Usage: tools\xenia_snap.ps1 -At 3,6,9 [-Prefix xen] [-OutDir work\snaps\xenia]
+# Usage: tools\xenia_snap.ps1 -At 3,6,9 [-Prefix xen] [-OutDir work\snaps\xenia] [-AudioWav work\runs\x.wav]
+# -AudioWav records Xenia's own audio only (tools\proc_audio_capture.cpp, process loopback) until the
+# last -At second.
 # Screen copies (Xenia has no in-game snap): keep the window uncovered while it runs.
-param([int[]]$At = @(5, 10, 20), [string]$OutDir = "$PSScriptRoot\..\work\snaps\xenia", [string]$Prefix = 'xen')
+param([int[]]$At = @(5, 10, 20), [string]$OutDir = "$PSScriptRoot\..\work\snaps\xenia", [string]$Prefix = 'xen',
+      [string]$AudioWav = '')
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
@@ -25,6 +28,13 @@ $xen = Join-Path $root 'work\xenia'
 $p = Start-Process (Join-Path $xen 'xenia_canary.exe') -WorkingDirectory $xen -ArgumentList "`"$(Join-Path $root 'game\Default.xex')`"" -PassThru
 $start = Get-Date
 "pid $($p.Id)"
+$cap = $null
+if ($AudioWav) {
+  $capExe = Join-Path $root 'work\bin\proc_audio_capture.exe'
+  $secs = ($At | Measure-Object -Maximum).Maximum + 1
+  $cap = Start-Process $capExe -ArgumentList "$($p.Id) `"$AudioWav`" $secs" -PassThru -NoNewWindow
+  "audio capture pid $($cap.Id) -> $AudioWav"
+}
 $HWND_TOPMOST = [IntPtr](-1); $HWND_NOTOPMOST = [IntPtr](-2)
 $SWP_NOSIZE_NOMOVE_NOACTIVATE_ASYNC = 0x0001 -bor 0x0002 -bor 0x0010 -bor 0x4000
 try {
@@ -43,8 +53,9 @@ try {
     $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($o.X, $o.Y, 0, 0, $bmp.Size); $g.Dispose()
     [SnapWin]::SetWindowPos($h, $HWND_NOTOPMOST, 0, 0, 0, 0, $SWP_NOSIZE_NOMOVE_NOACTIVATE_ASYNC) | Out-Null
     $file = Join-Path $OutDir "${Prefix}_${t}s.png"; $bmp.Save($file); $bmp.Dispose()
-    "${t}s: saved $file (${w}x${hh})"
+    "${t}s: saved $file (${w}x${hh}); window title: $($p.MainWindowTitle)"
   }
 } finally {
+  if ($cap) { $cap.WaitForExit(5000) | Out-Null; if (-not $cap.HasExited) { Stop-Process -Id $cap.Id -Force } }
   if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force; "stopped after $([int]((Get-Date) - $start).TotalSeconds)s" }
 }

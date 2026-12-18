@@ -1,0 +1,35 @@
+# From the after_create save: main menu -> OPTIONS (NEW GAME, LOAD GAME, OPTIONS: two DOWN), then
+# DOWN through the rows with snaps, open the first row, close with START (and A if it asks).
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++6000  press DOWN 150
++1000  press DOWN 150
++1500  snap o01_focus
++0     press A 150
++4000  snap o02_options
++0     press DOWN 150
++1200  snap o03
++0     press DOWN 150
++1200  snap o04
++0     press DOWN 150
++1200  snap o05
++0     press DOWN 150
++1200  snap o06
++0     press DOWN 150
++1200  snap o07
++0     press DOWN 150
++1200  snap o08
++0     press DOWN 150
++1200  snap o09
++0     press RIGHT 150
++1200  snap o10_right
++0     press LEFT 150
++1200  snap o11_left
++0     press A 150
++3000  snap o12_a
++0     press START 150
++2500  snap o13_start
++0     quit
