@@ -21,6 +21,7 @@ Runs: `tests/input/*.txt` with `tools/run_script.ps1`. Pictures: `work/snaps/<ru
 | LOAD GAME: slots, cancel box | Works | NOTES 13 |
 | OPTIONS: Sound, System (Brightness card, camera, subtitles, tutorial), Controller Setting | Works | NOTES 13 |
 | LEADERBOARDS without LIVE: "You need to be signed into Xbox LIVE..." | Works | NOTES 13 |
+| Pause menu: Episode Select, ALL RESULTS, OPTIONS, EXTRA, SAVE slot list, QUIT | Opens and works (QUIT and EXTRA not entered) | NOTES 17 |
 | Title / menu music: plays about 28 s, then silence until the next screen | Matches Xenia | NOTES 14 |
 
 ## Game
@@ -42,5 +43,5 @@ Runs: `tests/input/*.txt` with `tools/run_script.ps1`. Pictures: `work/snaps/<ru
 | Timing / frame rate / 50 Hz | 30.0 FPS everywhere measured (every second 60 Hz vblank); Xenia 29.9-30.1 FPS; no 50 Hz mode in the code | NOTES 10, 12 |
 | Input | Pad via scripts (system boxes included) | NOTES 4 |
 | Saves | Create and load work | NOTES 7-8 |
-| Stability | No crash so far (runs up to about 7 min) | |
+| Stability | No crash in any run; longest 26 min (10 min of play, then pause menus); memory 2.2 -> 3.2 GB, flat in menus. Hitches up to 421 ms, 23 of 32 from first-use pipeline builds (Stage B shader prep) | NOTES 17 |
 | Content | Not checked | |

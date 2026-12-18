@@ -92,7 +92,7 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     - Title picture: whole-frame mean RGB 23.5/10.5/8.7 (Xenia, `xenia/xen1_25s`) vs 23.0/10.6/8.8 (ours,
       `attract1/att_40s`). The Xenia captures of 2026-12-17 21:0x are dimmed (max 141 everywhere): a Windows
       Firewall prompt for another session's graw2.exe was open on the desktop. Not used.
-13. **Main menu items** (`menus3.txt`, `options.txt`, `options2.txt`): this game closes screens with START
+13. **Main menu items** (`menus.txt`, `options.txt`, `options2.txt`): this game closes screens with START
     (its "Close" icon is the START button; B is "Back" inside OPTIONS pages only).
     - LOAD GAME: save slots 01-... "No Data"; START asks "Cancel loading and return to the main menu?"
       (Yes focused).
@@ -128,6 +128,21 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     `movie_change.txt`, snaps every 0.5 s, whole-frame mean RGB): the movie (`movie\RTM0001.wmv`) fades
     to full white (255/254/255 for 1 s), then 199 -> 112 -> 21 -> 0 over about 1.5 s, black for 3 s, then
     the cutscene fades in. The flat 112/111/113 frame in `newgame2` is the middle of that fade.
+
+17. **Soak, 26 min** (`soak1`, `soak_play.txt`: random walks, attacks, A/B/RB, seeded; one other game was
+    running, no perf lock, so the timings are not a clean measurement). No crash, no error lines; quit
+    cleanly at the end. About 10 min of real play (two in-engine cutscenes, the village past the first
+    gate, two "Lost Pages" pickups); from about minute 10 the random presses landed in the pause menu and
+    stayed there (Options, Sound, Controller Setting, Episode Select with ALL RESULTS / OPTIONS / EXTRA /
+    SAVE / QUIT, the save slot list): all of it works.
+    - Frame rate: median 30.0 FPS over 775 two-second windows; 32 windows had a frame over 60 ms (worst
+      421 ms). 23 of those 32 had graphics pipelines being built in them: 155 pipelines were built the
+      first time an effect was seen, all between minutes 6 and 16. That is the PC-only shader build the
+      Stage B "every shader prepared before play" item removes. The other 9 (62-274 ms) are not explained
+      yet; the SDK also warned once that the GPU was held up by another program (13.5 ms a frame).
+    - Memory (private bytes, every 30 s): 2.2 GB at the title, 3.2 GB by minute 20, then flat for the last
+      6 min (in menus). Growth while new areas load; no sign of a leak in menus. A longer play-only run
+      is needed to say more.
 
 ## Test loop
 
