@@ -1,0 +1,10 @@
+# Boot: snap the logo screens (BANDAI NAMCO ~5 s, BANDAI ~11 s, HEXA DRIVE ~18 s in Xenia) and the title.
+0      log boot
+4000   snap l04
++2000  snap l06
++2000  snap l08
++2000  snap l10
++2000  snap l12
++2000  snap l14
++10000 snap l24
++0     quit

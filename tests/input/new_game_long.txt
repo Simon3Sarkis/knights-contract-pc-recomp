@@ -1,0 +1,59 @@
+# Same start as new_game.txt, then 8 more minutes of snaps every 15 s with no input (how far the
+# opening runs on its own: movie, in-engine cutscenes, first control).
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 snap n01_autosave_note
++0     press A 150
++6000  snap n02_menu
++0     press A 150
++3000  snap n03_difficulty
++0     press A 150
++3000  snap n03b
+
++15000 snap L01
++15000 snap L02
++15000 snap L03
++15000 snap L04
++15000 snap L05
++15000 snap L06
++15000 snap L07
++15000 snap L08
++15000 snap L09
++15000 snap L10
++15000 snap L11
++15000 snap L12
++15000 snap L13
++15000 snap L14
++15000 snap L15
++15000 snap L16
++15000 snap L17
++15000 snap L18
++15000 snap L19
++15000 snap L20
++15000 snap L21
++15000 snap L22
++15000 snap L23
++15000 snap L24
++15000 snap L25
++15000 snap L26
++15000 snap L27
++15000 snap L28
++15000 snap L29
++15000 snap L30
++15000 snap L31
++15000 snap L32
++15000 snap L33
++15000 snap L34
++15000 snap L35
++15000 snap L36
++15000 snap L37
++15000 snap L38
++15000 snap L39
++15000 snap L40
++15000 snap L41
++15000 snap L42
++15000 snap L43
++15000 snap L44
++0     quit

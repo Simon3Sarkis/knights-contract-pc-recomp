@@ -1,0 +1,5 @@
+# Title -> START, then wait with presented-frame captures running (shows the SDK's message-box dialog).
+0      log boot
+24000  press START 150
++8000  snap m01
++0     quit

@@ -1,0 +1,8 @@
+# Title -> START with debug logging for 12 s after the press, to see what the game waits for.
+0      log boot
+24000  set log_level debug
++0     press START 150
++6000  snap d01
++6000  set log_level info
++1000  snap d02
++0     quit

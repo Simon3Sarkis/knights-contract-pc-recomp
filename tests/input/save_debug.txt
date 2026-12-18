@@ -1,0 +1,10 @@
+# Title -> START -> LIVE box Yes, with debug logging, to see the save-content calls before the
+# "save file appears to be damaged" message.
+0      log boot
+24000  press START 150
++4000  set log_level debug
++0     press LEFT 150
++1000  press A 150
++6000  set log_level info
++0     snap e01
++0     quit

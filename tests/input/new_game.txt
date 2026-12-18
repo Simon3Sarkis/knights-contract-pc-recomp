@@ -1,0 +1,29 @@
+# From a created save: title -> START -> LIVE warning Yes -> (save loads) -> main menu ->
+# auto-save note OK -> NEW GAME -> SQUIRE (focused) -> watch the opening (no skipping), snaps every 10 s.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 snap n01_autosave_note
++0     press A 150
++6000  snap n02_menu
++0     press A 150
++3000  snap n03_difficulty
++0     press A 150
++3000  snap n03b
++10000 snap n04
++10000 snap n05
++10000 snap n06
++10000 snap n07
++10000 snap n08
++10000 snap n09
++10000 snap n10
++10000 snap n11
++10000 snap n12
++10000 snap n13
++10000 snap n14
++10000 snap n15
++10000 snap n16
++10000 snap n17
++10000 snap n18
++0     quit

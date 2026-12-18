@@ -1,0 +1,19 @@
+# Runtime settings for knightscontract.exe. Copied next to the exe as knightscontract.toml by
+# tools/iterate.ps1 and tools/run_script.ps1.
+#
+# Stage A (1:1) baseline: only what the game needs to run as on the console. Any setting added later
+# to fix a difference gets a comment saying what it fixes and how it was confirmed.
+
+# Since SDK 0.10 the Xenos GPU emulation is a plugin; without this the game starts with no GPU.
+gpu_plugin = 'xenos'
+
+# Real 60 Hz vblanks. With vsync off the runtime fires vblank at 1000 Hz and a game that paces on
+# vblank runs uncapped (Skate 1's and FIFA Street 3's finding).
+vsync = true
+
+# Vulkan: FIFA Street 3 found D3D12 washed out its lit characters against console footage. To be
+# checked for this game against its own footage before it counts as evidence here.
+gpu_backend = 'vulkan'
+
+# Video mode the game reads (VdQueryVideoMode): 720p, as a 360 set to 720p HDMI/component output.
+resolution = '720p'

@@ -1,0 +1,36 @@
+# Boot: snap each second to 18 s, then START at the title and A through what follows, snapping.
+0 log boot
+1000 snap a01
+2000 snap a02
+3000 snap a03
+4000 snap a04
+5000 snap a05
+6000 snap a06
+7000 snap a07
+8000 snap a08
+9000 snap a09
+10000 snap a10
+11000 snap a11
+12000 snap a12
+13000 snap a13
+14000 snap a14
+15000 snap a15
+16000 snap a16
+17000 snap a17
+18000 snap a18
+25000 snap b_title
++0 press START 150
++3000 snap b_after_start1
++3000 snap b_after_start2
++3000 snap b_after_start3
++0 press A 150
++3000 snap c_a1
++3000 snap c_a2
++0 press A 150
++3000 snap c_a3
++3000 snap c_a4
++0 press A 150
++4000 snap c_a5
++4000 snap c_a6
++4000 snap c_a7
++0 quit

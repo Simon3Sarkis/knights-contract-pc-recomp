@@ -1,0 +1,18 @@
+# Boot with no input: snap every 5 s for 90 s to see the logos, intro movie and title screen.
+0      log boot
+5000   snap t05
++5000  snap t10
++5000  snap t15
++5000  snap t20
++5000  snap t25
++5000  snap t30
++5000  snap t35
++5000  snap t40
++5000  snap t45
++5000  snap t50
++5000  snap t55
++5000  snap t60
++10000 snap t70
++10000 snap t80
++10000 snap t90
++0     quit

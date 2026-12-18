@@ -1,0 +1,19 @@
+# Title -> START -> Xbox LIVE warning (system message box; the game focuses "No") -> LEFT, A (Yes)
+# -> what follows, snapping each step.
+0      log boot
+24000  press START 150
++4000  snap s01_livebox
++0     press LEFT 150
++1000  press A 150
++4000  snap s02
++4000  snap s03
++0     press A 150
++4000  snap s04
++4000  snap s05
++0     press A 150
++4000  snap s06
++4000  snap s07
++0     press A 150
++4000  snap s08
++4000  snap s09
++0     quit

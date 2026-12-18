@@ -1,0 +1,20 @@
+# Fresh profile: title -> START -> Xbox LIVE warning (LEFT, A = Yes) -> "No save data present...
+# Create save data?" (LEFT, A = Yes) -> save created -> what follows (snaps every few seconds).
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++5000  set log_level debug
++0     press LEFT 150
++1000  press A 150
++5000  snap d01
++5000  snap d02
++5000  set log_level info
++0     snap d03
++0     press A 150
++5000  snap d04
++5000  snap d05
++0     press A 150
++5000  snap d06
++5000  snap d07
++0     quit

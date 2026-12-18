@@ -1,0 +1,19 @@
+# Title -> PRESS START -> whatever follows (save device / profile / main menu), snapping each step.
+0      log boot
+24000  snap s00_title
++0     press START 150
++3000  snap s01
++3000  snap s02
++0     press A 150
++3000  snap s03
++3000  snap s04
++0     press A 150
++3000  snap s05
++3000  snap s06
++0     press A 150
++3000  snap s07
++3000  snap s08
++0     press A 150
++4000  snap s09
++4000  snap s10
++0     quit

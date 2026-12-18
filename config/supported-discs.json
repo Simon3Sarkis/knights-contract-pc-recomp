@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "note": "Knights Contract releases this port is built and tested for. The build is tied to one Default.xex (code image); others are refused. Hashes from the owner's image, 2026-12-17 (tools/xex_info.py, sha1sum).",
+  "title_id": "4E4D0821",
+  "releases": [
+    {
+      "name": "Knights Contract (Europe)",
+      "region": "PAL only (XEX game regions 00FF0000); text en/us, fr, gr, it, sp, jp; speech en, jp",
+      "publisher_code": "NM (Namco Bandai)",
+      "disc1": {
+        "label": "Game Disc",
+        "iso_file": "Knights Contract (Europe).iso",
+        "iso_sha1": "CB4142E51E98126EF55DE24DC5D606D90DA46269",
+        "iso_size": 7838695424,
+        "media_id": "0D4248FC",
+        "version": "0.0.0.3",
+        "base_version": "0.0.0.3",
+        "disc": "1 of 1",
+        "xdk": "2.0.11775",
+        "default_xex": {
+          "file": "Default.xex",
+          "original_pe_name": "FS.exe",
+          "size": 13250560,
+          "sha1": "467C093B0789A305B76CC3AC535A8C06D26AD8EE",
+          "image_base": "82000000",
+          "image_size": "00E80000",
+          "entry_point": "82691548",
+          "decrypted_image_sha1": "E391961033A90934BC89D8A5128B3F0D7B0F4186"
+        },
+        "system_update": "$SystemUpdate/su20076000_00000000 (dashboard update, not used)"
+      },
+      "title_update": {
+        "used": false,
+        "note": "No title update found for this disc (no default.xexp on the disc; none found in a web search 2026-12-17). If the owner has one from a console (Content/0000000000000000/4E4D0821/000B0000/), it decides the 1:1 target."
+      }
+    }
+  ]
+}

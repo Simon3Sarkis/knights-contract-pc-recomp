@@ -1,0 +1,15 @@
+# Frame rate per phase (run with --log_frame_stats=true, under _shared\locks\perf.lock):
+# logos, title, main menu, opening movie, in-engine cutscene. From the after_create save.
+0      log phase: logos
+17000  log phase: title
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++2000  log phase: menu
++20000 press A 150
++3000  press A 150
++12000 log phase: movie
++90000 log phase: cutscene
++60000 snap f_end
++0     quit

@@ -1,0 +1,9 @@
+[project]
+name = "knightscontract"
+sdk_version = "0.10.0"
+game_root = "game"
+
+[entrypoint]
+file_path = "game/Default.xex"
+out_directory_path = "generated/default"
+includes = ["config/knightscontract_functions.toml", "config/knightscontract_scanned.toml"]

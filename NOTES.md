@@ -1,0 +1,82 @@
+# Knights Contract PC port (ReXGlue recompilation): notes
+
+Disc facts: `docs/ANALYSIS.md`. Plan: `PLAN.md`. 1:1 checklist: `docs/PARITY.md`.
+
+## SDK changes (local branch `knightscontract` in third_party/rexglue-sdk, on top of b529aec1 from fifastreet3; commits 01d769ec, 42fe5320, 2097484c)
+
+| Change | Files | Why |
+|---|---|---|
+| Cherry-pick of forza3 a3221785: texture exp_adjust from fetch constant word 3, not word 4 (commit 01d769ec) | Vulkan texture code | White logo screens on Vulkan (NOTES 3) |
+| System message box answerable by controller: focus starts on the game's default button, d-pad / left stick move it, A picks, B cancels (`xam_message_box_gamepad`, default on) | xam_ui.cpp | The Xbox LIVE warning could not be answered (NOTES 4) |
+| While a system UI is open, the title reads an empty pad (`xam_ui_hides_input_from_title`, default on), as on the console | xam_input.cpp | The A that closes a box must not also reach the game |
+| Overlapped XEnumerate that fails completes with ERROR_FUNCTION_FAILED (as Xenia, xam_enum.cc) | xam_enum.cpp | Fresh profile got "save file appears to be damaged" (NOTES 6) |
+| Debug logs: XamContentCreate arguments and result; message box title, text, buttons, focus | xam_content.cpp, xam_ui.cpp | Debugging the save path |
+
+## Port code
+
+- `src/kc_hooks.cpp`: one debug-only hook. `kc_log_save_manager` (default off) logs the save manager's
+  fields (sub_82239070, +0x6C ... +0x90) whenever they change. The original always runs.
+
+## Boot log
+
+Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on this PC.
+
+1. **First codegen** (2026-12-17): unresolved call to 822D6E38, a leaf without .pdata reached by the tail
+   branch at 822D2478. Fixed with `0x822D6E38 = { end = 0x822D6FD4 }`.
+2. **Second codegen**: the scanned entry 824EE378 split a function: it is a jump-table base (lis/addi feeding
+   add + mtctr + bctr). `tools/pick_missed.py` now rejects that pattern; 7 bases dropped. Codegen clean:
+   28,926 functions, 0 errors. The exe boots: run 1 alive, title at about 20 s, the attract WMV plays at
+   80-90 s with a clean picture.
+3. **Logo screens white on Vulkan.** Xenia shows BANDAI NAMCO Games (about 5 s), BANDAI (about 11 s), HEXA
+   DRIVE (about 18 s), then "Press START button" and the copyright line. Ours on Vulkan showed blank or
+   nearly white screens; D3D12 was right. Fixed by the forza3 exp_adjust cherry-pick (01d769ec); run
+   `logos_vk_fix1` matches Xenia.
+4. **Xbox LIVE warning.** START at the title opens `XamShowMessageBoxUI` "Warning: If you start the game
+   without connecting to Xbox LIVE, Leaderboards and other functions will be limited. Start game? Yes/No",
+   focus on "No" (active_button 1). This is console behaviour (no Live). The SDK's box could not be answered
+   by pad: SDK change above. Run `menu2` (LEFT, A) takes Yes. Run `menu1` (A on No) repeats the box, as
+   expected.
+5. **The SDK's ImGui box is not in `snap` pictures** (they are the game's frame); use
+   `--present_capture_interval_ms` to see it.
+6. **"The save file appears to be damaged and cannot be loaded..." on a fresh profile** (msg 736, the
+   game's own text). On a fresh console the game should ask "No save data present... Create save data?".
+   - Log (`savedbg2`, `savemgr1`): device selector gives device 1, XamContentCreateEnumerator holds 0 items,
+     the overlapped XamEnumerate completes with 0x12 (NO_MORE_FILES). XamContentCreateEx is not called.
+   - Game code: command 12 (sub_822394A8) maps the XGetOverlappedResult result: 0 -> name compare ->
+     +0x8C 5 (ours) or 6; 0x65B -> 6/5; 0x570 -> 4/4; 0x12 or any other -> 4. The task
+     LoadCheckSystemSaveData (8223E4C0) turns 5 into "load", 6 into "ask to create" and 4 into the device
+     error.
+   - Xenia's XamEnumerate turns any failure on the overlapped path into ERROR_FUNCTION_FAILED (0x65B),
+     keeping the real error only in the extended error. The SDK did not. Ported (SDK change above).
+   - After: `savemgr2` gets +0x8C = 6, then the console's box (`create1`): "No save data present for Knights
+     Contract. 1824KB of free space required to save data. Create save data? (Data will be saved
+     automatically.)", focus on No. No -> "Do you want to start the game without creating save data? (Game
+     progress will not be saved.)", focus on No; No -> back to the first box.
+7. **Main menu reached** (`menu3`, `to_menu2.txt`): LIVE Yes, create Yes -> "This game has an auto-save
+   feature..." OK -> "Saving content. Please don't turn off your console." -> main menu: NEW GAME, LOAD
+   GAME, OPTIONS, LEADERBOARDS; NEW GAME -> difficulty PAGE / SQUIRE / KNIGHT (SQUIRE focused). The save is
+   written to `work/userdata/menu3/.../4E4D0821/00000001/FSSaveData` (save00-40.dat, 40,960 bytes each, and
+   __thumbnail.png). Copy kept as `work/saves/after_create`.
+8. **New game** (`newgame2`, `new_game.txt`, from `after_create`): the start loads the save with no box;
+   the auto-save note needs an OK first. NEW GAME -> SQUIRE -> "NOW LOADING..." -> opening movie (picture
+   book, crowd, knight, subtitles) -> in-engine cutscene (clock tower, the knight, "The Black Death, hmm?
+   Just what I need..."). One frame at about 120 s after the start of the movie was flat grey (n12): to
+   check whether that is a fade in the original.
+
+## Test loop
+
+- `tools/iterate.ps1`: codegen, build, short run.
+- `tools/run_script.ps1 -Script tests\input\<x>.txt -Name <run> [-Save work\saves\<s>] [-GameArgs ...]`:
+  own user-data folder per run, `snap` pictures in `work/snaps/<run>/`, log in `work/runs/<run>.log`.
+  `tools/grid.py <run>` makes a contact sheet.
+- Before each run: no more than two games running on this PC (other sessions run GRAW 2, Top Spin 3,
+  Forza 3); wait if two are running.
+- Build: `devenv.bat cmake --build out/build/win-amd64-relwithdebinfo` (builds the SDK runtime too).
+
+## Tried and wrong
+
+- Running `devenv.bat` by bare name from a background shell: not found. Use its full quoted path.
+- Taking the first scanned address list as is: jump-table bases split functions (NOTES 2).
+- Looking for the LIVE box in `snap` pictures: they never show the SDK's overlay (NOTES 5).
+- Thinking the "damaged" message came from the device data or free-space checks (sub_8223B958): those are
+  for other commands; the result code of the enumerate decides it (NOTES 6).

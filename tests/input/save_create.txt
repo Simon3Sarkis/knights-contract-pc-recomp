@@ -1,0 +1,20 @@
+# Title -> START -> Xbox LIVE warning: LEFT, A (Yes) -> "no save data, create?" box -> look at it,
+# answer with the focused button (A), then snap what follows. Debug log on for the XAM calls.
+0      log boot
+24000  press START 150
++4000  set log_level debug
++0     press LEFT 150
++1000  press A 150
++5000  snap c01
++0     press A 150
++5000  snap c02
++3000  snap c03
++0     press A 150
++5000  snap c04
++5000  set log_level info
++0     snap c05
++0     press A 150
++5000  snap c06
++0     press A 150
++5000  snap c07
++0     quit

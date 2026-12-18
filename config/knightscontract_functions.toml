@@ -1,0 +1,23 @@
+# Function boundary overrides for Knights Contract (Europe, media 0D4248FC, v0.0.0.3, Default.xex SHA-1
+# 467C093B...; see config/supported-discs.json and docs/ANALYSIS.md). Every entry says why it is here and
+# how it was found.
+
+# The title imports __C_specific_handler / RtlUnwind, so generate the SEH exception wrappers.
+generate_exception_handlers = true
+
+# CRT setjmp/longjmp, redirected to native versions. Found 2026-12-17 by their f14-f31 save/restore.
+# setjmp: hook check at +0 (lis r4,0x82DE / lwz r0,0x38D4(r4) / bnectr), then saves LR, CR, f14-f31 to
+# 0(r3) and returns 0 at 0x8269DDA4. No .pdata entry. Same layout and sizes as FIFA Street 3's and PGR4's.
+setjmp_address = 0x8269DAE0
+# longjmp: .pdata entry 0x8269D7C0 size 0x314; restores f14-f31 from 0(r7) (r7 = jmp_buf).
+longjmp_address = 0x8269D7C0
+
+[functions]
+# No names: "setjmp"/"longjmp" clash with <csetjmp> in the generated headers.
+0x8269DAE0 = { size = 0x2CC }  # setjmp
+0x8269D7C0 = { size = 0x314 }  # longjmp
+
+# First codegen pass (2026-12-17): 1 unresolved call. 0x822D6E38 is a leaf function without .pdata, reached
+# only by the tail branch at 0x822D2478 (sub_822D2468 loads a global into r3 and branches). It runs from
+# the end of the .pdata function 0x822D6D58 (size 0xE0) to the padding before 0x822D6FD8 (two blr exits).
+0x822D6E38 = { end = 0x822D6FD4 }
