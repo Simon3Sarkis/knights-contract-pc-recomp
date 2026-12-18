@@ -29,7 +29,7 @@ try {
   $env:__GL_SHADER_DISK_CACHE = '0'
   $others = @(Get-Process | Where-Object { $_.ProcessName -match $games } | ForEach-Object ProcessName) -join ','
   "other games at start: $(if ($others) { $others } else { 'none' })"
-  $a = @('--log_frame_stats=true', '--debug_log_frame_timing=200000') + $GameArgs
+  $a = @('--log_frame_stats=true', '--debug_log_frame_timing=200000', '--log_max_file_size_mb=1000', '--kc_log_shader_create=true') + $GameArgs
   if ($Save) { & (Join-Path $PSScriptRoot 'run_script.ps1') -Script $Script -Name $Name -Save $Save -Timeout $Timeout -Cache $cache -GameArgs $a | Select-Object -Last 2 }
   else { & (Join-Path $PSScriptRoot 'run_script.ps1') -Script $Script -Name $Name -Timeout $Timeout -Cache $cache -GameArgs $a | Select-Object -Last 2 }
 } finally {

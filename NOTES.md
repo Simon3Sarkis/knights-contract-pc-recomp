@@ -144,6 +144,37 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       6 min (in menus). Growth while new areas load; no sign of a leak in menus. A longer play-only run
       is needed to say more.
 
+18. **Where the game's shaders are** (2026-12-18, owner's item 1: every shader prepared ahead of time).
+    - The SDK's shader cache (`<cache>/shaders/shareable/4E4D0821.xsh` shaders, `.fbo.vk.xpso` pipeline
+      descriptions) held 179 shaders and 274 pipelines after all test runs so far.
+    - The shaders are Xbox 360 shader containers (0x102A1100 pixel, 0x102A1101 vertex) inside D3D effect
+      files ("0bxf"): `FS/ShaderPack.pak` holds 1,261 of them as zlib streams (engine shader variants,
+      `gx/system/GxShader/dynamic/<feature mask>`, one vertex + one pixel shader each); more are in the
+      character/stage `.pak` packages, `system/HexaEngineXbox.knl`, the loose `.fxb` files and the program
+      image. 1,320 distinct shaders in all (`tools/make_shader_prep.py`). The `effect/*.vpc/.vtg` files
+      hold particle data and textures, no shaders.
+    - 166 of the 179 used shaders are found: pixel shaders byte for byte, vertex shaders with a few
+      words the game rewrites from each model's vertex layout (vertex fetch), as in FIFA Street 3 and
+      Forza 3. The other 13 are **compiled by the game itself**: the program carries the Xbox SDK's HLSL
+      compiler and HLSL text for the movie player (YUV to RGB), a solid colour / transform pair and
+      Scaleform's UI shaders (`cxmul`/`cxadd`), at 0x82105540-0x821092F0.
+    - Every shader is created through one of two functions: `sub_824FE5A8` (container in r4; D3D vertex /
+      pixel shader creation, callers 824C586C / 824C6CD4) and `sub_8249BC88` (container in r3; Scaleform's
+      renderer, caller 82593158). On the tour, 1,120 distinct shaders are created, nearly all in the first
+      17 s after boot (logos), one more when NEW GAME starts.
+    - **Shader preparation** (`kc_prepare_shaders`, default on; `src/kc_shader_prep.cpp`, the same design as
+      Forza 3): before the first frame, each listed shader is rebuilt from the player's own files (zlib
+      inflate, the vertex fetch words applied, XXH3 checked) and added to the cache with every recorded
+      pipeline whose shaders it has; the SDK then builds them at start. `src/kc_shader_prep.inc` holds only
+      hashes, locations, the rewritten words and render states, no game data. The shaders the game
+      compiles itself are caught at creation by hooks on the two functions above and saved in the
+      player's cache (`4E4D0821.kc_made.xsh`) for the next start (`--kc_dump_created_shaders` gives the
+      tool their creation-time hashes).
+    - Cold baseline (`coldoff2`, tests/input/tour_play.txt: boot, menus, opening movie and cutscenes, 10 min
+      of the first stage; empty cache, NVIDIA driver cache off, preparation off; GRAW 2 running): 28,851
+      frames, **76 pipelines built during play, 76 frames held back for a pipeline, 6 frames over 66.7 ms**
+      (menu 150, opening 145, play 89/118/82/124 ms).
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.

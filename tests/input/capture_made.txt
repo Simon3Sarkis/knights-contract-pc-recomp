@@ -1,0 +1,12 @@
+# Boot -> title -> NEW GAME -> 40 s into the opening: every shader the game creates at start (and the movie
+# player's), for --kc_dump_created_shaders / shader preparation's game-made shaders.
+0      log phase: boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++2000  log phase: menu
++20000 press A 150
++3000  press A 150
++12000 log phase: opening
++40000 quit

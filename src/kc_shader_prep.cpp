@@ -23,6 +23,7 @@
 #include <cstring>
 #include <functional>
 #include <map>
+#include <mutex>
 #include <set>
 #include <span>
 #include <string>
@@ -54,6 +55,10 @@
 #pragma clang diagnostic pop
 #endif
 
+REXCVAR_DEFINE_STRING(kc_dump_created_shaders, "", "Knights Contract",
+                      "Debug: append every shader the game creates (its microcode as created, in the "
+                      "shader cache's record format) to this file, for tools/make_shader_prep.py");
+
 REXCVAR_DEFINE_BOOL(kc_prepare_shaders, true, "Knights Contract",
                     "Build the game's shaders from its files before the first frame (no stutter "
                     "while each is first used). Off: each builds the first time a scene shows it")
@@ -82,12 +87,28 @@ struct PrepPatch {
   uint32_t word;
   uint32_t value;
 };
+// A shader the game compiles itself: recognised by the hash of its microcode at creation, rebuilt in
+// the form drawn (hash `hash`) with the same patches as PrepShader.
+struct PrepMade {
+  uint64_t created_hash;
+  uint64_t hash;
+  uint32_t type;
+  uint32_t dword_count;
+  uint32_t patch_first;
+  uint32_t patch_count;
+};
 
 #include "kc_shader_prep.inc"
 
 constexpr size_t kPipelineRecordSize = 68;  // description hash + PipelineDescription
 constexpr uint32_t kGenericRead = 0x80000000;
 constexpr char kTitle[] = "4E4D0821";
+
+// OnShaderCreated's state: the cache folder and the shaders it has (set by PrepareShaders).
+std::mutex g_made_mutex;
+std::filesystem::path g_cache_dir;
+std::set<uint64_t> g_made_have;
+std::set<uint64_t> g_dumped;
 
 // An open game file, read in pieces.
 class GameFile {
@@ -191,6 +212,24 @@ void PrepareShaders(rex::Runtime* runtime) {
     std::memcpy(&hash, existing.data() + p, 8);
     have.insert(hash);
     p += ShaderRecordSize(std::span<const uint8_t>(existing).subspan(p));
+  }
+
+  // Shaders the game compiled itself in earlier runs (OnShaderCreated), each checked against its hash.
+  size_t added_made = 0;
+  {
+    const std::vector<uint8_t> made = ReadWholeFile(dir / (std::string(kTitle) + ".kc_made.xsh"));
+    for (size_t p = sizeof(kPrepXshHeader); p + 12 <= made.size();) {
+      const size_t n = ShaderRecordSize(std::span<const uint8_t>(made).subspan(p));
+      if (!n || p + n > made.size()) break;
+      uint64_t hash;
+      std::memcpy(&hash, made.data() + p, 8);
+      if (!have.count(hash) && XXH3_64bits(made.data() + p + 12, n - 12) == hash) {
+        fwrite(made.data() + p, 1, n, xsh);
+        have.insert(hash);
+        ++added_made;
+      }
+      p += n;
+    }
   }
 
   // Missing shaders, grouped by source (each file or stream is read once). Sources of one file are
@@ -299,8 +338,61 @@ void PrepareShaders(rex::Runtime* runtime) {
   const double ms =
       std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
   REXLOG_INFO("kc: shader preparation: {} shaders and {} pipelines added from the game ({} effect "
-              "blobs read, {} not matching this game version), {:.0f} ms",
-              added_shaders, added_pipelines, blobs_read, failed_shaders, ms);
+              "blobs read, {} not matching this game version, {} made by the game in earlier runs), "
+              "{:.0f} ms",
+              added_shaders, added_pipelines, blobs_read, failed_shaders, added_made, ms);
+  std::lock_guard<std::mutex> lock(g_made_mutex);
+  g_cache_dir = dir;
+  g_made_have = have;
+}
+
+void OnShaderCreated(uint32_t type, const uint8_t* ucode, size_t size) {
+  if (!size || size % 4) return;
+  const uint64_t created = XXH3_64bits(ucode, size);
+  const std::string dump = REXCVAR_GET(kc_dump_created_shaders);
+  std::lock_guard<std::mutex> lock(g_made_mutex);
+  if (!dump.empty() && g_dumped.insert(created).second) {
+    const bool fresh = !std::filesystem::exists(dump);
+    if (FILE* f = rex::filesystem::OpenFile(dump, "ab")) {
+      if (fresh) fwrite(kPrepXshHeader, 1, sizeof(kPrepXshHeader), f);
+      const uint32_t word = uint32_t(size / 4) | (type << 31);
+      fwrite(&created, 8, 1, f);
+      fwrite(&word, 4, 1, f);
+      fwrite(ucode, 1, size, f);
+      fclose(f);
+    }
+  }
+  if (!REXCVAR_GET(kc_prepare_shaders) || g_cache_dir.empty()) return;
+  for (const PrepMade& m : kPrepMade) {
+    if (m.created_hash != created || m.type != type || size_t(m.dword_count) * 4 != size ||
+        g_made_have.count(m.hash)) {
+      continue;
+    }
+    std::vector<uint8_t> drawn(ucode, ucode + size);
+    for (uint32_t i = 0; i < m.patch_count; ++i) {
+      const PrepPatch& patch = kPrepPatches[m.patch_first + i];
+      if (patch.word >= m.dword_count) continue;
+      uint8_t* w = drawn.data() + size_t(patch.word) * 4;
+      w[0] = uint8_t(patch.value >> 24);
+      w[1] = uint8_t(patch.value >> 16);
+      w[2] = uint8_t(patch.value >> 8);
+      w[3] = uint8_t(patch.value);
+    }
+    if (XXH3_64bits(drawn.data(), drawn.size()) != m.hash) continue;
+    const auto path = g_cache_dir / (std::string(kTitle) + ".kc_made.xsh");
+    const bool fresh = !std::filesystem::exists(path);
+    if (FILE* f = rex::filesystem::OpenFile(path, "ab")) {
+      if (fresh) fwrite(kPrepXshHeader, 1, sizeof(kPrepXshHeader), f);
+      const uint32_t word = m.dword_count | (m.type << 31);
+      fwrite(&m.hash, 8, 1, f);
+      fwrite(&word, 4, 1, f);
+      fwrite(drawn.data(), 1, drawn.size(), f);
+      fclose(f);
+      g_made_have.insert(m.hash);
+      REXLOG_INFO("kc: saved shader {:016X} made by the game, for shader preparation at the next "
+                  "start", m.hash);
+    }
+  }
 }
 
 }  // namespace kc
