@@ -347,6 +347,26 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       movie and its C++ states extended. Not done yet. In-game the way out stays: quit to title, then
       EXIT GAME.
 
+25. **Shaders: the SDK's offline mode, on by default (2026-12-18).** The fork's `offline-shaders` branch
+    (0e12f8d6) merged into `knightscontract` as 60e30737: the only conflicts were the earlier cherry-pick of
+    the same pipeline-cache change (d32373e7), so the offline side was kept as it is. Nothing else changed.
+    - Cold tour `coldoffl1` (build of 12:20 + menus, tests/input/tour_play.txt from after_create, empty game
+      cache, `__GL_SHADER_DISK_CACHE=0`, nothing else running, `--vulkan_offline_pipelines
+      --kc_prepare_all_shaders --kc_prepare_created_shaders --input_script_clock_from_first_poll`): at start
+      5,223 pipeline libraries for 1,324 stored shaders on 24 threads in 1,883 ms; the game's 11 own shaders
+      got theirs in the background (4-6 ms each). Then **0 pipelines built and 0 frames held in 28,875 frames**
+      (boot, menu, opening, popup, play); 10 frames over 66 ms, worst 76 ms (play). The only work while
+      playing: 7 fragment-output libraries at 0.00-0.01 ms (no shader).
+    - Same tour, stock pipeline cache with the recorded preparation (`coldfull1`, NOTES 22): 1 pipeline
+      built and held, 36 frames over 66 ms, worst 233 ms.
+    - Pictures: the same scenes render the same (s08 popup, s02 cutscene/stage, p03 fight looked at side by
+      side; the moments differ a little because the script clock starts at the first input poll).
+    - Caveat from the SDK session: NVIDIA's Vulkan driver keeps its own disk cache even with
+      `__GL_SHADER_DISK_CACHE=0`, so the 1.9 s is with that cache warm; on a truly cold driver the same
+      libraries took 53 s at start (once). Clearing the driver's cache needs the owner (system folder).
+    - Config: `vulkan_offline_pipelines`, `kc_prepare_all_shaders`, `kc_prepare_created_shaders` = true. All
+      three false = the stock pipeline cache. Needs Vulkan 1.3 with graphics pipeline libraries; without
+      them the SDK falls back to stock.
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.

@@ -43,6 +43,6 @@ Runs: `tests/input/*.txt` with `tools/run_script.ps1`. Pictures: `work/snaps/<ru
 | Timing / frame rate / 50 Hz | 30.0 FPS everywhere measured (every second 60 Hz vblank); Xenia 29.9-30.1 FPS; no 50 Hz mode in the code | NOTES 10, 12 |
 | Input | Pad via scripts (system boxes included) | NOTES 4 |
 | Saves | Create and load work | NOTES 7-8 |
-| Shaders (Stage B) | Every used shader found or caught (182 of 182: 171 from the player's files, 11 compiled by the game). First start on an empty cache: 1 pipeline built in a 16-min tour (was 236), second start 0 | NOTES 18 |
+| Shaders (Stage B) | Every used shader found or caught (182 of 182: 171 from the player's files, 11 compiled by the game). First start on an empty cache: 1 pipeline built in a 16-min tour (was 236), second start 0; with the SDK's offline mode (now the default) 0 built on the first start, worst hitch 76 ms | NOTES 18, 25 |
 | Stability | No crash in any run; longest 26 min (10 min of play, then pause menus); memory 2.2 -> 3.2 GB, flat in menus. Hitches up to 421 ms, 23 of 32 from first-use pipeline builds (Stage B shader prep) | NOTES 17 |
 | Content | Not checked | |

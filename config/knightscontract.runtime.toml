@@ -36,3 +36,12 @@ draw_resolution_scaled_half_pixel_offset = false
 # 2560x1440, 3x 3840x2160, 4x 5120x2880, all checked clean, NOTES 23), so the setup window doesn't
 # offer a "1920 x 1080" that would be 720p upscaled.
 game_has_1080p_mode = false
+
+# Shaders (Stage B, NOTES 25): pipelines built from per-shader libraries made at start for every shader in
+# the game's files and every shader the game makes, render state dynamic (SDK offline-shaders, merged into
+# knightscontract 60e30737). Cold tour coldoffl1 (empty cache, driver cache off but warm, see NOTES 25):
+# 0 pipelines built in 28,875 frames, worst hitch 76 ms (stock preparation coldfull1: 1 built, 233 ms).
+# 5,223 libraries at start in 1.9 s. Back to the stock pipeline cache: all three false.
+vulkan_offline_pipelines = true
+kc_prepare_all_shaders = true
+kc_prepare_created_shaders = true
