@@ -34,6 +34,7 @@ set(KC_SOURCES
     src/kc_shader_prep.cpp
     src/kc_launcher.cpp
     src/kc_icon.cpp
+    src/kc_install.cpp
 )
 
 if(WIN32)

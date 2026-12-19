@@ -3,7 +3,8 @@
 // Every Xbox 360 game carries its dashboard data (XDBF: achievements, strings, images) in a resource of
 // its program. Image 0x8000 is the title's tile, the picture the console's dashboard shows for the game
 // (Knights Contract: Gretchen's portrait, 64x64 PNG). Once the program is loaded, it is read from guest
-// memory and wrapped as an .ico for the window and for shortcuts (knightscontract.ico beside the exe).
+// memory and wrapped as an .ico for the window; knightscontract.ico beside the exe (for the window and the
+// shortcuts) gets every size from 16 to 256 px (SDK setup::WriteIcon) where the setup window exists.
 
 #include "kc_icon.h"
 
@@ -13,7 +14,12 @@
 #include <rex/filesystem.h>
 #include <rex/logging.h>
 #include <rex/runtime.h>
+#include <rex/platform.h>
 #include <rex/system/xmemory.h>
+#include <rex/ui/image_decode.h>
+#if REX_PLATFORM_WIN32
+#include <rex/ui/native_setup.h>
+#endif
 
 namespace kc {
 namespace {
@@ -88,6 +94,13 @@ std::vector<uint8_t> ReadIconFile(const std::filesystem::path& path) {
 
 void SaveIcon(const std::vector<uint8_t>& ico, const std::filesystem::path& path) {
   if (ico.empty()) return;
+#if REX_PLATFORM_WIN32
+  // The tile (the PNG after the 22-byte .ico header) in every size Windows asks for; made once.
+  if (const auto old = ReadIconFile(path); old.size() > 6 && old[4] > 1) return;
+  int w = 0, h = 0;
+  const std::vector<uint8_t> rgba = rex::ui::DecodeImageRGBA(ico.data() + 22, ico.size() - 22, w, h);
+  if (!rgba.empty() && rex::ui::setup::WriteIcon(rgba, w, h, path)) return;
+#endif
   std::vector<uint8_t> old;
   if (FILE* f = rex::filesystem::OpenFile(path, "rb")) {
     old.resize(ico.size() + 1);

@@ -48,8 +48,8 @@
 
 REXCVAR_DEFINE_BOOL(kc_log_menus, false, "Knights Contract",
                     "Debug: log the commands the menu movies send and the names the game uses in them");
-REXCVAR_DEFINE_BOOL(kc_pc_menu, false, "Knights Contract",
-                    "PC SETTINGS and EXIT GAME in the game's own main and pause menus (off = as the console)")
+REXCVAR_DEFINE_BOOL(kc_pc_menu, true, "Knights Contract",
+                    "PC SETTINGS and EXIT GAME in the game's own main and pause menus (the only place for the settings; off = as the console)")
     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
 
 namespace {

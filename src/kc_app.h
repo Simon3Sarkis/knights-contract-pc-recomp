@@ -1,5 +1,5 @@
 // Knights Contract PC port: the app. Stage A (1:1) behaviour by default; PC additions each have a
-// switch (shader preparation: kc_prepare_shaders; the launcher: launcher). Paths resolve next to the
+// switch (shader preparation: kc_prepare_shaders; the setup window: kc_setup; PC SETTINGS: kc_pc_menu). Paths resolve next to the
 // exe so the build folder looks like a release folder.
 
 #pragma once
@@ -15,15 +15,15 @@
 #include <rex/filesystem.h>
 #include <rex/logging.h>
 #include <rex/rex_app.h>
-#include <rex/ui/overlay/launcher_overlay.h>
+#include <rex/ui/overlay/launcher_overlay.h>  // SettingsModel (PC SETTINGS)
 #include <rex/ui/windowed_app_context.h>
 
 #include "kc_icon.h"
+#include "kc_install.h"
 #include "kc_launcher.h"
 #include "kc_menu.h"
 #include "kc_shader_prep.h"
 
-REXCVAR_DECLARE(bool, launcher);
 REXCVAR_DECLARE(bool, kc_check_setup);
 REXCVAR_DECLARE(bool, kc_pc_menu);
 
@@ -36,76 +36,48 @@ class KnightsContractApp : public rex::ReXApp {
         new KnightsContractApp(ctx, "knightscontract", knightscontract_PPCImageConfig));
   }
 
-  // The player's settings (knightscontract.user.toml beside the exe) on top of the shipped
-  // knightscontract.toml; the launcher saves the game location there. Scripted runs (tests) leave them
-  // out so they stay reproducible. Command-line values still win. The game: game_data_root, else game\
-  // next to the exe, else a disc image next to the exe (kc_launcher.cpp).
+  // Installed copies keep everything in their folder (portable.txt, written by the setup): saves in
+  // userdata\, shaders in userdata\cache\. An explicitly set user_data_root / cache_root (test runs
+  // pass their own) wins. The player's settings (PC SETTINGS: knightscontract.user.toml beside the exe)
+  // on top of the shipped knightscontract.toml; scripted runs (tests) leave them out so they stay
+  // reproducible. Command-line values still win. The game: game_data_root, else game\ next to the exe,
+  // else a disc image next to the exe (kc_launcher.cpp). No playable game (the first start): the setup
+  // window (kc_install.cpp) before the game's window; closed, or the installed copy started in this
+  // one's place, this process ends here.
   void OnConfigurePaths(rex::PathConfig& paths) override {
     const auto exe_dir = rex::filesystem::GetExecutableFolder();
+    std::error_code ec;
+    if (std::filesystem::exists(exe_dir / "portable.txt", ec)) {
+      if (!rex::cvar::HasNonDefaultValue("user_data_root")) paths.user_data_root = exe_dir / "userdata";
+      if (!rex::cvar::HasNonDefaultValue("cache_root")) paths.cache_root = paths.user_data_root / "cache";
+    }
     if (!IsScriptedRun()) {
       paths.config_path = UserSettingsPath();
       rex::cvar::LoadConfig(paths.config_path);
     }
     paths.game_data_root = kc::FindGame(exe_dir);
+    if (!kc::RunSetup(exe_dir, IsScriptedRun(), &paths.game_data_root)) std::exit(0);
   }
 
-  // The launcher: shown at the first start (no shader cache yet: the player can prepare the shaders
-  // there), while there is no playable game, or always with launcher = true. Later starts go straight
-  // to the game. Scripted runs never show it.
+  // Just the game's name: no version, build or other numbers (the owner's ask).
+  std::string GetWindowTitle() const override { return "Knights Contract"; }
+
+  // No window before the game (the owner's ask: the settings live in PC SETTINGS). The game check is
+  // logged, so a report says which game it ran from.
   std::optional<rex::PathConfig> OnFinalizePaths(
       const rex::PathConfig& defaults, std::function<void(rex::PathConfig)> resume) override {
+    (void)resume;
     const auto check = kc::CheckGame(defaults.game_data_root);
-    // In every log, so a report says which game it ran from.
     REXLOG_INFO("Setup: game {} - {}", rex::path_to_utf8(defaults.game_data_root), check.message);
     if (REXCVAR_GET(kc_check_setup)) {
       std::exit(check.ok ? 0 : 2);  // the check only (tests, support): no window, no game
     }
-    std::error_code ec;
-    const bool first_start = !std::filesystem::exists(
-        defaults.cache_root / "shaders" / "shareable" / "4E4D0821.xsh", ec);
-    if (IsScriptedRun() || (check.ok && !first_start && !REXCVAR_GET(launcher)) || !imgui_drawer()) {
-      return defaults;
-    }
-    // The icon saved at an earlier start (made from the game), before the game is loaded.
-    if (auto ico = kc::ReadIconFile(rex::filesystem::GetExecutableFolder() / "knightscontract.ico");
-        !ico.empty()) {
-      window()->SetIcon(ico.data(), ico.size());
-    }
-    rex::ui::LauncherDialog::Options options;
-    options.title = "Knights Contract";
-    options.subtitle = "PC port  |  work in progress";
-    options.game_path = defaults.game_data_root;
-    options.settings_path = UserSettingsPath();
-    options.defaults_path = rex::filesystem::GetExecutableFolder() / "knightscontract.toml";
-    if (!REXCVAR_GET(kc_pc_menu)) options.game_menus_note.clear();  // the game's menus as the console's
-    options.picker_hint =
-        "Select your Knights Contract disc image (.iso), read as it is, or an extracted game folder.";
-    // "Build shaders now": this program again, without a window, on the same folders.
-    options.build_shaders_args = [defaults](const std::filesystem::path& game) {
-      return std::vector<std::string>{"--build_shaders=true", "--launcher=false",
-                                      "--game_data_root=" + rex::path_to_utf8(game),
-                                      "--user_data_root=" + rex::path_to_utf8(defaults.user_data_root),
-                                      "--cache_root=" + rex::path_to_utf8(defaults.cache_root)};
-    };
-    auto play = [this, defaults, resume](const std::filesystem::path& game) {
-      rex::PathConfig paths = defaults;
-      paths.game_data_root = game;
-      // After the launcher's last frame: the runtime starts outside the UI drawer.
-      app_context().CallInUIThreadDeferred([this, paths, resume]() {
-        launcher_.reset();
-        resume(paths);
-      });
-    };
-    auto quit = [this]() {
-      app_context().CallInUIThreadDeferred([this]() {
-        launcher_.reset();
-        app_context().QuitFromUIThread();
-      });
-    };
-    launcher_ = std::make_unique<rex::ui::LauncherDialog>(imgui_drawer(), window(), std::move(options),
-                                                          kc::CheckGame, std::move(play),
-                                                          std::move(quit));
-    return std::nullopt;
+    return defaults;
+  }
+
+  // The icon made from the game's files (the setup's shader run writes it) on the window and taskbar.
+  void OnPostSetup() override {
+    if (auto* w = window()) kc::ApplyGameIcon(w->GetNativeWindowHandle());
   }
 
   // Runtime built, XEX loaded, game not started yet: put the game's shaders and the recorded
@@ -127,7 +99,7 @@ class KnightsContractApp : public rex::ReXApp {
     });
   }
 
-  // The settings behind the game's PC SETTINGS pages (kc_pc_menu, kc_menu.cpp): the launcher's, read
+  // The settings behind the game's PC SETTINGS pages (kc_pc_menu, kc_menu.cpp): the SDK's, read
   // from the cvars. Scripted runs change them but never save them.
   void MakeSettingsModel() {
     if (!REXCVAR_GET(kc_pc_menu)) return;
@@ -151,5 +123,4 @@ class KnightsContractApp : public rex::ReXApp {
     return rex::filesystem::GetExecutableFolder() / "knightscontract.user.toml";
   }
 
-  std::unique_ptr<rex::ui::LauncherDialog> launcher_;
 };
