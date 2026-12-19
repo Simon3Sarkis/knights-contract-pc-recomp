@@ -837,6 +837,15 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       ordinary 3D frame (triangle strips with the world's shaders, the post chain, Scaleform only for text):
       RTM0001 is a real-time movie (in-engine, with its own subtitle files RTM0001*.cshm), so it gets the wide
       view like the world. Item 6 left: HUD pieces at the screen's edges (per movie, not per draw).
+    - HUD at the edges, groundwork (day list item 3, 2026-12-19): the first stage has almost no HUD to move
+      (soak1, hud_play_check: the tutorial hint box top right and subtitles; no gauges). KC's HUD movies
+      (FS/ui/indicator/*: boss gauge, combo, count-down, trap; icon_infobutton_360: the hint box;
+      common_witchcraft, utility_lockon_test) are named in data, not in the exe; 127 functions use the
+      Flash manager (*0x82C4A8B4). Placing a whole movie needs the SDK to know which movie a 2D draw
+      belongs to, but the draws reach it through the GPU command stream after the guest calls that made
+      them: so a per-movie marker in that stream (or one shift per movie set from the guest's movie
+      display loop, in order with the draws). Next: see which later episodes show gauges (stage tour),
+      then find the display loop at run time.
 
 38. **Later stages by script (overnight item 7, 2026-12-19): researched only, not built.** Missions are listed in
     `FS/develop/tool/missionselect.csh` (4 columns x 30 rows, offsets from 0x80): Freiburg 103-105,
