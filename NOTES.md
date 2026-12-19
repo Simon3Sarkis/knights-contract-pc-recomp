@@ -844,6 +844,22 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     - `tests/input/stage_jump.txt`: START skips the opening and its cutscenes; the first stage's fight is
       reached within a minute.
 
+39. **Hitches, cold and warm (owner's day list item 2, 2026-12-19, build of 15:01, 4090, both slots, nothing else
+    running).** `coldday1` = tests/input/tour_play.txt (boot, menus, opening, cutscenes, first stage, 10 min seeded
+    play) on an empty game cache (`tools/cold_run.ps1`, `__GL_SHADER_DISK_CACHE=0`; NVIDIA's own Vulkan cache
+    stays warm, NOTES 22); `coldday2` = the second start on that cache.
+    | run | frames | pipelines built | held | hitches (> 66.7 ms) | worst |
+    |---|---|---|---|---|---|
+    | coldday1 | 26,932 | 0 | 0 | 17 (boot 3, menu 3, opening 7, play 4) | 106 ms (boot) |
+    | coldday2 | 26,966 | 0 | 0 | 9 (boot 3, menu 1, opening 1, play 4) | 101 ms (play) |
+    - Preparation at start: 1,417 shaders and 291 pipelines from the game files in 41 ms (cold); nothing built
+      while playing in either run.
+    - Every play hitch is the same: the command processor waits 66-97 ms for the vblank (`wait_reg_mem_us`)
+      with no fence, submit or shader work. The game thread finished a frame a little after its 2-vblank slot
+      (33.3 ms), so the swap waits for the next slot (66.7, once 100 ms). About 4 per 10 minutes of play. So
+      these are game-thread frame-time misses, the same thing that holds play near 30 (NOTES 35), not
+      shader or GPU hitches; the fix belongs with item 1.
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.
