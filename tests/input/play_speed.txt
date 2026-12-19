@@ -1,0 +1,48 @@
+# Play speed at 60 FPS (NOTES 35): fr_speed.txt's start (NEW GAME -> SQUIRE -> the opening, snaps every 20 s)
+# to the first stage's tutorial popup (the game pauses there), then the same moves from that moment: walk,
+# turn, attacks, with snaps at fixed times. Run stock and with --kc_present_interval=1 at 60 Hz: if the game
+# keeps its speed at 60 FPS, each pair of snaps shows Heinrich at the same place and the same point of
+# each attack.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++22000 press A 150
++3000  press A 150
++20000 snap c020
++20000 snap c040
++20000 snap c060
++20000 snap c080
++20000 snap c100
++20000 snap c120
++20000 snap c140
++20000 snap c160
++20000 snap c180
++20000 snap c200
++20000 snap c220
++20000 snap c240
++20000 snap c260
++20000 snap c280
++10000 snap p000_popup
++0     press START 150
++1000  snap p001
++0     stick L 0 1 4000
++2000  snap p003_walk2
++2000  snap p005_walk4
++500   stick L 1 0 1500
++1500  snap p007_turn
++500   press X 100
++250   snap p008_x250
++250   snap p008_x500
++250   snap p009_x750
++250   snap p009_x1000
++0     press Y 100
++300   snap p010_y300
++300   snap p010_y600
++300   snap p011_y900
++1500  snap p012
++0     stick L 0 -1 3000
++3000  snap p015_back3
++3000  snap p018_idle
++0     quit

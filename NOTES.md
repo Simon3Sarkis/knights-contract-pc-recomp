@@ -771,6 +771,18 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
         sub_82A13EA8 from callers other than the parallel-for. So the game thread waits ~18 ms a frame for a
         lock another thread holds. Next: the stack probe on every thread (`kc_probe_all_threads`) to see who
         holds it and why so long.
+    - **Correction (runs allthr120b 15:57, j60 / j120 again):** the 31-34 FPS stretches are the in-engine
+      **cutscenes**, not play. fr_speed.txt and probe_short.txt are nearly all cutscenes (play only the last
+      6 s), and "play 31-34" in NOTES 26 and above came from those windows. In the cutscenes the game thread
+      waits for the render thread (sub_82A13EA8 < sub_82257D28), and the render thread (sub_82257A60 <
+      sub_8225D120 < sub_82361110 < sub_823609A0) spends ~92% sleeping in the **video decoder** sub_826C8718:
+      sub_823609A0 is a video player (handle at +356, three Y/U/V textures, state at +212, 7 / 8 = done; the
+      "lock object" of the j120 stacks) and its decoder waits for each ~30 fps video frame. That is the
+      cutscenes' own pace (the console's too); not something to remove.
+    - **Play at 60 Hz with kc_present_interval=1 runs 60 FPS** (j60's walk after the popup, 3 windows at 60.0,
+      and j120's at 120 Hz). So what holds play at 30 on a 60 Hz screen is only the game's swap interval 2
+      (flags 0x264). Next: the play stopwatch (tests/input/play_speed.txt: the same walk, turn and attacks from
+      the paused tutorial popup, snaps at fixed times; runs ps30 stock and ps60 with kc_present_interval=1).
     - 60 FPS risk list: sub_821BF220 / sub_82268218 turn script seconds into frame counts (x frameRate);
       sub_822A5D08 clamps a step to [1/frameRate, 1/(frameRate - 6)]; per-task steps use dt and dt x frameRate
       (sub_829C05D8, sub_829F91B0), right at any rate while frameRate stays 30.
@@ -843,6 +855,14 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       is another copy, or NEW GAME doesn't read it. Next try (jump1003c): rescan every 5 s and patch every copy.
     - `tests/input/stage_jump.txt`: START skips the opening and its cutscenes; the first stage's fight is
       reached within a minute.
+    - **The jump works** (run jump1003c, 16:02, build of 15:01): `sub_8221EC20` (r3 = the game state, r4 = the
+      mission; 2 callers, 0x82238420 and 0x822284E8) sets the current mission; kc_start_mission turns NEW
+      GAME's 103 into the target there (it is called twice, both changed). Mission 1003 = episode 3: its own
+      storybook intro ("... began their journey to the witch's mountain, the Brocken"), the snowy road with
+      Gretchen, the Witchcraft tutorials (Unlocking / Equipping Witchcraft), the Witchcraft page in the pause
+      menu; no error lines. (The memory patch of the table copy is not needed; kept for the log.) Next: a
+      sample of later episodes (tests/input/stage_tour.txt, work/runs_stages.ps1: 2004, 3002, 4001, 5002,
+      5012, 6001, 6009, 1005).
 
 39. **Hitches, cold and warm (owner's day list item 2, 2026-12-19, build of 15:01, 4090, both slots, nothing else
     running).** `coldday1` = tests/input/tour_play.txt (boot, menus, opening, cutscenes, first stage, 10 min seeded

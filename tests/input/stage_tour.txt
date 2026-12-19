@@ -1,0 +1,39 @@
+# One later episode (NOTES 38): NEW GAME -> SQUIRE with --kc_start_mission=<n>; START skips the storybook and
+# movies, then BACK closes tutorial popups; a walk, attacks and a look around, snaps every 10-15 s; quit at 3.5 min.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++22000 press A 150
++3000  press A 150
++12000 snap s012
++0     press START 150
++10000 snap s022
++0     press START 150
++10000 snap s032
++0     press BACK 150
++8000  snap s040
++0     press BACK 150
++8000  snap s048
++0     press BACK 150
++4000  stick L 0 1 4000
++5000  snap s057_walk
++0     press X 100
++400   press X 100
++400   press Y 100
++2000  snap s060_attack
++0     press BACK 150
++3000  stick R 1 0 2000
++2500  snap s066_look
++0     stick L -1 1 5000
++6000  snap s072_walk
++0     press BACK 150
++10000 snap s082
++0     press X 100
++400   press X 100
++10000 snap s093
++0     stick L 0 1 6000
++8000  snap s101_walk
++10000 snap s111
++0     quit
