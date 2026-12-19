@@ -1,34 +1,44 @@
-# Knights Contract PC recomp
+# Knights Contract: PC port
 
-**Work in progress.** A static recompilation of Knights Contract (Xbox 360, European disc, v0.0.0.3) to
-native Windows code, built on a fork of the ReXGlue SDK. No promises about when, or whether, it will be
-playable from start to end.
+A static recompilation of the Xbox 360 version of Knights Contract (Game Republic / Namco Bandai, 2011;
+European disc, version 0.0.0.3) into a native Windows program, built with a fork of the
+[ReXGlue SDK](https://github.com/Simon3Sarkis/fifa-street-3-rexglue-sdk). It is made the same way as the
+[FIFA Street 3](https://github.com/Simon3Sarkis/fifa-street-3-pc-recomp) and
+[Forza Motorsport 3](https://github.com/Simon3Sarkis/forza-motorsport-3-pc-recomp) ports.
 
-This repository holds only the port's own code, configuration, tools, test scripts and notes. It
-contains **no game files** and nothing generated from them. To build or run it you need your own copy of
-the disc; the build reads the game from it on your machine.
+**Work in progress.** There are no releases or downloads yet.
+
+## What it aims for
+
+- **The Xbox 360 game, 1:1:** it plays and looks like it does on the console before anything is added.
+- **A native PC install:** a small setup window checks your disc, installs the game, prepares the shaders
+  and makes shortcuts. After that it starts like any PC game, under the game's own name and icon.
+- **No shader stutter:** every shader is prepared at install, and again after a graphics driver update.
+- **High resolutions:** the display's own resolution, up to 4K and beyond, with no edge lines.
+- **PC settings in the game's menus:** PC SETTINGS and EXIT GAME, applied without restarting.
+- **Mouse, keyboard and controllers:** an action-game layout (WASD, mouse camera, attacks on the mouse
+  buttons) and the mouse in every menu. Xbox, PlayStation, Switch and Steam controllers, with prompts
+  that match the device in use.
+- **60 FPS:** the console game runs at 30, which stays the default until 60 is shown to work right.
+- Later: ultra-wide screens and the Steam Deck.
 
 ## Where it stands
 
-Stage A (a 1:1 copy of the console game on Windows) is in progress. The boot, the menus, saving and
-loading, the opening movie, the in-engine cutscenes and the first stage work. Later stages, bosses and
-most movies have not been reached yet. See [PLAN.md](PLAN.md), [NOTES.md](NOTES.md) and
-[docs/PARITY.md](docs/PARITY.md) for what is measured and what is open.
+- The menus, saving and loading, the cutscenes and the first stage work. Later stages haven't been
+  checked yet.
+- The installer works.
+- Shaders are ready ahead of time.
+- Higher resolutions render without the edge lines.
+- PC SETTINGS and EXIT GAME are in the title and pause menus.
+- Keyboard and mouse, the mouse in menus, and keyboard prompts are in.
 
-No builds or releases are published.
+Details are in [PLAN.md](PLAN.md), [NOTES.md](NOTES.md) and [docs/PARITY.md](docs/PARITY.md).
 
-## Layout
+## Bring your own game
 
-- `src/`: the port's own code (app, debug hooks).
-- `config/`: codegen function overrides, runtime settings, the supported disc's hashes.
-- `tools/`: extraction, analysis and test tools (Python, PowerShell).
-- `tests/input/`: input scripts that drive the game for tests.
-- `third_party/rexglue-sdk`: the SDK fork (submodule, branch `knightscontract`).
-- `docs/`: analysis of the game and the area-by-area parity table.
+**No game files are in this repository**, and nothing generated from them. You need your own copy of the
+disc. The build reads the game from it on your machine. Clone with `git clone --recurse-submodules`. The
+SDK is on branch `knightscontract`.
 
-Clone with `git clone --recurse-submodules`.
-
-## Thanks
-
-Built on ReXGlue and on what the Xenia project learned about the Xbox 360.
-Knights Contract belongs to its rights holders; this project is not affiliated with them.
+License: GPL-3.0 (see [LICENSE](LICENSE)). Built on ReXGlue and on what the Xenia project learned about
+the Xbox 360. Knights Contract belongs to its rights holders. This project is not affiliated with them.
