@@ -877,8 +877,8 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     - Every play hitch is the same: the command processor waits 66-97 ms for the vblank (`wait_reg_mem_us`)
       with no fence, submit or shader work. The game thread finished a frame a little after its 2-vblank slot
       (33.3 ms), so the swap waits for the next slot (66.7, once 100 ms). About 4 per 10 minutes of play. So
-      these are game-thread frame-time misses, the same thing that holds play near 30 (NOTES 35), not
-      shader or GPU hitches; the fix belongs with item 1.
+      these are game-thread frame-time misses at the game's swap interval 2, not shader or GPU hitches.
+      What made those frames late is not known yet (to look at with the 60 FPS work, NOTES 35).
 
 ## Test loop
 
