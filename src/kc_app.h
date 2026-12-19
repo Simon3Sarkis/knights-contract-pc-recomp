@@ -30,6 +30,7 @@
 
 REXCVAR_DECLARE(bool, kc_check_setup);
 REXCVAR_DECLARE(bool, kc_pc_menu);
+REXCVAR_DECLARE(bool, kc_offer_frame_rate);
 
 class KnightsContractApp : public rex::ReXApp {
  public:
@@ -140,6 +141,19 @@ class KnightsContractApp : public rex::ReXApp {
       // Picture shape: 16:9 as the console, or wider (kc_wide.cpp). No 16:10 / 4:3 choice: those keep 16:9 with bars.
       config.aspect_values = {"16:9", "auto", "21:9", "32:9"};
       config.aspect_label = "Picture shape";
+      // 60 FPS: every vblank where the game asks for every second one (kc_frame_rate, kc_probe.cpp). Applies at once.
+      if (REXCVAR_GET(kc_offer_frame_rate)) {
+        rex::ui::SettingsModel::Config::GameRow row;
+        row.key = "kc_frame_rate";
+        row.page = "Performance";
+        row.label = "Frame rate";
+        row.help = "30 FPS as on the console, or 60. Cutscenes keep their own 30.";
+        row.cvar = "kc_frame_rate";
+        row.values = {"30", "60"};
+        row.labels = {"30 FPS", "60 FPS"};
+        row.restart = false;
+        config.game_rows.push_back(std::move(row));
+      }
       // A new render scale applies at once: the GPU's host state is rebuilt after the frame
       // (IGraphicsSystem::RequestContextReset; the game's own 1280x720 mode is the only one).
       config.reset_gpu_context = [this]() {

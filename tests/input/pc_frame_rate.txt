@@ -1,0 +1,35 @@
+# The Frame rate row (kc_offer_frame_rate, kc_app.h), pad, from the after_create save: main menu -> PC SETTINGS
+# -> Performance; down to the last row (the game's rows follow the SDK's), Right (60 FPS), X -> "Apply these
+# settings?" Yes; the log says "Options: kc_frame_rate = 60 applied now". Then B, START closes, NEW GAME's
+# storybook runs a few seconds at 60 (the log's swap flags with kc_probe_frame).
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++6000  press DOWN 150
++1200  press DOWN 150
++1200  press DOWN 150
++1500  press A 150
++4000  press DOWN 150
++1500  press DOWN 150
++1500  press A 150
++2500  snap f01_performance
++0     press DOWN 150
++1200  press DOWN 150
++1200  press DOWN 150
++1200  press DOWN 150
++1200  press DOWN 150
++1200  press DOWN 150
++1500  snap f02_last_row
++0     press RIGHT 150
++1500  snap f03_sixty
++0     log f: X (Apply)
++0     press X 150
++2000  snap f04_question
++0     press A 150
++2500  snap f05_applied
++0     press B 150
++2000  press START 150
++4000  snap f06_closed
++0     quit

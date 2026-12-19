@@ -440,6 +440,11 @@ REXCVAR_DEFINE_INT32(kc_frame_rate, 30, "Knights Contract",
                      "second one)")
     .range(30, 60)
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
+// The Frame rate row in PC SETTINGS > Performance (kc_app.h). Off until 60 is proven to keep the game's speed
+// (PLAN 7: walking, camera, timers, attacks, the stopwatch).
+REXCVAR_DEFINE_BOOL(kc_offer_frame_rate, false, "Knights Contract",
+                    "PC SETTINGS offers the frame rate (30 / 60 FPS)")
+    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
 
 REX_HOOK_RAW(sub_82484D08) {
   static std::atomic<uint32_t> last_logged{0xFFFFFFFFu};
