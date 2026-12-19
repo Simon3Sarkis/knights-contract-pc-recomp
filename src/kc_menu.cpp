@@ -475,8 +475,8 @@ REX_HOOK_RAW(sub_82164098) {
     if (raw.rfind("[B12] Select", 0) == 0 && raw.find("[BC] Back") != std::string::npos &&
         raw.find("[B9] Close") != std::string::npos && raw.find("Apply") == std::string::npos) {
       const std::string space = "\xE3\x80\x80";
-      if (kc::KeyboardPromptsShown()) {
-        // Key names are wider than the pictures: two spaces between items, or "Close" wraps (applykb1).
+      if (kc::TextPromptsShown()) {
+        // Key / button names are wider than the pictures: two spaces between items, or "Close" wraps (applykb1).
         std::string tight;
         for (size_t i = 0; i < raw.size();) {
           size_t run = 0;
@@ -492,7 +492,7 @@ REX_HOOK_RAW(sub_82164098) {
       }
       const size_t at = raw.find("[B9] Close");
       raw.insert(at, kc::MenuButtonPrompt(0, "X") + " Apply" + space + space +
-                         (kc::KeyboardPromptsShown() ? "" : space + space));
+                         (kc::TextPromptsShown() ? "" : space + space));
       ctx.r3.u64 = TextBuffer("kc_pc_footer", raw);
     }
   }

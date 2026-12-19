@@ -92,3 +92,9 @@ keybind_dpad_down = "3"
 keybind_dpad_left = "4"
 keybind_back = "Escape"
 keybind_start = "Tab"
+
+# Xbox LIVE only (owner, 2026-12-19: hide what only opens Xbox LIVE screens; NOTES 34). START at the title
+# asks in a system box "If you start the game without connecting to Xbox LIVE, Leaderboards and other
+# functions will be limited. Start game?" (NOTES 4; Yes = button 0). A PC has no Xbox LIVE, so the box is
+# answered Yes without showing (SDK xam_message_box_auto_answer). Console: '' (the box shows every start).
+xam_message_box_auto_answer = 'without connecting to Xbox LIVE, Leaderboards=0'

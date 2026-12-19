@@ -624,9 +624,14 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       The first stage's opening shows only the tutorial box, the messages and the popups: the gauges were
       not on screen in any picture up to there (soak1, applyp1 p06, fr60 c299, stage1 p12), so their rows
       come from the movie only.
-    - **Menus** (title, options, pause): full-screen movies. Title text top-left 0.055,0.087 - 0.465,0.190,
-      footer 0.223,0.872 - 0.806,0.907 (apply2/a01, applyp1/p01); the top-right corner holds only the
-      background's thorns.
+    - **Menus** (title, options, pause): full-screen movies. Corrected 2026-12-19 (coordinator: the first
+      list, only the options screen's page title and footer, missed the title menu's rows, its description
+      line and NOW LOADING...). Measured with `tools/text_boxes.py` (bright and warm text joined per line) on
+      the game's frames: title menu rows 0.278,0.171 - 0.563,0.699 and description 0.112,0.805 - 0.475,0.847
+      (hud219 h01, pcm2 m02); options / PC SETTINGS page titles 0.058,0.082 - 0.476,0.189 and rows 0.230,0.256 -
+      0.730,0.682 (menus3 m07, apply2 a01); pause menu tabs and rows 0.177,0.083 - 0.726,0.724 (pcp6 q01/q02);
+      tutorial popup 0.234,0.035 - 0.702,0.868 (pcp6 q00); footers 0.212,0.868 - 0.818,0.921; NOW LOADING...
+      with the save icon 0.748,0.683 - 0.977,0.997. The top right (x > 0.82, y < 0.25) is empty in every one.
     - **Cutscenes**: in-engine, subtitles in the message window (above). The movies (.wmv) are full screen.
     - **Free corner, the default: top-right.** In play, top-left holds the gauges and the combo rank, the top
       centre the count-down, the bottom the messages, boss HP, icons and the save icon. Top-right is empty
@@ -640,7 +645,13 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       bars 320 px left and right (3440x1440: 0.128-0.872, 440 px); 32:9 x 0.250-0.750; 4:3 (1024x768) y
       0.125-0.875, bars 96 px. Output fraction = bar + picture fraction x picture size. With bars, the
       overlay belongs in the bar (top-right of the output): it then covers nothing. Pictures through the game
-      at 21:9, 16:10 and 4:3 windows: tests/input/hud_aspect.txt (runs hud219, hud1610, hud43).
+      at 21:9, 16:10 and 4:3 windows: tests/input/hud_aspect.txt (runs hud219b, hud1610b, hud43b).
+      Caveat (found 2026-12-19, runs hud219 / hud1610 / hud43 stretched): a `--window_width` / `--window_height`
+      sets the guest video mode to the window's size whenever `video_mode_width` is at its default 1280 (SDK
+      xboxkrnl_video.cpp compares with the default), so the game is given a 21:9 mode and the picture is
+      stretched to the window. Players don't get this (config `resolution = '720p'`, no window size: the mode
+      stays 16:9 with bars). Test windows pass a 16:9 mode that isn't the default: `--video_mode_width=1920
+      --video_mode_height=1080`.
     - **Theme** (from the movies and the pictures): the game's hint box is a rounded rectangle, black at about
       60% (inside / outside brightness 0.35-0.43 per channel, soak1/s00), corner radius about 8 px at 720p
       (1.1% of the height), no border line, text padding about 12 px at 720p. Text: white #ffffff for
@@ -663,6 +674,48 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       fall back to the built-in font if the file is missing. Nothing is shipped. `system/texture/Font10-16.tex`
       and `halfFont.tex` are bitmap fonts of the engine's debug text (not used by the HUD).
 
+
+34. **Xbox LIVE screens hidden; input layer (overnight items 2 and 3, 2026-12-19).** Owner (ORDER.md "Night
+    2026-12-19"): hide what only opens Xbox LIVE screens.
+    - The title's LEADERBOARDS row already became PC SETTINGS with `kc_pc_menu` (NOTES 29). All movies scanned
+      for their links: menu_ranking.gfx (the leaderboards) opens only from that row, so nothing else leads there.
+    - START at the title showed a system box (XamShowMessageBoxUI, the game's one caller at 0x826911CC): "If you
+      start the game without connecting to Xbox LIVE, Leaderboards and other functions will be limited. Start
+      game?" Yes = button 0, focus on No. A PC has no Xbox LIVE: the SDK's new `xam_message_box_auto_answer`
+      ("text=button;..." with whitespace squashed, matched as a substring; SDK `knightscontract` ac0574de)
+      answers it Yes without showing; KC's config sets it for this box only. Console: the box shows every start
+      (setting '' for that). Run live1 (07:41, 4090): "XamShowMessageBoxUI: answered 'Yes' without showing";
+      START goes to loading and the game's own auto-save note (l02/l03); the old scripts' LEFT and A 4-5 s after
+      START fall in the loading and change nothing; the note's A, then the main menu's five rows move and
+      describe themselves (l04-l09). Not seen yet in runs: the ranking upload ("Try upload again?") and
+      connection-lost messages; item 7's later stages are checked for them.
+    - Input layer (graw2 08eec254, dc48749d, 70b45b74, cherry-picked as 23a38348, fa13a26a, 935810b2): Shift
+      lock-on with `mnk_modifiers_exact = false` (config, since round 3), pad families. KC's prompts
+      (kc_prompts.cpp) now follow the SDK's `rex::input::PromptFamily()`: keys with the keyboard (mnk_mode),
+      PlayStation names (Cross, Circle, L1...), Nintendo names by position or by label
+      (`hid_nintendo_button_labels`), the game's own Xbox pictures otherwise; `kc_prompts` pins one.
+35. **Frame rate study (overnight item 5, 2026-12-19; results to follow).** Engine timing, read from the code:
+    hx::System::Main `*(0x82C324F4)` keeps `_deltaTimeFactor` +0x150F0, `_deltaTime` +0x150F4,
+    `_deltaTimeRatio` +0x150F8, `_systemTimer` +0x150FC, `_systemCounter` +0x15100, `_frameRate` +0x15104
+    (reflection names; offsets 0x10000 | the entry's low half). The engine's constructor (sub_829ECB78) sets
+    frameRate 60, dt 1/60; the game's init (sub_82197C90) sets frameRate **30.0** and `_fixFrameRateFlag` 0.
+    The engine's frame update (sub_829ECDF0) and sub_8226D448 step a **fixed** dt = factor / frameRate with
+    ratio = factor; sub_8231CDF8 measures it (QPC, x factor, capped 0.1 s; ratio = dt x frameRate).
+    sub_822A5D08 clamps dt to [1/frameRate, 1/(frameRate - 6)] for a virtual step; sub_82474420 /
+    sub_82470CA8 turn seconds into frame counts (x frameRate). So 60 FPS can't be "just draw faster": with
+    the fixed step the game would run twice as fast. `kc_probe_frame` (src/kc_probe.cpp) logs every 2 s the
+    waits (SleepEx, WaitForSingleObjectEx, the graphics library's wait, QPC, present) with callers, the three
+    updates' call counts and the main object's dt / ratio / frameRate.
+36. **Performance overlay (overnight item 4, 2026-12-19).** SDK `perf-overlay` (5848bb4e achievement pop-ups
+    off by default, a9128003 the overlay; cherry-picked as 0d3dcc3d, f6ca09c3) and the SDK session's KC
+    example (`_shared/perf-overlay/kc_perf_overlay.cpp`, now src/kc_perf_overlay.cpp): the theme and HUD
+    areas of NOTES 33, the game's FOT-Rodin outlines read from gfxfontlib.gfx at run time (nothing shipped).
+    KC's addition: the screen kind is "menus" while the game polls its menu input (kc_mouse
+    `MenuInputRecent`, 300 ms: title, options, pause, popups), else play (in-engine cutscenes keep the play
+    areas, which hold the subtitles). The menu areas were corrected from real frames (NOTES 33). PC SETTINGS
+    Display has the SDK's "Performance overlay" row (Off / Basic / Advanced, `show_fps_counter` /
+    `show_fps_counter_detail`); F2 still toggles it. Proof runs: tests/input/overlay_kc.txt at 1920x1080,
+    1680x1050, 2560x1080 and 960x540 windows (16:9 video mode), `--perf_overlay_show_hud_areas=true`.
 
 ## Test loop
 

@@ -1,46 +1,53 @@
-"""Find the functions that load a guest address (lis + addi/ori/lwz pairs) in the generated code.
+"""Find where the generated code builds an address (lis rX,hi ... addi/ori/lwz/stw rY,lo(rX)).
 
-    python tools/xref.py 0x820E3254 [0x...]
+    python tools/xref.py 0x821001F4 [0x820F5C00 ...]
 
-Reads generated/default/*.cpp (the recompiler keeps each PPC instruction as a comment). Prints the function
-and the instruction for each hit. Within a function a register keeps the last lis value it was given.
+Prints the generated file, line, function and instruction of each use (within 24 lines of its lis).
 """
 import glob
 import re
 import sys
 
-LIS = re.compile(r'^\s*// lis r(\d+),(-?\d+)')
-USE = re.compile(r'^\s*// (addi|lwz|lbz|lhz|stw|lfs|lfd|ld|ori) r(\d+),(?:(-?\d+)\(r(\d+)\)|r(\d+),(-?\d+))')
-FUNC = re.compile(r'^DEFINE_REX_FUNC\((sub_[0-9A-F]+)\)')
+GEN = 'generated/default/knightscontract_recomp.*.cpp'
 
 
 def main():
-    targets = {int(a, 16) for a in sys.argv[1:]}
-    files = sorted(glob.glob('generated/default/*_recomp.*.cpp'))
-    for path in files:
-        func, regs = '?', {}
-        with open(path, encoding='utf-8', errors='ignore') as f:
-            for line in f:
-                m = FUNC.match(line)
-                if m:
-                    func, regs = m.group(1), {}
-                    continue
-                m = LIS.match(line)
-                if m:
-                    regs[int(m.group(1))] = (int(m.group(2)) & 0xFFFF) << 16
-                    continue
-                m = USE.match(line)
-                if not m:
-                    continue
-                if m.group(3) is not None:  # op rD,disp(rA)
-                    base, disp = int(m.group(4)), int(m.group(3))
-                else:  # op rD,rA,imm
-                    base, disp = int(m.group(5)), int(m.group(6))
-                if base not in regs:
-                    continue
-                addr = (regs[base] + (disp if m.group(1) != 'ori' else disp & 0xFFFF)) & 0xFFFFFFFF
-                if addr in targets:
-                    print(f'{addr:08X} {func} {line.strip()[3:]}')
+    targets = [int(a, 16) for a in sys.argv[1:]]
+    wants = {}
+    for t in targets:
+        hi = (t >> 16) + (1 if t & 0x8000 else 0)
+        hi = hi - 0x10000 if hi >= 0x8000 else hi
+        lo = t & 0xFFFF
+        lo = lo - 0x10000 if lo >= 0x8000 else lo
+        wants[t] = (hi, lo)
+    for f in sorted(glob.glob(GEN)):
+        cur = None
+        recent = {}  # reg -> (hi, line number)
+        for n, l in enumerate(open(f, encoding='latin-1'), 1):
+            m = re.match(r'DEFINE_REX_FUNC\((sub_[0-9A-F]+)\)', l)
+            if m:
+                cur, recent = m.group(1), {}
+                continue
+            l = l.strip()
+            if not l.startswith('// '):
+                continue
+            ins = l[3:]
+            m = re.match(r'lis (r\d+),(-?\d+)$', ins)
+            if m:
+                recent[m.group(1)] = (int(m.group(2)), n)
+                continue
+            m = re.match(r'(addi|ori|lwz|lhz|lbz|lfs|lfd|stw|sth|stb|stfs|ld|std) (r\d+|f\d+),(r\d+),(-?\d+)$', ins) or \
+                re.match(r'(lwz|lhz|lbz|lfs|lfd|stw|sth|stb|stfs|ld|std) (r\d+|f\d+),(-?\d+)\((r\d+)\)$', ins)
+            if not m:
+                continue
+            if m.re.pattern.startswith('(addi'):
+                base, off = m.group(3), int(m.group(4))
+            else:
+                base, off = m.group(4), int(m.group(3))
+            if base in recent and n - recent[base][1] <= 24:
+                for t, (hi, lo) in wants.items():
+                    if recent[base][0] == hi and off == lo:
+                        print(f'{t:08X} {f.split(".")[-2]}:{n} {cur} {ins}')
 
 
 if __name__ == '__main__':

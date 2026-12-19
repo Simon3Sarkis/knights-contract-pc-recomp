@@ -10,9 +10,12 @@
 // While keyboard prompts show, those lookups get the key bound to that button instead, written as the
 // game's other highlighted words are (its own text and colour tags: no picture, no art shipped):
 // [B0] -> "[LMB]" in the game's amber #f9b94f. The keys come from the keybind_* settings, so a rebound key
-// shows as bound. Which set shows: kc_prompts = auto (the last device used: a key / click / wheel in the
-// window, or a real pad), keyboard, or pad (the console's pictures). A text the game built earlier keeps
-// its set until the game builds it again (next time that screen opens).
+// shows as bound. Which set shows: kc_prompts = auto (the SDK input layer's last-used device,
+// rex::input::PromptFamily(): a key / click / mouse move, or a real pad; input_prompts pins one), keyboard,
+// or pad (the console's pictures). An Xbox or Steam pad gets the console's pictures; a PlayStation or
+// Nintendo pad gets its own button names in the same amber ([Cross], [Circle]; a Switch pad its letters by
+// position, or by label with hid_nintendo_button_labels, and L / R / ZL / ZR / - / +). A text the game
+// built earlier keeps its set until the game builds it again (next time that screen opens).
 
 #include "kc_prompts.h"
 
@@ -26,6 +29,7 @@
 #include <string>
 
 #include <rex/cvar.h>
+#include <rex/input/active_device.h>
 #include <rex/logging.h>
 #include <rex/system/kernel_state.h>
 #include <rex/system/xmemory.h>
@@ -36,19 +40,29 @@ REXCVAR_DEFINE_STRING(kc_prompts, "auto", "Knights Contract",
 REXCVAR_DECLARE(bool, mnk_mode);
 REXCVAR_DECLARE(bool, mnk_mouse);
 REXCVAR_DECLARE(bool, kc_menu_mouse);
+REXCVAR_DECLARE(bool, hid_nintendo_button_labels);
 
 namespace kc {
 namespace {
 
-std::atomic<bool> g_keyboard_last{true};  // no pad used yet: a PC starts on the keyboard
+std::atomic<bool> g_keyboard_last{true};  // KC's own guess, for the log only (the SDK layer decides)
 
-bool KeyboardPrompts() {
-  if (!REXCVAR_GET(mnk_mode)) return false;
+// The prompt sets: the console's pictures, the bound keys, a PlayStation pad's names, a Nintendo pad's.
+enum Set { kPictures = 0, kKeys = 1, kPlayStation = 2, kNintendo = 3 };
+
+Set PromptSet() {
   const std::string mode = REXCVAR_GET(kc_prompts);
-  if (mode == "keyboard") return true;
-  if (mode == "pad") return false;
-  return g_keyboard_last.load(std::memory_order_relaxed);
+  if (mode == "pad") return kPictures;
+  if (mode == "keyboard") return REXCVAR_GET(mnk_mode) ? kKeys : kPictures;
+  switch (rex::input::PromptFamily()) {
+    case rex::input::InputFamily::kKeyboardMouse: return REXCVAR_GET(mnk_mode) ? kKeys : kPictures;
+    case rex::input::InputFamily::kPlayStation: return kPlayStation;
+    case rex::input::InputFamily::kNintendo: return kNintendo;
+    default: return kPictures;
+  }
 }
+
+bool KeyboardPrompts() { return PromptSet() == kKeys; }
 
 // The first key of a bind ("LMB,J" -> "LMB") as the player reads it.
 std::string KeyName(const std::string& bind) {
@@ -103,6 +117,30 @@ std::string TokenKey(int n) {
 
 std::string KeyText(const std::string& key) { return "<font color=\"#f9b94f\">[" + key + "]</font>"; }
 
+// A PlayStation / Nintendo pad's name for token [Bn] (n as in TokenKey), or "".
+std::string PadName(Set set, int n) {
+  if (set == kPlayStation) {
+    static const char* kNames[] = {"Square", "Triangle", "Cross", "Circle", "L1", "L2", "R1", "R2",
+                                   "Create", "Options", "Left Stick", "Right Stick", "D-Pad", "Left Stick",
+                                   "Right Stick"};
+    return n >= 0 && n < 15 ? kNames[n] : "";
+  }
+  if (set == kNintendo) {
+    // By position (default) the game's A is the bottom button, which a Switch pad labels B, and so on.
+    const bool labels = REXCVAR_GET(hid_nintendo_button_labels);
+    static const char* kPosition[] = {"Y", "X", "B", "A"};
+    static const char* kLabel[] = {"X", "Y", "A", "B"};
+    static const char* kRest[] = {"L", "ZL", "R", "ZR", "-", "+", "Left Stick", "Right Stick", "D-Pad",
+                                  "Left Stick", "Right Stick"};
+    if (n >= 0 && n < 4) return labels ? kLabel[n] : kPosition[n];
+    return n >= 4 && n < 15 ? kRest[n - 4] : "";
+  }
+  return {};
+}
+
+// The label of token [Bn] in a text set (keys or pad names).
+std::string SetKey(Set set, int n) { return set == kKeys ? TokenKey(n) : PadName(set, n); }
+
 std::mutex g_mutex;
 std::map<std::string, uint32_t> g_guest_texts;  // one guest copy per distinct text, kept for the run
 
@@ -120,7 +158,7 @@ uint32_t GuestText(const std::string& text) {
 // The menu footers' fixed Confirm / Back pictures, rewritten in place when the set changes.
 constexpr uint32_t kFixedA = 0x820E73E0, kFixedB = 0x820E7438, kFixedRoom = 79;
 char g_fixed_a[kFixedRoom + 1], g_fixed_b[kFixedRoom + 1];  // the game's own, kept at the first change
-int g_fixed_set = -1;                                       // -1 untouched, 0 pad, 1 keyboard
+int g_fixed_set = -1;  // -1 untouched, else the Set written; 99 = not the expected strings
 
 void WriteFixed(uint32_t address, const char* text) {
   char buffer[kFixedRoom + 1] = {};
@@ -128,31 +166,34 @@ void WriteFixed(uint32_t address, const char* text) {
   std::memcpy(rex::system::kernel_memory()->TranslateVirtual(address), buffer, kFixedRoom);
 }
 
-void UpdateFixed(bool keyboard) {
+void UpdateFixed(Set set) {
   std::lock_guard lock(g_mutex);
-  if (g_fixed_set == int(keyboard)) return;
+  if (g_fixed_set == int(set)) return;
   auto* memory = rex::system::kernel_memory();
   if (g_fixed_set < 0) {
     std::memcpy(g_fixed_a, memory->TranslateVirtual(kFixedA), kFixedRoom);
     std::memcpy(g_fixed_b, memory->TranslateVirtual(kFixedB), kFixedRoom);
     if (std::strncmp(g_fixed_a, "[[img src=\"common_button_", 25) != 0 ||
         std::strncmp(g_fixed_b, "[[img src=\"common_button_", 25) != 0) {
-      g_fixed_set = 2;  // not the strings this was made for: leave them alone
+      g_fixed_set = 99;  // not the strings this was made for: leave them alone
       REXLOG_WARN("kc prompts: the fixed Confirm / Back pictures aren't where expected; left as they are");
       return;
     }
   }
-  if (g_fixed_set == 2) return;
-  if (keyboard) {
+  if (g_fixed_set == 99) return;
+  if (set == kKeys) {
     const std::string confirm = KeyText(Bind("keybind_a"));
     const std::string back = KeyText(REXCVAR_GET(kc_menu_mouse) ? std::string("Esc") : Bind("keybind_b"));
     WriteFixed(kFixedA, confirm.c_str());
     WriteFixed(kFixedB, back.c_str());
+  } else if (set != kPictures) {
+    WriteFixed(kFixedA, KeyText(PadName(set, 2)).c_str());
+    WriteFixed(kFixedB, KeyText(PadName(set, 3)).c_str());
   } else {
     WriteFixed(kFixedA, g_fixed_a);
     WriteFixed(kFixedB, g_fixed_b);
   }
-  g_fixed_set = int(keyboard);
+  g_fixed_set = int(set);
 }
 
 }  // namespace
@@ -165,19 +206,23 @@ void NoteInputDevice(bool keyboard) {
 
 bool KeyboardPromptsShown() { return KeyboardPrompts(); }
 
+bool TextPromptsShown() { return PromptSet() != kPictures; }
+
 std::string MenuButtonPrompt(int token, std::string_view key) {
-  if (KeyboardPrompts()) return KeyText(std::string(key));
+  const Set set = PromptSet();
+  if (set == kKeys) return KeyText(std::string(key));
+  if (set != kPictures) return KeyText(PadName(set, token));
   return "[B" + std::to_string(token) + "]";
 }
 
 uint32_t PromptMessage(std::string_view id) {
   constexpr std::string_view kAfter = "replace_text_after_";
   if (id.substr(0, kAfter.size()) != kAfter) return 0;
-  const bool keyboard = KeyboardPrompts();
-  UpdateFixed(keyboard);  // the replacer runs now: its fixed strings must match the same set
-  if (!keyboard) return 0;
+  const Set set = PromptSet();
+  UpdateFixed(set);  // the replacer runs now: its fixed strings must match the same set
+  if (set == kPictures) return 0;
   const int n = std::atoi(std::string(id.substr(kAfter.size())).c_str());
-  const std::string key = TokenKey(n);
+  const std::string key = SetKey(set, n);
   return key.empty() ? 0 : GuestText(KeyText(key));
 }
 

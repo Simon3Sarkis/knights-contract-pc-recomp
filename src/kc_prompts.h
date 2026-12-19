@@ -21,6 +21,9 @@ std::string MenuButtonPrompt(int token, std::string_view key);
 // Keyboard prompts are showing now (kc_prompts, the last device).
 bool KeyboardPromptsShown();
 
+// Prompts show as text now (keys, or a PlayStation / Nintendo pad's names), not the console's pictures.
+bool TextPromptsShown();
+
 // A key, click or wheel in the window (true), or a real pad's buttons / sticks moved (false).
 void NoteInputDevice(bool keyboard);
 

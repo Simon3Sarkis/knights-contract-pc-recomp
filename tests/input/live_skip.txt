@@ -1,0 +1,23 @@
+# Xbox LIVE box answered without showing (NOTES 34). Keeps the old scripts' presses for the box (LEFT, A
+# 4-5 s after START) to show they now fall in the save load harmlessly: title -> START -> (no LIVE box) ->
+# save loads -> auto-save note -> main menu; then down the main menu rows to check they all still respond.
+0      log boot
+24000  press START 150
++2500  snap l01_after_start
++1500  press LEFT 150
++1000  press A 150
++5000  snap l02_loading
++10000 snap l03_note
++0     press A 150
++6000  snap l04_menu
++0     press DOWN 150
++1200  snap l05_down1
++0     press DOWN 150
++1200  snap l06_down2
++0     press DOWN 150
++1200  snap l07_down3
++0     press DOWN 150
++1200  snap l08_down4
++0     press DOWN 150
++1200  snap l09_wrap
++0     quit
