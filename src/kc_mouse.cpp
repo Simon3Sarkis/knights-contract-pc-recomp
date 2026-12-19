@@ -176,6 +176,8 @@ void TakeTestEvent() {
 
 void NoteMenuInputPoll() { g_menu_poll_ms.store(NowMs(), std::memory_order_relaxed); }
 
+bool MenuInputRecent() { return NowMs() - g_menu_poll_ms.load(std::memory_order_relaxed) < 300; }
+
 uint16_t PadButtons() {
   return uint16_t(g_pad_buttons[0].load(std::memory_order_relaxed) | g_pad_buttons[1].load(std::memory_order_relaxed) |
                   g_pad_buttons[2].load(std::memory_order_relaxed) | g_pad_buttons[3].load(std::memory_order_relaxed));

@@ -15,6 +15,9 @@ void AttachMenuMouse(rex::ui::Window* window);
 
 // A menu asked the game's UI input object for a button (the menu hooks call this).
 void NoteMenuInputPoll();
+
+// The game polled its menu input in the last 300 ms (a menu, the pause menu or a popup is up). Any thread.
+bool MenuInputRecent();
 // The pad buttons (XINPUT_GAMEPAD bits) the game was last given, any pad, the menus' mouse / key presses
 // included.
 uint16_t PadButtons();

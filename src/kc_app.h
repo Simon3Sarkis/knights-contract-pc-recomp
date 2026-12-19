@@ -26,6 +26,7 @@
 #include "kc_launcher.h"
 #include "kc_menu.h"
 #include "kc_shader_prep.h"
+#include "kc_wide.h"
 
 REXCVAR_DECLARE(bool, kc_check_setup);
 REXCVAR_DECLARE(bool, kc_pc_menu);
@@ -92,6 +93,11 @@ class KnightsContractApp : public rex::ReXApp {
 
   // The icon made from the game's files (the setup's shader run writes it) on the window and taskbar.
   void OnPostSetup() override {
+    // Wide pictures (kc_wide.cpp): the GPU's settings exist once the graphics system is up; a wide picture
+    // rebuilds the GPU context once, before the first frame, for its X render scale.
+    if (kc::ApplyWideScreenSettings() && runtime() && runtime()->graphics_system()) {
+      runtime()->graphics_system()->RequestContextReset();
+    }
     if (auto* w = window()) {
       kc::ApplyGameIcon(w->GetNativeWindowHandle());
       kc::AttachMenuMouse(w);
@@ -131,11 +137,22 @@ class KnightsContractApp : public rex::ReXApp {
       if (!IsScriptedRun()) config.settings_path = UserSettingsPath();
       config.defaults_path = rex::filesystem::GetExecutableFolder() / "knightscontract.toml";
       config.in_game = true;
+      // Picture shape: 16:9 as the console, or wider (kc_wide.cpp). No 16:10 / 4:3 choice: those keep 16:9 with bars.
+      config.aspect_values = {"16:9", "auto", "21:9", "32:9"};
+      config.aspect_label = "Picture shape";
       // A new render scale applies at once: the GPU's host state is rebuilt after the frame
       // (IGraphicsSystem::RequestContextReset; the game's own 1280x720 mode is the only one).
       config.reset_gpu_context = [this]() {
         auto* gpu = runtime() ? runtime()->graphics_system() : nullptr;
         return gpu && gpu->RequestContextReset();
+      };
+      // A new picture shape applies at once: the wide-picture settings, then (when the X render scale
+      // changes) the GPU state rebuilt as for the render scale.
+      config.apply_aspect_ratio = [this]() {
+        const std::string factor = rex::cvar::GetFlagByName("draw_resolution_scale_x_factor");
+        kc::ApplyWideScreenSettings();
+        auto* gpu = runtime() ? runtime()->graphics_system() : nullptr;
+        if (gpu && rex::cvar::GetFlagByName("draw_resolution_scale_x_factor") != factor) gpu->RequestContextReset();
       };
       kc::SetSettingsModel(std::make_unique<rex::ui::SettingsModel>(window(), std::move(config)));
     });

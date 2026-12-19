@@ -1,0 +1,27 @@
+# Performance overlay in KC (SDK perf-overlay + src/kc_perf_overlay.cpp, NOTES 36): main menu, PC SETTINGS and its
+# Display page (the "Performance overlay" row), back, NEW GAME -> the opening movie and in-engine cutscenes.
+# Run with --show_fps_counter=true, --show_fps_counter_detail=1 (Advanced) or 0 (Basic),
+# --perf_overlay_show_hud_areas=true (outlines the areas it keeps clear of) and --present_capture_interval_ms.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++6000  snap o01_menu
++0     press DOWN 150
++1200  press DOWN 150
++1200  press DOWN 150
++1200  press A 150
++4000  snap o02_pc_settings
++0     press A 150
++3000  snap o03_display
++0     press START 150
++4000  press UP 150
++1200  press UP 150
++1200  press UP 150
++1500  snap o04_menu_back
++0     press A 150
++3000  press A 150
++50000 snap o05_movie
++30000 snap o06_cutscene
++0     quit

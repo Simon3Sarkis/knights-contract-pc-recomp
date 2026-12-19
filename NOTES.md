@@ -632,6 +632,8 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       0.730,0.682 (menus3 m07, apply2 a01); pause menu tabs and rows 0.177,0.083 - 0.726,0.724 (pcp6 q01/q02);
       tutorial popup 0.234,0.035 - 0.702,0.868 (pcp6 q00); footers 0.212,0.868 - 0.818,0.921; NOW LOADING...
       with the save icon 0.748,0.683 - 0.977,0.997. The top right (x > 0.82, y < 0.25) is empty in every one.
+      From the overlay runs (NOTES 36): PC SETTINGS Display's values and arrows reach x 0.925, its footer's Close
+      0.94, and NEW GAME's difficulty list (PAGE / SQUIRE / KNIGHT) is at 0.80,0.23 - 0.93,0.42.
     - **Cutscenes**: in-engine, subtitles in the message window (above). The movies (.wmv) are full screen.
     - **Free corner, the default: top-right.** In play, top-left holds the gauges and the combo rank, the top
       centre the count-down, the bottom the messages, boss HP, icons and the save icon. Top-right is empty
@@ -715,7 +717,12 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     areas, which hold the subtitles). The menu areas were corrected from real frames (NOTES 33). PC SETTINGS
     Display has the SDK's "Performance overlay" row (Off / Basic / Advanced, `show_fps_counter` /
     `show_fps_counter_detail`); F2 still toggles it. Proof runs: tests/input/overlay_kc.txt at 1920x1080,
-    1680x1050, 2560x1080 and 960x540 windows (16:9 video mode), `--perf_overlay_show_hud_areas=true`.
+    1680x1050, 2560x1080 and 960x540 windows (16:9 video mode), `--perf_overlay_show_hud_areas=true`
+    (08:13-09:17, 4090; pictures work/snaps/ovl*/present_*.png, the window's output with the overlay; `snap`
+    pictures are the game's frame without it). 16:9: menus top right clear of every area, cutscenes one line
+    at the bottom edge below the subtitles; 16:10: in the top bar (play: the bottom bar); 21:9: in the right
+    bar, covering nothing; 960x540 Basic: "30 FPS" top right. Three menu areas were too narrow (Display
+    page values, footer Close, the difficulty list) and are widened (NOTES 33). ovlplay219: in play at 21:9.
 
 ## Test loop
 
