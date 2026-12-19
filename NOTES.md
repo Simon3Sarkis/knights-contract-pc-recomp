@@ -794,6 +794,15 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       - enemies move differently in every run (their AI), so only the player and the camera are compared.
       - Next: tests/input/camera_speed.txt (camera by hand, left alone, auto-follow), runs cam30 / cam60
         with `kc_frame_rate=60`; then the follow's per-frame step found and scaled by the frame time.
+      - The game camera (TaskCameraGame: type registered in sub_82B3E9C0, 3,056 bytes, created by
+        sub_82399398, constructor sub_82394210, vtable 0x8210B940; update = slot 11, sub_823946A8, which ends
+        in the camera build sub_829E1800) takes **no frame time**: no dt argument, no read of the engine's
+        dt fields (main + 0x150F0-0x150F8) in it or in the helpers that read its parameters (sub_82392BC0,
+        sub_82390F80, sub_82395F38, sub_82395618, sub_823934C8). Its tuning is data
+        (resCameraGame2::GameCameraParam: `_nSideRotSpeed` +124, `_nUpDownRotSpeed` +128, `_fRotSpeedScale`
+        +168, field table sub_82B3B8E8; LockOnCameraParam `_posSpring` +76, `_lookAtSpring` +80, sub_82B3C4F8),
+        so the 60 FPS fix can be the same tables with per-frame steps halved and blend factors k turned into
+        1 - sqrt(1 - k), once camera_speed.txt says which ones step per frame.
     - 60 FPS risk list: sub_821BF220 / sub_82268218 turn script seconds into frame counts (x frameRate);
       sub_822A5D08 clamps a step to [1/frameRate, 1/(frameRate - 6)]; per-task steps use dt and dt x frameRate
       (sub_829C05D8, sub_829F91B0), right at any rate while frameRate stays 30.
