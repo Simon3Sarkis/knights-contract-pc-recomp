@@ -831,7 +831,18 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     Schwarzwald 1003-1006, Trendelburg 4101 / 4102 / 4201 / 4202 / 4301 / 4302, Brocken 6001 / 6002, others
     9020, promo 9513-9515. The episode start reads `ModFsEpisode::EpisodeData::_startMissionNumber` (a field near
     offset 84). Next: a test switch that sets that number before NEW GAME starts its episode, then one script per
-    stage (snap, draw log, error lines). Not yet tried, so whether a later mission loads cold from it is open.
+    stage (snap, draw log, error lines).
+    - Field table (sub_82AAA2F0 / sub_82AAA5C0): ModFsEpisode +8 `_episodeDataArray[21]` of 128 bytes, +2696
+      `_mEpisodeNumber`, +2700 `_mUsedEpisode`; EpisodeData +44 `_episodeName[36]`, +80 `_episodeNumber`, +84
+      `_startMissionNumber`, +88 `_nextMissionNumber[10]`.
+    - `src/kc_stage.cpp`: `kc_log_episodes` finds the table in guest memory by its shape and logs it;
+      `kc_start_mission` replaces episode 1's start mission. Run jump1003b (14:42): one copy, at guest
+      0xBEC6129C (physical memory, likely the loaded file), found 7 s after boot: episodes 0-20 start at 0,
+      103, 105, 1003, 1004, 1005, 2004, 2006, 3002, 4001, 4004, 4006, 5002, 5007, 5012, 5018, 5001, 6001, 6002,
+      6007, 6009. Patching that copy to 1003 changed nothing (NEW GAME still the first stage): the live table
+      is another copy, or NEW GAME doesn't read it. Next try (jump1003c): rescan every 5 s and patch every copy.
+    - `tests/input/stage_jump.txt`: START skips the opening and its cutscenes; the first stage's fight is
+      reached within a minute.
 
 ## Test loop
 
