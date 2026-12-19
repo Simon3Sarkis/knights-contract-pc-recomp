@@ -84,22 +84,26 @@ The owner's order (2026-12-18), with status:
    36): cherry-picked, KC's theme / font / HUD areas, menus from the game's menu input, PC SETTINGS row;
    proven at 16:9, 16:10, 21:9 and 960x540 on the 4090. Xbox LIVE start box answered without showing
    (NOTES 34).
-7. **60 FPS (overnight item 5). Not offered; open.** Study (NOTES 35): game time follows the real clock (the
-   fixed-step updates never run); menus and play at 60 Hz swap every 2nd vblank (the console's 30, the game
-   thread waits on the GPU fence); at 120 Hz menus run 60, but play and in-engine scenes stay at 31-34 FPS,
-   held by the game thread waiting on the engine's task threads (~100 serial hand-offs a frame). Capping the
-   idle workers' sleep didn't lift it (tried and wrong). Where it stands (probetask120): the tasks are tiny; the game thread loses 0.6-1.1 s per 2 s to hand-off latency, the rest to waits not yet hooked (NOTES 35, Next). After
-   that: a switch that lifts it, proven by stopwatch (movement, attacks, cutscenes, the frame-count timers
-   sub_821BF220 / sub_82268218); 60 becomes the default only once proven.
+7. **60 FPS (overnight item 5). Built behind switches, not offered yet.** (NOTES 35) Game time follows the real
+   clock; the game asks for every 2nd vblank in play (swap flags interval 2; 1 in some menus).
+   `kc_frame_rate=60` halves it: **play runs 60.0 FPS at 60 Hz**. In-engine cutscenes stay ~30 (paced by their
+   video, their own speed). The earlier "play held at 31-34 by task hand-offs" was cutscene windows (tried and
+   wrong). Proven so far (ps30/ps60, cam30/cam60): walking speed, the camera by hand, a camera left alone,
+   script timers (counted down by the frame-time ratio), tutorial hints at the same times. Open: the
+   auto-follow while walking sideways leads a little mid-turn at 60 and lands in the same place; control runs
+   (cam30b/c, cam60b/c) will say whether that is noise. Then attacks / a boss. PC SETTINGS > Performance >
+   Frame rate (30 / 60, live) is built (SDK Config::game_rows, behind `kc_offer_frame_rate`, off). Once
+   proven, the switch goes on; the default stays 30 (the console's) unless the owner says otherwise.
 8. **Wide pictures (overnight item 6, NOTES 37). Done except the HUD at the edges.** `aspect_ratio` 16:9
    (default) / auto / 21:9 / 32:9: Hor+ 3D (the in-engine opening too), 2D layer in the 16:9 middle. Checked
    at 21:9 and 32:9 on the 4090 (title, menus, PC SETTINGS, cutscenes, popup, play). Fill-to-sides and
    HUD-to-sides off: KC draws text a glyph at a time and its footers are one wide field, so per-draw placement
    split and stretched them. HUD at the edges needs per-movie placement (owner question in MORNING).
    16:10 and 4:3 keep bars.
-8b. **Later stages by script (overnight item 7). Not started** (no time): the plan is a mission jump through
-   `ModFsEpisode::EpisodeData::_startMissionNumber` (missions listed in NOTES), then a snap and draw check per
-   stage.
+8b. **Later stages by script (overnight item 7). The jump works** (NOTES 38): `kc_start_mission=<n>` turns
+   NEW GAME's first mission (103) into mission n (`sub_8221EC20`); every episode's start mission is listed in
+   NOTES 38. A tour of 8 episodes (2004 ... 6009, 1005) loaded each one without errors. The first tour script
+   opened the Witchcraft / map menus (BACK); it is being run again with a fixed script (ep*b).
 8c. **Offline-shader switches to try (SDK offline-shaders 02d9211a, after 60 FPS):** merge it, then a cold run with
    `vulkan_offline_ps_inputs_from_vs` and `param_gen_variants` on (the SDK measured -4/-5% GPU in the title,
    -3/-8% in menus, for 60% more prepared libraries and ~1 s more start-up prep); decide for KC.
