@@ -84,14 +84,22 @@ The owner's order (2026-12-18), with status:
    36): cherry-picked, KC's theme / font / HUD areas, menus from the game's menu input, PC SETTINGS row;
    proven at 16:9, 16:10, 21:9 and 960x540 on the 4090. Xbox LIVE start box answered without showing
    (NOTES 34).
-7. **60 FPS (overnight item 5).** Study (NOTES 35): game time follows the real clock (the fixed-step updates
-   never run), menus swap every 2nd vblank, play is held at ~31 FPS by the game thread's CPU side. Next: what
-   the game thread waits on (probe60m), then a switch that lifts it, proven by stopwatch (movement, attacks,
-   cutscenes, timers); 60 becomes the default only once proven.
-8. **Wide pictures (overnight item 6, NOTES 37).** `aspect_ratio` 16:9 (default) / auto / 21:9 / 32:9: Hor+ 3D,
-   2D layer in the 16:9 middle, frame drawn wider. 32:9 checked (menus, cutscenes, play). HUD at the edges
-   is off (`wide_hud`, testing): per-draw placement splits KC's glyph-by-glyph text; needs per-movie
-   placement. 16:10 and 4:3 keep bars.
+7. **60 FPS (overnight item 5). Not offered; open.** Study (NOTES 35): game time follows the real clock (the
+   fixed-step updates never run); menus and play at 60 Hz swap every 2nd vblank (the console's 30, the game
+   thread waits on the GPU fence); at 120 Hz menus run 60, but play and in-engine scenes stay at 31-34 FPS,
+   held by the game thread waiting on the engine's task threads (~100 serial hand-offs a frame). Capping the
+   idle workers' sleep didn't lift it (tried and wrong). Where it stands: see the last line of NOTES 35. After
+   that: a switch that lifts it, proven by stopwatch (movement, attacks, cutscenes, the frame-count timers
+   sub_821BF220 / sub_82268218); 60 becomes the default only once proven.
+8. **Wide pictures (overnight item 6, NOTES 37). Done except the HUD at the edges.** `aspect_ratio` 16:9
+   (default) / auto / 21:9 / 32:9: Hor+ 3D (the in-engine opening too), 2D layer in the 16:9 middle. Checked
+   at 21:9 and 32:9 on the 4090 (title, menus, PC SETTINGS, cutscenes, popup, play). Fill-to-sides and
+   HUD-to-sides off: KC draws text a glyph at a time and its footers are one wide field, so per-draw placement
+   split and stretched them. HUD at the edges needs per-movie placement (owner question in MORNING).
+   16:10 and 4:3 keep bars.
+8b. **Later stages by script (overnight item 7). Not started** (no time): the plan is a mission jump through
+   `ModFsEpisode::EpisodeData::_startMissionNumber` (missions listed in NOTES), then a snap and draw check per
+   stage.
 9. **Owner play checks** when a person's eyes are needed.
 
 ## 5. Stage C: Steam Deck, locked 60

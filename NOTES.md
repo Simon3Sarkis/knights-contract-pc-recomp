@@ -794,6 +794,13 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       RTM0001 is a real-time movie (in-engine, with its own subtitle files RTM0001*.cshm), so it gets the wide
       view like the world. Item 6 left: HUD pieces at the screen's edges (per movie, not per draw).
 
+38. **Later stages by script (overnight item 7, 2026-12-19): researched only, not built.** Missions are listed in
+    `FS/develop/tool/missionselect.csh` (4 columns x 30 rows, offsets from 0x80): Freiburg 103-105,
+    Schwarzwald 1003-1006, Trendelburg 4101 / 4102 / 4201 / 4202 / 4301 / 4302, Brocken 6001 / 6002, others
+    9020, promo 9513-9515. The episode start reads `ModFsEpisode::EpisodeData::_startMissionNumber` (a field near
+    offset 84). Next: a test switch that sets that number before NEW GAME starts its episode, then one script per
+    stage (snap, draw log, error lines). Not yet tried, so whether a later mission loads cold from it is open.
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.
