@@ -8,6 +8,7 @@
 // numbered 1, 2, 3, ... (or from 0), each with a start mission. kc_start_mission (0 = off) then replaces episode 1's start
 // mission, so NEW GAME starts there. Testing only: the rest of episode 1's state (characters, items) stays.
 
+#define NOMINMAX
 #include <windows.h>
 
 #include <atomic>
@@ -20,9 +21,12 @@
 #include <vector>
 
 #include <rex/cvar.h>
+#include <rex/hook.h>
 #include <rex/logging.h>
 
 #include "kc_stage.h"
+
+#include "generated/default/knightscontract_init.h"
 
 REXCVAR_DEFINE_INT32(kc_start_mission, 0, "Knights Contract",
                      "Testing (later stages): NEW GAME starts at this mission number (episode 1's start mission is "
@@ -126,3 +130,18 @@ void StageTick(uint8_t* base) {
   }
 }
 }  // namespace kc
+
+// The game's "set the current mission" (sub_8221EC20, r3 = the game state, r4 = the mission: remapped by
+// sub_821E0480, stored at state + 96 with the previous one at + 100, its episode found with sub_8221AF90).
+// With kc_start_mission, NEW GAME's first mission (103) becomes that mission; kc_log_episodes logs each one.
+REX_HOOK_RAW(sub_8221EC20) {
+  const int32_t mission = REXCVAR_GET(kc_start_mission);
+  if (REXCVAR_GET(kc_log_episodes)) {
+    REXLOG_INFO("kc mission set {} (from {:08X})", ctx.r4.u32, uint32_t(ctx.lr));
+  }
+  if (mission && ctx.r4.u32 == 103) {
+    REXLOG_INFO("kc mission: 103 -> {}", mission);
+    ctx.r4.u32 = uint32_t(mission);
+  }
+  __imp__sub_8221EC20(ctx, base);
+}
