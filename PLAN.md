@@ -88,7 +88,7 @@ The owner's order (2026-12-18), with status:
    fixed-step updates never run); menus and play at 60 Hz swap every 2nd vblank (the console's 30, the game
    thread waits on the GPU fence); at 120 Hz menus run 60, but play and in-engine scenes stay at 31-34 FPS,
    held by the game thread waiting on the engine's task threads (~100 serial hand-offs a frame). Capping the
-   idle workers' sleep didn't lift it (tried and wrong). Where it stands: see the last line of NOTES 35. After
+   idle workers' sleep didn't lift it (tried and wrong). Where it stands (probetask120): the tasks are tiny; the game thread loses 0.6-1.1 s per 2 s to hand-off latency, the rest to waits not yet hooked (NOTES 35, Next). After
    that: a switch that lifts it, proven by stopwatch (movement, attacks, cutscenes, the frame-count timers
    sub_821BF220 / sub_82268218); 60 becomes the default only once proven.
 8. **Wide pictures (overnight item 6, NOTES 37). Done except the HUD at the edges.** `aspect_ratio` 16:9

@@ -738,7 +738,19 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     - So above 30 the limit is the job hand-off: two idle worker loops (sub_829EC770, sub_829F6C00) sleep
       `*(float*)(*(0x82C324C8) + 180) / 2` ms when their queue is empty (16 ms at 30 FPS: that float looks like
       the frame time in ms), and the game thread waits for them. Test switch `kc_worker_idle_sleep_ms`
-      (default -1 = the game's): run worker120 caps it at 1 ms at 120 Hz.
+      (default -1 = the game's): run worker120 caps it at 1 ms at 120 Hz. It didn't help (Tried and wrong).
+    - Run probetask120 (12:40, 120 Hz, both slots, nothing else building): in play (32 FPS) the task threads run
+      ~8,600 tasks per 2 s (sub_829EA190) in only 110-135 ms all told (~14 us each); the game thread runs
+      another ~2,200 itself (42-54 ms). So the tasks are not the work. The game thread's waits for their done
+      events (0x82A13ECC, ~6,400 per 2 s = ~100 a frame, serial) take 590-1,140 ms per 2 s, ~0.1-0.17 ms each:
+      **hand-off latency** (signal, then wake the waiting thread), not work.
+    - The rest of the 31 ms frame isn't explained yet: the sampler puts 91-94% of the game thread in
+      NtWaitForSingleObject, more than the hooked waits add up to, so it also waits through something not
+      hooked (critical sections, or another kernel wait such as KeWaitForSingleObject).
+    - **Next:** (1) hook the remaining waits (critical sections, KeWait*, NtWaitForMultipleObjects) to find the
+      other half; (2) to remove the hand-off latency, a test switch that runs these small tasks on the game
+      thread itself instead of handing them over (the engine already runs some itself, at 0x829EA504), or
+      lets the task threads spin briefly before sleeping. Then the stopwatch proof. 60 stays not offered.
     - 60 FPS risk list: sub_821BF220 / sub_82268218 turn script seconds into frame counts (x frameRate);
       sub_822A5D08 clamps a step to [1/frameRate, 1/(frameRate - 6)]; per-task steps use dt and dt x frameRate
       (sub_829C05D8, sub_829F91B0), right at any rate while frameRate stays 30.
