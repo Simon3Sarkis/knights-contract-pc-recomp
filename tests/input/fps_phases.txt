@@ -1,6 +1,7 @@
 # Frame rate per phase (run with --log_frame_stats=true, under _shared\locks\perf.lock):
 # logos, title, main menu, opening movie, in-engine cutscene, first-stage tutorial popup, play
-# (standing still). From the after_create save.
+# (standing still). From the after_create save. START closes the tutorial popup, as in tour_play.txt (A and
+# B don't: until 2026-12-19 the "play" phase here was the popup screen; SDK session's note).
 0      log phase: logos
 17000  log phase: title
 24000  press START 150
@@ -14,10 +15,8 @@
 +90000 log phase: cutscene
 +175000 log phase: popup
 +20000 snap f_popup
-+0     press A 150
-+3000  snap f_after_a
-+0     press B 150
-+3000  snap f_after_b
++0     press START 150
++3000  snap f_after_start
 +0     log phase: play
 +40000 snap f_end
 +0     quit

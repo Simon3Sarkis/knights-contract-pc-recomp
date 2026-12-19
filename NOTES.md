@@ -73,7 +73,9 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
 10. **Frame rate** (`fps1`, `fps_phases.txt`, `--log_frame_stats=true`, under `_shared\locks\perf.lock`;
     Forza 3 and GRAW 2 were running at the same time): 30.0 FPS in every phase - logos (7 windows of 2 s),
     title (13), menu 29.9 (16), opening movie (44), in-engine cutscene (86), tutorial popup (11), play standing
-    still (19). The command processor waits about 30 ms of each 33.3 ms frame in wait_reg_mem (the vblank
+    still (19). (Correction 2026-12-19, SDK session: A and B don't close the tutorial popup, START does, so
+    those 19 "play" windows were the popup screen too. Play past the popup at 29-30 FPS: fr60, NOTES 26, with
+    START; fps_phases.txt now presses START.) The command processor waits about 30 ms of each 33.3 ms frame in wait_reg_mem (the vblank
     wait): the game presents every second 60 Hz vblank. Worst frames: 98 ms once in the menu and once in play
     (first sight of shaders, to check). No 50 Hz branch in the code: none of the 4 XGetVideoMode callers reads
     RefreshRate (+0x14) or VideoStandard (+0x18); they read width, height and widescreen only.
@@ -581,6 +583,25 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       "settings restored to their defaults" with the resolution row at 2560 x 1440 (the display's 2x) and no
       rebuild; Right then makes 3840 x 2160, START, Yes: "render scale 3 applied now".
 
+32. **SDK offline-shaders merged again (2026-12-19 ~04:45, `knightscontract` ae302d19 = merge of `offline-shaders`
+    8876a455: 4048f909 pixel shaders branch around the pixel parameters and missing inputs, c5e722c1
+    `vulkan_offline_lto_background`, 432b1fac 64 fetch slots, 6306a9e6 29 address bits, c98b69de / 354d0e23
+    from GRAW 2; merged clean).** The SDK session measured KC on the 4090 at 3x: title +18% -> +9% over stock,
+    menu +19% -> +10%, cold preparation 49 s -> 25.6 s (SDK-FIXES.md, "all ports with offline-shaders").
+    - Config: `vulkan_offline_lto_background = true`. It acts only where `vulkan_offline_lto = -1` asks for an
+      optimised link, AMD's Windows driver (depth-only draws whose pixel shader can discard; 128-226 ms at the
+      draw on the 780M, measured by the SDK session before the 4090-only rule): fast link at once, the
+      optimised one in the background. Until the swap such a draw may miss its discard. The log here says "AMD
+      depth-only LTO false (background true)": no effect on the 4090. Not checked on AMD (4090 only; the
+      owner's AMD / Deck checks are in MORNING.md's SDK part).
+    - Checks on the 4090 (runs `applyp2`, `apply4`, same scripts as NOTES 31): first start on the new shader
+      code prepared 5,321 libraries in 21,681 ms (the cache's libraries were for the old code), the next start
+      760 ms. First stage, pause menu, PC SETTINGS Apply / put back: as in applyp1 (pictures alike, play
+      resumed). Title menu PC SETTINGS: Apply / put back as before; the first 2x on the new code rebuilt in
+      23,053 ms (libraries 21,604 ms), so the script's Default step fell in it. Session line: 7 libraries made
+      while playing (fragment output, 0.0 ms), 28 fast links, 0 optimised links, 0 shaders translated while
+      playing, 0 waits for background libraries. Not a performance measurement (other games ran).
+
 
 ## Test loop
 
@@ -601,6 +622,8 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
 - Looking for the LIVE box in `snap` pictures: they never show the SDK's overlay (NOTES 5).
 - Recording the Windows audio mix: other sessions' games are in it. Use `audio_dump_wav` for ours and
   `work/bin/proc_audio_capture.exe` (tools/build_proc_audio_capture.ps1) for Xenia.
+- Closing the first stage's tutorial popup with A / B (fps_phases.txt until 2026-12-19): only START closes it,
+  so that run's "play" phase was the popup (NOTES 10).
 - Comparing Xenia screen copies while a system prompt is open: Windows dims them (NOTES 12).
 - Driving Xenia by keyboard: it reads real key state with its window focused; not done on the shared
   desktop.

@@ -44,6 +44,11 @@ game_has_1080p_mode = false
 # 0 pipelines built in 28,875 frames, worst hitch 76 ms (stock preparation coldfull1: 1 built, 233 ms).
 # 5,223 libraries at start in 1.9 s. Back to the stock pipeline cache: all three false.
 vulkan_offline_pipelines = true
+# AMD's Windows driver only (vulkan_offline_lto = -1: depth-only draws whose pixel shader can discard need
+# a link-time optimised link there, 128-226 ms at the draw on the 780M, SDK c5e722c1): fast link at once,
+# the optimised one on a background thread, swapped in. Until the swap such a draw may miss its discard.
+# No effect on NVIDIA. Off = the optimised link at the draw (NOTES 32).
+vulkan_offline_lto_background = true
 kc_prepare_all_shaders = true
 kc_prepare_created_shaders = true
 
