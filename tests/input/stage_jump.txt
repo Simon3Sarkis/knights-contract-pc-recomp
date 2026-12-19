@@ -1,0 +1,29 @@
+# Later stages (NOTES 38): NEW GAME -> SQUIRE with --kc_start_mission=<n> (and --kc_log_episodes=true); snaps
+# every 15 s, START + A now and then to skip movies, cutscenes and popups, then a short walk.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++22000 press A 150
++3000  press A 150
++15000 snap j015
++0     press START 150
++15000 snap j030
++0     press A 150
++15000 snap j045
++0     press START 150
++15000 snap j060
++0     press A 150
++15000 snap j075
++0     press START 150
++15000 snap j090
++0     press A 150
++15000 snap j105
++0     press START 150
++3000  press A 150
++15000 snap j120
++0     stick L 0 1 5000
++6000  snap j126_walked
++15000 snap j141
++0     quit
