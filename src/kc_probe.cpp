@@ -433,6 +433,14 @@ REXCVAR_DEFINE_INT32(kc_present_interval, -1, "Knights Contract",
     .range(-1, 4)
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
 
+// The frame rate the player picks: 30 = the console's (the game's own intervals: 2 in play), 60 = half the
+// game's interval (2 -> 1, 1 stays 1). In-engine cutscenes stay paced by their ~30 fps video (NOTES 35).
+REXCVAR_DEFINE_INT32(kc_frame_rate, 30, "Knights Contract",
+                     "Frame rate in play: 30 (the console's) or 60 (every vblank where the game asks for every "
+                     "second one)")
+    .range(30, 60)
+    .lifecycle(rex::cvar::Lifecycle::kHotReload);
+
 REX_HOOK_RAW(sub_82484D08) {
   static std::atomic<uint32_t> last_logged{0xFFFFFFFFu};
   if (REXCVAR_GET(kc_probe_frame) && last_logged.exchange(ctx.r3.u32) != ctx.r3.u32) {
@@ -441,6 +449,9 @@ REX_HOOK_RAW(sub_82484D08) {
   }
   if (const int32_t interval = REXCVAR_GET(kc_present_interval); interval >= 0) {
     ctx.r3.u32 = (ctx.r3.u32 & ~0xF00u) | (uint32_t(interval) << 8);
+  } else if (REXCVAR_GET(kc_frame_rate) >= 60) {
+    const uint32_t game = (ctx.r3.u32 >> 8) & 0xF;
+    ctx.r3.u32 = (ctx.r3.u32 & ~0xF00u) | ((game ? std::max<uint32_t>(1, game / 2) : 0) << 8);
   }
   __imp__sub_82484D08(ctx, base);
 }
