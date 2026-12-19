@@ -1,0 +1,42 @@
+# Episode 6001 (NOTES 38): went back to the main menu after NEW GAME in ep6001b. Same start as stage_tour,
+# with snaps every 1.5 s from the difficulty choice to the first snap, then START + B pairs.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++1500  snap t00
++1500  snap t01
++1500  snap t02
++1500  snap t03
++1500  snap t04
++1500  snap t05
++1500  snap t06
++1500  snap t07
++1500  snap t08
++1500  snap t09
++1500  snap t10
++1500  snap t11
++1500  snap t12
++1500  snap t13
++1500  snap t14
++0     press A 150
++1000  snap t15
++1000  snap t16
++1000  snap t17
++1000  snap t18
++1000  snap t19
++0     press A 150
++1200  snap t20
++1200  snap t21
++1200  snap t22
++1200  snap t23
++1200  snap t24
++1200  snap t25
++1200  snap t26
++1200  snap t27
++1200  snap t28
++1200  snap t29
++0     press START 150
++15000 snap t30
++0     quit
