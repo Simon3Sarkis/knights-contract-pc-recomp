@@ -100,6 +100,9 @@ The owner's order (2026-12-18), with status:
 8b. **Later stages by script (overnight item 7). Not started** (no time): the plan is a mission jump through
    `ModFsEpisode::EpisodeData::_startMissionNumber` (missions listed in NOTES), then a snap and draw check per
    stage.
+8c. **Offline-shader switches to try (SDK offline-shaders 02d9211a, after 60 FPS):** merge it, then a cold run with
+   `vulkan_offline_ps_inputs_from_vs` and `param_gen_variants` on (the SDK measured -4/-5% GPU in the title,
+   -3/-8% in menus, for 60% more prepared libraries and ~1 s more start-up prep); decide for KC.
 9. **Owner play checks** when a person's eyes are needed.
 
 ## 5. Stage C: Steam Deck, locked 60
