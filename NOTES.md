@@ -908,6 +908,22 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       sample of later episodes (tests/input/stage_tour.txt, work/runs_stages.ps1: 2004, 3002, 4001, 5002,
       5012, 6001, 6009, 1005).
 
+    - **Stage tour** (tests/input/stage_tour.txt, one slot, `--kc_start_mission=<n>`, NEW GAME on SQUIRE, ~3.5 min
+      each): the first try (ep<n>, 16:58-17:41) opened the Witchcraft page and the map (BACK) and sat there; the
+      script now uses START + B pairs only. Runs ep<n>b (17:47-18:22, 4090), no error lines in any:
+      - 2004 the burning town (fire enemies; player gauges top left, witchcraft icons bottom right), 3002 a
+        night bridge, 4001 a forest of giant roots, 5002 / 5012 ruins in the sand (Minukelsus' tutorial, the
+        combo list), 6009 a boss in a fire sky (boss gauge along the bottom), 1005 the snowy road: all in play,
+        pictures right, walk / attacks / camera answered.
+      - 6001: NEW GAME went back to the main menu and then the title (the first tour's 6001 had reached play):
+        not followed yet.
+      - The HUD to place at the edges at last has its pieces (2004, 6009): the player's gauges in the top-left
+        corner and the witchcraft icons in the bottom-right are one movie (indicator_trap_gh), the boss gauge
+        another. No movie reads the stage size (no Stage / safeRect / visibleRect in any .gfx), so none lays
+        itself out wider. The test: SDK `ui_wide_hud_by_origin` (each Scaleform element goes to its side by the
+        origin of its matrix, c3.x for :t, so a text field's glyphs move together), on with KC's `wide_hud`;
+        tests/input/hud_edges.txt at 21:9 off / on (hud219_false / _true).
+
 39. **Hitches, cold and warm (owner's day list item 2, 2026-12-19, build of 15:01, 4090, both slots, nothing else
     running).** `coldday1` = tests/input/tour_play.txt (boot, menus, opening, cutscenes, first stage, 10 min seeded
     play) on an empty game cache (`tools/cold_run.ps1`, `__GL_SHADER_DISK_CACHE=0`; NVIDIA's own Vulkan cache
