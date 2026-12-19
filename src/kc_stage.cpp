@@ -4,9 +4,8 @@
 //   +8     _episodeDataArray[21], 128 bytes each (EpisodeData):
 //            +44 _episodeName[36], +80 _episodeNumber, +84 _startMissionNumber, +88 _nextMissionNumber[10]
 //   +2696  _mEpisodeNumber, +2700 _mUsedEpisode
-// The table isn't at a fixed address, so it is found in guest memory by its contents: episode 1's start
-// mission 103 followed by its next mission 104, and episode 2's start mission 1003 one record on (the mission
-// list in FS/develop/tool/missionselect.csh). kc_start_mission (0 = off) then replaces episode 1's start
+// The table isn't at a fixed address, so it is found in guest memory by its shape: records 128 bytes apart
+// numbered 1, 2, 3, ... (or from 0), each with a start mission. kc_start_mission (0 = off) then replaces episode 1's start
 // mission, so NEW GAME starts there. Testing only: the rest of episode 1's state (characters, items) stays.
 
 #include <windows.h>
@@ -40,7 +39,7 @@ uint32_t LoadBe(const uint8_t* p) { return Be(*reinterpret_cast<const uint32_t*>
 uint8_t* g_start = nullptr;  // host address of episode 1's _startMissionNumber, once found
 std::chrono::steady_clock::time_point g_next_scan{};
 
-// Scans committed memory in [base, base + 4 GB) for episode 1's record (+84 = 103, +88 = 104, +84 + 128 = 1003).
+// Scans committed memory in [base, base + 4 GB) for the episode records.
 uint8_t* FindEpisodeTable(uint8_t* base) {
   uint8_t* p = base;
   uint8_t* const end = base + 0x100000000ull;
@@ -50,10 +49,17 @@ uint8_t* FindEpisodeTable(uint8_t* base) {
     uint8_t* const region = static_cast<uint8_t*>(mi.BaseAddress);
     uint8_t* const region_end = region + mi.RegionSize;
     if (mi.State == MEM_COMMIT && !(mi.Protect & (PAGE_NOACCESS | PAGE_GUARD)) && (mi.Protect & 0xEE)) {
-      for (uint8_t* q = region; q + 136 <= region_end; q += 4) {
-        if (*reinterpret_cast<const uint32_t*>(q) == Be(103) && LoadBe(q + 4) == 104 && LoadBe(q + 128) == 1003) {
-          return q;
+      // q = a record's _episodeNumber (+80): five records in a row numbered n, n+1, ... (n = 0 or 1), each
+      // with a start mission (+84) between 1 and 99999. Returns episode 1's _startMissionNumber.
+      for (uint8_t* q = region; q + 5 * 128 <= region_end; q += 4) {
+        const uint32_t n = LoadBe(q);
+        if (n > 1) continue;
+        bool ok = true;
+        for (uint32_t k = 0; k < 5 && ok; ++k) {
+          const uint32_t m = LoadBe(q + 128 * k + 4);
+          ok = LoadBe(q + 128 * k) == n + k && m >= 1 && m < 100000;
         }
+        if (ok) return q + 4 + (n == 0 ? 128 : 0);
       }
     }
     p = region_end;

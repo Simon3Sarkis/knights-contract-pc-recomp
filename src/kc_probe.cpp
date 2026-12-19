@@ -30,6 +30,7 @@
 #define NOMINMAX
 #include <windows.h>
 #include <dbghelp.h>
+#include <tlhelp32.h>
 #include <timeapi.h>
 
 #include <rex/cvar.h>
@@ -43,6 +44,8 @@
 REXCVAR_DEFINE_BOOL(kc_probe_stacks, false, "Knights Contract",
                     "Testing: with kc_probe_frame, the CPU sampler walks the game thread's stack (every 5 ms) and "
                     "logs who it is in: leaf, kernel export, first guest functions (\"kc probe stacks\")");
+REXCVAR_DEFINE_BOOL(kc_probe_all_threads, false, "Knights Contract",
+                    "Testing: with kc_probe_stacks, also walk every other thread's stack (keyed by thread id)");
 REXCVAR_DEFINE_BOOL(kc_probe_frame, false, "Knights Contract",
                     "Debug: log every 2 s the calls of the game's waits and clocks (Sleep, waits, "
                     "performance counter, present), the time spent in them and their callers");
@@ -208,6 +211,28 @@ REX_HOOK_RAW(sub_8226D448) {
 namespace {
 std::atomic<bool> g_sampler_started{false};
 std::map<std::vector<DWORD64>, uint64_t> g_stacks;  // sampler thread only
+// The host stack of a paused thread; element 0 is the thread id (0 = the game thread).
+std::vector<DWORD64> WalkStack(HANDLE, HANDLE, CONTEXT c, DWORD id) {
+  // Unwinds with the image's unwind data (no allocation, no dbghelp, so it is safe while threads are paused).
+  std::vector<DWORD64> pcs;
+  pcs.reserve(49);
+  pcs.push_back(id);
+  for (int k = 0; k < 48 && c.Rip; ++k) {
+    pcs.push_back(c.Rip);
+    DWORD64 image = 0;
+    PRUNTIME_FUNCTION fn = RtlLookupFunctionEntry(c.Rip, &image, nullptr);
+    if (!fn) {  // leaf function: the return address is at [rsp]
+      if (!c.Rsp) break;
+      c.Rip = *reinterpret_cast<DWORD64*>(c.Rsp);
+      c.Rsp += 8;
+      continue;
+    }
+    void* handler_data = nullptr;
+    DWORD64 frame = 0;
+    RtlVirtualUnwind(UNW_FLAG_NHANDLER, image, c.Rip, fn, &c, &handler_data, &frame, nullptr);
+  }
+  return pcs;
+}
 void SamplerThread(DWORD tid) {
   HANDLE thread = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE, tid);
   if (!thread) return;
@@ -215,6 +240,8 @@ void SamplerThread(DWORD tid) {
   SymSetOptions(SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS);
   SymInitialize(process, nullptr, TRUE);
   std::map<DWORD64, uint64_t> hist;
+  std::vector<std::pair<DWORD, HANDLE>> others;
+  auto others_refresh = std::chrono::steady_clock::now();
   uint64_t total = 0;
   auto start = std::chrono::steady_clock::now();
   timeBeginPeriod(1);
@@ -226,22 +253,33 @@ void SamplerThread(DWORD tid) {
       if (GetThreadContext(thread, &c)) {
         ++hist[c.Rip];
         ++total;
-        if (stacks) {
-          STACKFRAME64 f{};
-          f.AddrPC.Offset = c.Rip; f.AddrPC.Mode = AddrModeFlat;
-          f.AddrFrame.Offset = c.Rbp; f.AddrFrame.Mode = AddrModeFlat;
-          f.AddrStack.Offset = c.Rsp; f.AddrStack.Mode = AddrModeFlat;
-          std::vector<DWORD64> pcs;
-          for (int k = 0; k < 40 && StackWalk64(IMAGE_FILE_MACHINE_AMD64, process, thread, &f, &c, nullptr,
-                                                 SymFunctionTableAccess64, SymGetModuleBase64, nullptr);
-               ++k) {
-            if (!f.AddrPC.Offset) break;
-            pcs.push_back(f.AddrPC.Offset);
-          }
-          ++g_stacks[pcs];
-        }
+        if (stacks) ++g_stacks[WalkStack(process, thread, c, 0)];
       }
       ResumeThread(thread);
+    }
+    if (stacks && REXCVAR_GET(kc_probe_all_threads)) {
+      // Every other thread of the process (the list refreshed every 2 s), keyed by its thread id.
+      if (others.empty() || std::chrono::steady_clock::now() > others_refresh) {
+        for (auto& [id, h] : others) CloseHandle(h);
+        others.clear();
+        HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+        THREADENTRY32 te{sizeof(te)};
+        for (BOOL ok = Thread32First(snap, &te); ok; ok = Thread32Next(snap, &te)) {
+          if (te.th32OwnerProcessID != GetCurrentProcessId() || te.th32ThreadID == tid ||
+              te.th32ThreadID == GetCurrentThreadId()) continue;
+          if (HANDLE h = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE,
+                                    te.th32ThreadID)) others.push_back({te.th32ThreadID, h});
+        }
+        CloseHandle(snap);
+        others_refresh = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+      }
+      for (auto& [id, h] : others) {
+        if (SuspendThread(h) == DWORD(-1)) continue;
+        CONTEXT c{};
+        c.ContextFlags = CONTEXT_FULL;
+        if (GetThreadContext(h, &c)) ++g_stacks[WalkStack(process, h, c, id)];
+        ResumeThread(h);
+      }
     }
     Sleep(stacks ? 5 : 1);
     const auto now = std::chrono::steady_clock::now();
@@ -272,7 +310,9 @@ void SamplerThread(DWORD tid) {
       for (auto& [pcs, n] : g_stacks) {
         std::string leaf, rex_frame, guest;
         int guests = 0;
-        for (DWORD64 pc : pcs) {
+        const std::string who = pcs.empty() || pcs[0] == 0 ? "MAIN" : "T" + std::to_string(pcs[0]);
+        for (size_t i = 1; i < pcs.size(); ++i) {
+          const DWORD64 pc = pcs[i];
           auto* sym = reinterpret_cast<SYMBOL_INFO*>(buf);
           sym->SizeOfStruct = sizeof(SYMBOL_INFO);
           sym->MaxNameLen = 255;
@@ -281,20 +321,21 @@ void SamplerThread(DWORD tid) {
           if (leaf.empty()) leaf = name;
           if (name.rfind("__imp__sub_", 0) == 0 || name.rfind("sub_", 0) == 0) {
             guest += (guests ? " < " : "") + name.substr(name.find("sub_"));
-            if (++guests == 3) break;
-          } else if (rex_frame.empty() && guests == 0 && name.rfind("rex::", 0) == 0) {
-            rex_frame = name;
+            if (++guests == 6) break;
+          } else if (guests == 0 && name.rfind("rex::", 0) == 0 && rex_frame.find(name) == std::string::npos &&
+                     std::count(rex_frame.begin(), rex_frame.end(), ',') < 2) {
+            rex_frame += (rex_frame.empty() ? "" : ", ") + name;
           }
         }
-        by_stack[leaf + " | " + rex_frame + " | " + guest] += n;
+        by_stack[who + " " + leaf + " | " + rex_frame + " | " + guest] += n;
         stack_total += n;
       }
       std::vector<std::pair<uint64_t, std::string>> st;
       for (auto& [k, n] : by_stack) st.push_back({n, k});
       std::sort(st.rbegin(), st.rend());
       std::string sl = "kc probe stacks " + std::to_string(stack_total) + ":";
-      for (size_t k = 0; k < st.size() && k < 14; ++k) {
-        char b[400];
+      for (size_t k = 0; k < st.size() && k < 40; ++k) {
+        char b[700];
         std::snprintf(b, sizeof(b), " || %.1f%% %s", 100.0 * st[k].first / std::max<uint64_t>(stack_total, 1),
                       st[k].second.c_str());
         sl += b;

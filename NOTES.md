@@ -752,6 +752,25 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       other half; (2) to remove the hand-off latency, a test switch that runs these small tasks on the game
       thread itself instead of handing them over (the engine already runs some itself, at 0x829EA504), or
       lets the task threads spin briefly before sleeping. Then the stopwatch proof. 60 stays not offered.
+    - The parallel-for (sub_829EA458; owner's day list, 13:05): with more than one pool thread it wakes each
+      worker, takes a share, then waits for each worker's done event; it has the game's own one-thread path
+      (one-thread pool, or r5 = 0). Test switch `kc_jobs_inline` forces that path. The swap queue
+      (sub_82484D08) reads the interval from bits 8-11 of its flags (0x264 in play, 0x164 in some menus:
+      interval 2 / 1); test switch `kc_present_interval` replaces it.
+    - Runs j120 / j60 (13:41-13:54, both slots; tests/input/fr_speed.txt): j120 = 120 Hz + kc_jobs_inline +
+      the stack-walking sampler (`kc_probe_stacks`); j60 = 60 Hz + kc_jobs_inline + kc_present_interval=1.
+      - j60: menus and the in-engine opening **60 FPS at 60 Hz** (console: 30). In-engine cutscenes and play
+        still 31-34 in both runs, so the job hand-off was not the limit either (Tried and wrong).
+      - Stopwatch: j60's snaps match j120's at every one of the 16 times through the popup (290 s), and
+        yesterday fr120's 60 FPS opening matched fr60's 30 FPS one (same moments): the opening and menus
+        keep the game's speed at 60. (fr60 / fr120 can't be put beside j60 directly: their script clock
+        started at load, j60's at the first input poll.)
+      - j120's stacks, in the cutscenes: 58% of the game thread waits in sub_8235FF68 (< sub_822C8D28 <
+        sub_8219EDC8): it takes an object's lock (vtable slot 1), asks its status (sub_826B8B60 -> vtable
+        +112), unlocks; the object's state at +212 (7 / 8 = done). 31% more in the event wait helper
+        sub_82A13EA8 from callers other than the parallel-for. So the game thread waits ~18 ms a frame for a
+        lock another thread holds. Next: the stack probe on every thread (`kc_probe_all_threads`) to see who
+        holds it and why so long.
     - 60 FPS risk list: sub_821BF220 / sub_82268218 turn script seconds into frame counts (x frameRate);
       sub_822A5D08 clamps a step to [1/frameRate, 1/(frameRate - 6)]; per-task steps use dt and dt x frameRate
       (sub_829C05D8, sub_829F91B0), right at any rate while frameRate stays 30.
@@ -827,6 +846,8 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
 - Build: `devenv.bat cmake --build out/build/win-amd64-relwithdebinfo` (builds the SDK runtime too).
 
 ## Tried and wrong
+- Running the parallel-for's items on the game thread (`kc_jobs_inline`, run j120 / j60) to lift play above
+  ~32: no change in cutscenes or play; the game thread's main wait is a lock (NOTES 35).
 - Thinking the idle workers' 16 ms sleep held play near 30 above 30 Hz (NOTES 35): capped at 1 ms
   (`kc_worker_idle_sleep_ms=1`, run worker120, 12:04, 120 Hz) the workers slept 1 ms and play stayed 31-34 FPS;
   the game thread still waited 1,735 ms per 2 s on the task threads' done events.
