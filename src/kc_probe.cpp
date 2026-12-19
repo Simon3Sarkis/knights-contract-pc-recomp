@@ -144,7 +144,21 @@ struct Scope {
 
 }  // namespace
 
+// The engine's two idle worker loops (sub_829EC770 and sub_829F6C00; their Sleep returns to 0x829EC7D0 and
+// 0x829F6C8C) sleep half a frame time (16 ms at the game's 30) whenever their queue is empty, so work handed to
+// them waits up to that long; above 30 FPS the game thread waits on them ~16 ms twice a frame (NOTES 35).
+// kc_worker_idle_sleep_ms caps that sleep (-1 = the game's).
+REXCVAR_DEFINE_INT32(kc_worker_idle_sleep_ms, -1, "Knights Contract",
+                     "Testing (60 FPS study): the engine's idle worker loops sleep at most this many ms when their "
+                     "queue is empty (-1 = the game's half frame time, 16 ms)")
+    .range(-1, 100)
+    .lifecycle(rex::cvar::Lifecycle::kHotReload);
+
 REX_HOOK_RAW(sub_82694658) {
+  if (const int32_t cap = REXCVAR_GET(kc_worker_idle_sleep_ms);
+      cap >= 0 && (ctx.lr == 0x829EC7D0 || ctx.lr == 0x829F6C8C) && int32_t(ctx.r3.u32) > cap) {
+    ctx.r3.u32 = uint32_t(cap);
+  }
   Scope scope(kSleep, ctx.lr, int32_t(ctx.r3.u32), true);
   __imp__sub_82694658(ctx, base);
 }

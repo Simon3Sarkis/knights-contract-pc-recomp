@@ -725,8 +725,20 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       it is **busy on the CPU ~32 ms a frame**: no timer or wait holds it at 30. Next: where that time goes (a
       sampler in kc_probe pauses the game thread every ~1 ms and names its host function from the build's
       symbols: "kc probe cpu", run probecpu).
-    - Two idle worker loops (sub_829EC770, sub_829F6C00) sleep `*(float*)(*(0x82C324C8) + 180) / 2` ms when
-      their queue is empty (16 ms at 30 FPS: that float looks like the frame time in ms).
+    - Run probecpu (60 Hz, 11:14; sampler): 90-95% of the game thread's samples are in sub_82474638 /
+      sub_8247F968 (+ register save / restore, sub_82691978 = the tick count): the graphics library's **wait
+      for a GPU fence** (spins until the fence at *(device + 10896) passes r4, 5 s time-out).
+    - Runs probefence60 / probefence120 (11:43-11:51; Forza 3 built ~11:50, so the last ~minute of the 120 Hz
+      run is disturbed: not used). The fence waits come from the kick (sub_82480AB8 -> sub_8247F968 at
+      0x8247FA84, "until the GPU is within 2 fences"). At 60 Hz they take 850-1980 ms per 2 s: the game thread
+      is held by the GPU, which swaps every 2nd vblank (the vblank handler sub_82484BE8 releases queued swaps
+      at their target vblank) = the console's 30. At 120 Hz in the in-engine scenes they take only 33 ms per 2 s,
+      and the game thread instead waits 1,640 ms per 2 s in WaitForSingleObjectEx (6,500 calls from 0x82A13ECC:
+      job waits), still 65 presents per 2 s.
+    - So above 30 the limit is the job hand-off: two idle worker loops (sub_829EC770, sub_829F6C00) sleep
+      `*(float*)(*(0x82C324C8) + 180) / 2` ms when their queue is empty (16 ms at 30 FPS: that float looks like
+      the frame time in ms), and the game thread waits for them. Test switch `kc_worker_idle_sleep_ms`
+      (default -1 = the game's): run worker120 caps it at 1 ms at 120 Hz.
     - 60 FPS risk list: sub_821BF220 / sub_82268218 turn script seconds into frame counts (x frameRate);
       sub_822A5D08 clamps a step to [1/frameRate, 1/(frameRate - 6)]; per-task steps use dt and dt x frameRate
       (sub_829C05D8, sub_829F91B0), right at any rate while frameRate stays 30.
