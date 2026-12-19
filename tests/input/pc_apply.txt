@@ -1,0 +1,67 @@
+# PC SETTINGS pending changes (NOTES 31), pad, from the after_create save. Main menu -> PC SETTINGS ->
+# Display: the footer's Apply; FPS counter Right (held, nothing shown yet); X -> "Apply these settings?"
+# Yes (the counter shows); Right again, B -> the same question, No (put back, leaves the page); Display
+# again (FPS as applied). Graphics: Resolution Right, X, Yes (render scale live, no restart; the GPU state rebuild takes ~7 s, so the script waits); Default ->
+# the game's own question, Yes (defaults applied); Resolution Right, START -> the question, Yes (closes).
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++6000  press DOWN 150
++1200  press DOWN 150
++1200  press DOWN 150
++1500  press A 150
++4000  log a: Display page
++0     press A 150
++2500  snap a01_display_footer
++0     press DOWN 150
++1200  press DOWN 150
++1200  press DOWN 150
++1200  press DOWN 150
++1500  press RIGHT 150
++2000  snap a02_fps_pending
++0     log a: X (Apply)
++0     press X 150
++2000  snap a03_apply_question
++0     press A 150
++2500  snap a04_applied
++0     log a: Right then B (leave with a change)
++0     press RIGHT 150
++1500  press B 150
++2000  snap a05_leave_question
++0     press B 150
++3000  snap a06_put_back_top
++0     press A 150
++2500  snap a07_display_again
++0     log a: Graphics, resolution
++0     press B 150
++2000  press DOWN 150
++1500  press A 150
++2500  snap a08_graphics
++0     press RIGHT 150
++1500  press X 150
++2000  press A 150
++12000 snap a09_scale_applied
++0     log a: Default
++0     press DOWN 150
++1200  press DOWN 150
++1200  press DOWN 150
++1200  press DOWN 150
++1200  press DOWN 150
++1500  press A 150
++2000  snap a10_default_question
++0     press A 150
++12000 snap a11_defaults
++0     log a: Resolution Right, START (close with a change)
++0     press UP 150
++1200  press UP 150
++1200  press UP 150
++1200  press UP 150
++1200  press UP 150
++1500  press RIGHT 150
++1500  press START 150
++2000  snap a12_close_question
++0     press A 150
++4000  snap a13_closed
++0     quit

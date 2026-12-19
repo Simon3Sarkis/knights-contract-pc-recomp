@@ -531,6 +531,56 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     `run_script.ps1` (so `cold_run.ps1` and `shader_proof.ps1`), `iterate.ps1` (now with its own
     `logs/iterate.log`) and `xenia_snap.ps1` call it and print "gpu: <name>". Checked against fake logs:
     a 4090 line (Vulkan and DXGI form) passes; an "AMD Radeon(TM) Graphics" line stopped the test process.
+31. **PC SETTINGS: pending changes, Apply, live settings (owner's round 3 B, 2026-12-19; SDK `knightscontract`
+    c49f2f7b / 89169abe / a674ba0a = Forza 3's `settings-model` 645f8180 / 9f207ebd / 53a5ff90, cherry-picked
+    clean).** Switch: `kc_pc_menu` (as before). All on the game's own options screen and popup.
+    - A page opening (Display / Graphics / Performance) calls `HoldChanges(true)`; Left / Right / A change a
+      row with `Choose` only (nothing applied or saved). Back on the top rows: `HoldChanges(false)`.
+    - **Apply:** X on the pad, the X key on the keyboard (kc_mouse: in menus the X key gives X; X's play bind
+      stays LMB / J). X is read from the pad state the game was given (`kc::PadButtons`, the XInputGetState
+      hook), not from the UI input's bits. With a change pending it asks with the game's own Yes/No popup
+      (`sub_821ACB00`, the EXIT GAME question's way), caption "Apply these settings?" (message id
+      `kc_pc_00002`): Yes `ApplyChanges()`, No keeps the change pending. While it asks, the options screen's
+      update is skipped (as the pause menu waits under PC SETTINGS), and the answering press doesn't reach it.
+    - **Leaving with a change:** B (also RMB / Esc) and START are kept from the screen while a change is
+      pending (`KeepPcKeys`); the same question; Yes applies, No `RevertChanges()`; then the kept press is
+      given back to the screen, which goes back / closes as it would have.
+    - **Restore defaults:** the page's DEFAULT row keeps the game's own question; Yes = `RestoreDefaults()`
+      with the internal resolution at the display's size (`kc::DisplayScale`, what a fresh install picks: 2x
+      on this 1440p display), then `ApplyChanges()`.
+    - **Footer:** the options footer "[B12] Select  [BD] Confirm  [BC] Back  [B9] Close" gets "[B0] Apply"
+      before Close at the message lookup (only while PC SETTINGS is open, so the top rows' own footer, which
+      has no Back, stays as it is). Pad: the game's X picture. Keyboard prompts: "[X] Apply", and the gaps go
+      from four to two ideographic spaces, else "Close" wraps to a second line (applykb1 vs applykb2).
+    - **Live:** `reset_gpu_context` = the GPU's `RequestContextReset` (kc_app.h), so a new internal
+      resolution applies at once. The list then holds only the running mode's sizes (1280x720 x1-x4; the
+      game has no other mode here). Every KC row applies now: screen mode / display / refresh (the window),
+      vsync (presenter reconnect), FPS counter, anti-aliasing, texture filtering (read into each new
+      sampler's key), upscaling, sharpening, display type, new shaders. Nothing on these pages needs a
+      restart. Not on the pages: frame rate (KC stays 30, NOTES 26), aspect ratio (16:9 only).
+    - **Cost of a resolution change:** the rebuild prepares the offline shader libraries again for the new
+      scale. Measured (apply1 / apply2, build of 04:22, Graphics page, title menu): first time at 2x on this
+      shader cache 7,431 ms (library preparation 6,788 ms: the driver's pipeline cache had nothing for 2x yet,
+      381 MB written after); then 1,021 ms (2x), 993 ms (back to 1x), 1,042 ms (2x again), 974 ms (apply3,
+      2x); the first time at 3x 26,373 ms (preparation 25,498 ms, 528 MB written after). Start-up
+      preparation 690-736 ms for comparison. So: about 1 s once a scale has been drawn on that PC, 7-26 s the
+      first time (more for bigger scales). The game holds during it and input in it is lost (apply1's Default
+      step), so the test waits 12 s after a scale change; apply3's last two steps ran only after the 26 s.
+      An SDK matter (offline shader libraries are made per scale), noted in SDK-FIXES.md; not changed here.
+    - Runs (RTX 4090, after_create save, `--input_script_clock_from_first_poll=true`): `apply2`
+      (tests/input/pc_apply.txt): footer with Apply; FPS counter Right = pending; X -> "Apply these
+      settings?" Yes/No -> Yes "Options: changes applied"; Right, B -> the question, No "changes put back",
+      back on the top rows; Display again shows the applied value; Graphics Resolution 2560 x 1440, X, Yes
+      "render scale 2 applied now", snaps 2560x1440 after; Default, the game's question, Yes; Resolution
+      Right, START -> the question, Yes: applied, the screen closes to the title. `applykb2`
+      (pc_apply_kb.txt, `--mnk_mode=true --kc_prompts=keyboard`): footer "[WASD] Select [Space] Confirm
+      [Esc] Back [X] Apply [Tab] Close" on one line; the X key asks; Esc on the question = No (still
+      pending); X, Yes applied. `applyp1` (pc_pause_apply.txt, first stage, pause menu's PC SETTINGS): the
+      popup draws over the options screen (depth 900), X / Yes applied, START with a change / No put back
+      and closed to the pause menu, play resumed. `apply3` (build of 04:3x): Restore defaults from 2x gives
+      "settings restored to their defaults" with the resolution row at 2560 x 1440 (the display's 2x) and no
+      rebuild; Right then makes 3840 x 2160, START, Yes: "render scale 3 applied now".
+
 
 ## Test loop
 

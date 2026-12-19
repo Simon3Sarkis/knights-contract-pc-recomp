@@ -163,6 +163,13 @@ void NoteInputDevice(bool keyboard) {
   }
 }
 
+bool KeyboardPromptsShown() { return KeyboardPrompts(); }
+
+std::string MenuButtonPrompt(int token, std::string_view key) {
+  if (KeyboardPrompts()) return KeyText(std::string(key));
+  return "[B" + std::to_string(token) + "]";
+}
+
 uint32_t PromptMessage(std::string_view id) {
   constexpr std::string_view kAfter = "replace_text_after_";
   if (id.substr(0, kAfter.size()) != kAfter) return 0;

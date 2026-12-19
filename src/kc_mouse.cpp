@@ -6,7 +6,8 @@
 // - the cursor is free and shown (the SDK's mouse look is off);
 // - LMB confirms (A), RMB goes back (B), Esc goes back or closes (B and BACK), the wheel moves up / down
 //   (the D-pad);
-// - LMB / RMB / Esc don't also give their play buttons (X / Y / BACK).
+// - LMB / RMB / Esc don't also give their play buttons (X / Y / BACK);
+// - the X key gives X (PC SETTINGS: Apply; the play bind of X is LMB / J).
 // "A menu is open" = in the last 200 ms the game's menu code asked its UI input object for a button
 // (sub_821B2BB8 pressed / sub_821B2C28 repeat: the options screens, the pause menu; 30 calls a second
 // there, none in play, run paths1) or the title screen updated (sub_8218B2E0: its rows move inside its
@@ -42,8 +43,8 @@ REXCVAR_DEFINE_BOOL(kc_menu_mouse, true, "Knights Contract",
 REXCVAR_DEFINE_BOOL(kc_log_menu_input, false, "Knights Contract/Debug",
                     "Log menu / play changes and the presses the mouse and Esc give in menus");
 REXCVAR_DEFINE_STRING(kc_test_mouse, "", "Knights Contract/Debug",
-                      "Test runs (input script `set kc_test_mouse lmb`): acts as if lmb / rmb / esc / wheel_up / "
-                      "wheel_down happened in the window, then clears itself");
+                      "Test runs (input script `set kc_test_mouse lmb`): acts as if lmb / rmb / esc / key_x / "
+                      "wheel_up / wheel_down happened in the window, then clears itself");
 REXCVAR_DECLARE(bool, mnk_mode);
 
 namespace kc {
@@ -112,9 +113,15 @@ class Listener : public rex::ui::WindowInputListener {
   void OnKeyDown(rex::ui::KeyEvent& e) override {
     NoteKbm(true);
     const auto vk = static_cast<uint16_t>(e.virtual_key());
+    const bool repeat = vk < 256 && g_key_down[vk];
     if (vk < 256 && !g_key_down[vk]) {
       g_key_down[vk] = true;
       g_keys_held.fetch_add(1, std::memory_order_relaxed);
+    }
+    if (e.virtual_key() == rex::ui::VirtualKey::kX) {
+      std::lock_guard lock(g_in.mutex);
+      if (!repeat && g_in.menu) g_in.queue.push_back(kX);
+      return;
     }
     if (e.virtual_key() != rex::ui::VirtualKey::kEscape) return;
     std::lock_guard lock(g_in.mutex);
@@ -138,6 +145,9 @@ class Listener : public rex::ui::WindowInputListener {
 
 Listener g_listener;
 
+// The pad buttons the game was last given (any slot), menu presses included.
+std::atomic<uint16_t> g_pad_buttons[4];
+
 // kc_test_mouse: one event, given to the listener as the window would.
 void TakeTestEvent() {
   const std::string what = REXCVAR_GET(kc_test_mouse);
@@ -154,8 +164,9 @@ void TakeTestEvent() {
                           what == "wheel_up" ? int32_t(rex::ui::MouseEvent::kScrollPerDetent)
                                              : -int32_t(rex::ui::MouseEvent::kScrollPerDetent));
     g_listener.OnMouseWheel(e);
-  } else if (what == "esc") {
-    rex::ui::KeyEvent e(nullptr, rex::ui::VirtualKey::kEscape, 1, false, false, false, false, false);
+  } else if (what == "esc" || what == "key_x") {
+    rex::ui::KeyEvent e(nullptr, what == "esc" ? rex::ui::VirtualKey::kEscape : rex::ui::VirtualKey::kX, 1,
+                        false, false, false, false, false);
     g_listener.OnKeyDown(e);
     g_listener.OnKeyUp(e);
   }
@@ -164,6 +175,11 @@ void TakeTestEvent() {
 }  // namespace
 
 void NoteMenuInputPoll() { g_menu_poll_ms.store(NowMs(), std::memory_order_relaxed); }
+
+uint16_t PadButtons() {
+  return uint16_t(g_pad_buttons[0].load(std::memory_order_relaxed) | g_pad_buttons[1].load(std::memory_order_relaxed) |
+                  g_pad_buttons[2].load(std::memory_order_relaxed) | g_pad_buttons[3].load(std::memory_order_relaxed));
+}
 
 void AttachMenuMouse(rex::ui::Window* window) {
   if (window) window->AddInputListener(&g_listener, 0);
@@ -215,6 +231,7 @@ REX_HOOK_RAW(sub_827D4188) {
     const bool moved = buttons != last_buttons[slot] || std::abs(lx - last_lx[slot]) > 8000 ||
                        std::abs(ly - last_ly[slot]) > 8000;
     last_buttons[slot] = buttons;
+    kc::g_pad_buttons[slot].store(buttons, std::memory_order_relaxed);
     if (moved) last_lx[slot] = lx, last_ly[slot] = ly;
     if (moved && (buttons || std::abs(lx) > 8000 || std::abs(ly) > 8000) &&
         kc::g_keys_held.load(std::memory_order_relaxed) == 0 &&
@@ -253,6 +270,7 @@ REX_HOOK_RAW(sub_827D4188) {
   if (kc::g_in.rmb) buttons &= ~kc::kY;
   if (kc::g_in.esc) buttons &= ~kc::kBack;
   buttons |= kc::g_in.current;
+  kc::g_pad_buttons[user & 3].store(buttons, std::memory_order_relaxed);
   if (buttons != before) {
     REX_STORE_U16(state + 4, buttons);
     // A new packet number, as a pad whose state changed.

@@ -46,6 +46,7 @@
 #include <rex/ui/overlay/launcher_overlay.h>
 
 #include "generated/default/knightscontract_init.h"
+#include "kc_install.h"
 #include "kc_menu.h"
 #include "kc_mouse.h"
 #include "kc_prompts.h"
@@ -110,6 +111,7 @@ struct GuestTexts {
   uint32_t exit_game = 0;
   uint32_t exit_game_help = 0;
   uint32_t exit_question = 0;
+  uint32_t apply_question = 0;
 };
 
 const GuestTexts& Texts() {
@@ -121,6 +123,7 @@ const GuestTexts& Texts() {
     t.exit_game = GuestAscii("EXIT GAME");
     t.exit_game_help = GuestAscii("Quit Knights Contract.");
     t.exit_question = GuestAscii("Quit Knights Contract? Progress since your last save will be lost.");
+    t.apply_question = GuestAscii("Apply these settings?");
     return t;
   }();
   return texts;
@@ -148,8 +151,43 @@ std::optional<std::string> PauseText(const std::string& field) {
 // EXIT GAME: the question's message id (its text comes from the message hook) and the title screen
 // waiting for the answer (0: none).
 constexpr const char* kExitQuestionId = "kc_pc_00001";
+constexpr const char* kApplyQuestionId = "kc_pc_00002";  // PC SETTINGS: Apply, or leaving with changes
 constexpr uint32_t kUiManagerPtr = 0x82C32480;  // the UI manager (input, popups)
 uint32_t g_exit_title = 0;
+
+// The game's own Yes/No popup, asked as the title asks its own questions (sub_8218B2E0 at 0x8218C33C):
+// sub_821ACB00(out, UI manager, caption message id, "s_360_00014" Yes, "s_360_00015" No).
+void AskYesNo(PPCContext& ctx, uint8_t* base, const char* question_id) {
+  static const uint32_t yes = GuestAscii("s_360_00014"), no = GuestAscii("s_360_00015");
+  static std::map<std::string, uint32_t> ids;
+  uint32_t& question = ids[question_id];
+  if (!question) question = GuestAscii(question_id);
+  const PPCContext saved = ctx;
+  ctx.r1.u64 = saved.r1.u32 - 128;
+  REX_STORE_U32(ctx.r1.u32, saved.r1.u32);
+  ctx.r3.u64 = ctx.r1.u32 + 96;
+  ctx.r4.u64 = REX_LOAD_U32(kUiManagerPtr);
+  ctx.r5.u64 = question;
+  ctx.r6.u64 = yes;
+  ctx.r7.u64 = no;
+  sub_821ACB00(ctx, base);
+  ctx = saved;
+}
+
+// The popup's answer: -1 while it is still asking (sub_821AD8C0 = 0x1C), else sub_821ADA10's 2 (Yes)
+// or 3 (No, or B).
+int YesNoAnswer(PPCContext& ctx, uint8_t* base) {
+  const uint32_t ui = REX_LOAD_U32(kUiManagerPtr);
+  PPCContext probe = ctx;
+  probe.r3.u64 = ui;
+  sub_821AD8C0(probe, base);
+  if (int32_t(probe.r3.u32) == 0x1C) return -1;
+  probe = ctx;
+  probe.r3.u64 = ui;
+  probe.r4.u64 = REX_LOAD_U32(ui + 0x3C8);
+  sub_821ADA10(probe, base);
+  return int(probe.r3.u32);
+}
 std::function<void()> g_quit;  // closes the game as the window's close button does
 
 // --- PC SETTINGS pages --------------------------------------------------------------------------------
@@ -169,6 +207,8 @@ std::unique_ptr<rex::ui::SettingsModel> g_settings;
 
 constexpr uint32_t kOptionState = 0x1D4;
 constexpr uint32_t kPadLeft = 0x80 | 0x80000, kPadRight = 0x20 | 0x20000, kPadA = 0x4000;
+constexpr uint32_t kPadB = 0x2000, kPadStart = 0x8;  // the UI input's bits (NOTES 24)
+constexpr uint16_t kXinputX = 0x4000;              // XINPUT_GAMEPAD_X (the UI input has no X bit we use)
 
 struct Slot {
   uint32_t label;           // the row's frame label (guest string)
@@ -209,7 +249,15 @@ struct PcMenu {
   uint32_t pressed = 0, repeat = 0;  // the input kept from the game during this update
   std::vector<rex::ui::SettingsModel::Row> rows;  // the page's settings
   std::map<std::string, int> first;  // each setting's choice when PC SETTINGS first showed it
+  // Pending changes (the SDK's HoldChanges while a page is open): a change waits for Apply (X), and
+  // leaving the page with one (B, or START closing the screen) asks first.
+  bool pending = false;   // the page has a change not applied yet (at the start of this update)
+  int ask = 0;            // the question up: 0 none, else an Ask
+  uint32_t inject = 0;    // a press kept from the game, given back after the question (B or START)
+  uint32_t inject_now = 0;  // ... during this update
+  bool x_was = false;     // X held at the last update
 };
+enum Ask { kAskApply = 1, kAskBack = 2, kAskClose = 3 };
 PcMenu g_pc;  // the game's UI thread only
 thread_local bool t_in_option_update = false;
 std::map<std::string, uint32_t> g_text_buffers;  // a guest buffer per field PC SETTINGS writes
@@ -364,18 +412,8 @@ REX_HOOK_RAW(sub_8218C9B0) {
       // 0x8218C33C): the title's keys locked, the answer polled by the title's update below.
       REXLOG_INFO("kc menu: EXIT GAME chosen");
       const uint32_t title = ctx.r4.u32 - 0x50;
-      static const uint32_t question = GuestAscii(kExitQuestionId), yes = GuestAscii("s_360_00014"),
-                            no = GuestAscii("s_360_00015"), key_lock = 0x820E3204;
-      const PPCContext saved = ctx;
-      ctx.r1.u64 = saved.r1.u32 - 128;
-      REX_STORE_U32(ctx.r1.u32, saved.r1.u32);
-      ctx.r3.u64 = ctx.r1.u32 + 96;
-      ctx.r4.u64 = REX_LOAD_U32(kUiManagerPtr);
-      ctx.r5.u64 = question;
-      ctx.r6.u64 = yes;
-      ctx.r7.u64 = no;
-      sub_821ACB00(ctx, base);
-      ctx = saved;
+      constexpr uint32_t key_lock = 0x820E3204;
+      AskYesNo(ctx, base, kExitQuestionId);
       CallGuest(ctx, base, __imp__sub_82364E00, title, key_lock, 1);
       g_exit_title = title;
       return;
@@ -421,6 +459,42 @@ REX_HOOK_RAW(sub_82164098) {
   }
   if (REXCVAR_GET(kc_pc_menu) && GuestPtrOk(id) && GuestStr(id, base) == kExitQuestionId) {
     ctx.r3.u64 = Texts().exit_question;
+  }
+  if (REXCVAR_GET(kc_pc_menu) && GuestPtrOk(id) && GuestStr(id, base) == kApplyQuestionId) {
+    ctx.r3.u64 = Texts().apply_question;
+  }
+  // PC SETTINGS: the options screen's footer "[B12] Select  [BD] Confirm  [BC] Back  [B9] Close" gets
+  // "[B0] Apply" (X; the X key with keyboard prompts) before Close, in its own spacing (U+3000).
+  if (g_pc.active && GuestPtrOk(ctx.r3.u32)) {
+    std::string raw;
+    for (uint32_t i = 0; i < 400; ++i) {
+      const uint8_t c = REX_LOAD_U8(ctx.r3.u32 + i);
+      if (!c) break;
+      raw.push_back(char(c));
+    }
+    if (raw.rfind("[B12] Select", 0) == 0 && raw.find("[BC] Back") != std::string::npos &&
+        raw.find("[B9] Close") != std::string::npos && raw.find("Apply") == std::string::npos) {
+      const std::string space = "\xE3\x80\x80";
+      if (kc::KeyboardPromptsShown()) {
+        // Key names are wider than the pictures: two spaces between items, or "Close" wraps (applykb1).
+        std::string tight;
+        for (size_t i = 0; i < raw.size();) {
+          size_t run = 0;
+          while (i + run * 3 + 3 <= raw.size() && raw.compare(i + run * 3, 3, space) == 0) ++run;
+          if (run) {
+            tight += space + space;
+            i += run * 3;
+          } else {
+            tight += raw[i++];
+          }
+        }
+        raw = tight;
+      }
+      const size_t at = raw.find("[B9] Close");
+      raw.insert(at, kc::MenuButtonPrompt(0, "X") + " Apply" + space + space +
+                         (kc::KeyboardPromptsShown() ? "" : space + space));
+      ctx.r3.u64 = TextBuffer("kc_pc_footer", raw);
+    }
   }
   // Not only while the title handles a command: the movie's REQUEST_TEXT comes by another path, and the
   // game expands tokens ([Hard_14] = LEADERBOARDS) in a copy, so the text has to be ours at the lookup.
@@ -505,6 +579,35 @@ REX_HOOK_RAW(sub_8217C2B8) {
   }
   const uint32_t task = ctx.r3.u32;
   g_pc.task = task;
+  const bool x = kc::PadButtons() & kXinputX;
+  const bool x_pressed = x && !g_pc.x_was;
+  g_pc.x_was = x;
+  if (g_pc.ask) {
+    // The question is up: the screen waits, as the pause menu waits under PC SETTINGS.
+    const int answer = YesNoAnswer(ctx, base);
+    if (answer < 0) return;
+    const bool yes = answer == 2;
+    const int ask = g_pc.ask;
+    g_pc.ask = 0;
+    {
+      std::lock_guard<std::mutex> lock(g_settings_mutex);
+      if (g_settings && yes) g_settings->ApplyChanges();
+      if (g_settings && !yes && ask != kAskApply) g_settings->RevertChanges();
+    }
+    REXLOG_INFO("kc menu: PC SETTINGS {} answer {}: {}", ask == kAskApply ? "apply" : "leave", answer,
+                yes ? "applied" : ask == kAskApply ? "still pending" : "put back");
+    if (ask == kAskBack) g_pc.inject = kPadB;
+    if (ask == kAskClose) g_pc.inject = kPadStart;
+    LoadPageRows();
+    g_pc.refresh = true;
+    return;  // the button that answered doesn't reach the screen too; it goes on at the next update
+  }
+  g_pc.inject_now = g_pc.inject;
+  g_pc.inject = 0;
+  {
+    std::lock_guard<std::mutex> lock(g_settings_mutex);
+    g_pc.pending = g_settings && g_settings->HasPendingChanges();
+  }
   g_pc.pressed = g_pc.repeat = 0;
   t_in_option_update = true;
   __imp__sub_8217C2B8(ctx, base);
@@ -520,13 +623,31 @@ REX_HOOK_RAW(sub_8217C2B8) {
       const int n = int(row.choices.size());
       const int index = (row.index + step + n) % n;
       {
+        // Held (HoldChanges): nothing is applied or saved until Apply.
         std::lock_guard<std::mutex> lock(g_settings_mutex);
-        if (g_settings && g_settings->Choose(row.key, index)) g_settings->SaveAll();
+        if (g_settings) g_settings->Choose(row.key, index);
       }
-      REXLOG_INFO("kc menu: PC SETTINGS {} = {}", row.key, row.choices[size_t(index)]);
+      REXLOG_INFO("kc menu: PC SETTINGS {} = {} (pending)", row.key, row.choices[size_t(index)]);
       LoadPageRows();  // a choice can change other rows (display -> refresh rates)
       CallGuest(ctx, base, sub_822C4550, 0);  // the cursor sound
       g_pc.refresh = true;
+    }
+    bool pending = false;
+    {
+      std::lock_guard<std::mutex> lock(g_settings_mutex);
+      pending = g_settings && g_settings->HasPendingChanges();
+    }
+    // X: Apply. B / START with a change pending (kept from the game by KeepPcKeys): the same question
+    // first, then the press is given back.
+    int ask = 0;
+    if (x_pressed && pending) ask = kAskApply;
+    if (g_pc.pressed & kPadB) ask = kAskBack;
+    if (g_pc.pressed & kPadStart) ask = kAskClose;
+    if (ask) {
+      REXLOG_INFO("kc menu: PC SETTINGS asks to apply ({})", ask == kAskApply ? "X" : ask == kAskBack ? "B" : "START");
+      CallGuest(ctx, base, sub_822C4550, 1);  // the decide sound
+      AskYesNo(ctx, base, kApplyQuestionId);
+      g_pc.ask = ask;
     }
   }
   if (g_pc.refresh) {
@@ -550,11 +671,16 @@ REX_HOOK_RAW(sub_8217C2B8) {
 
 // The input the options screen reads: in PC mode, on a PC row, Left/Right and A are kept for the hook
 // above (A would open BRIGHTNESS' test picture or the game's edit mode).
+// Pending changes: B and START are kept on any row of a page, for the question above; a press kept
+// that way is given back here after the answer (inject).
 uint32_t KeepPcKeys(uint32_t mask, bool pressed, uint8_t* base) {
   if (!t_in_option_update || g_pc.page < 0) return mask;
+  if (pressed && g_pc.inject_now) return mask | g_pc.inject_now;
   const int slot = g_pc.task ? SlotOfState(REX_LOAD_U32(g_pc.task + kOptionState)) : -1;
-  if (slot < 0 || slot >= kValueRows) return mask;
-  const uint32_t keep = kPadLeft | kPadRight | (pressed ? kPadA : 0);
+  if (slot < 0) return mask;
+  uint32_t keep = 0;
+  if (slot < kValueRows) keep |= kPadLeft | kPadRight | (pressed ? kPadA : 0);
+  if (pressed && g_pc.pending) keep |= kPadB | kPadStart;
   (pressed ? g_pc.pressed : g_pc.repeat) |= mask & keep;
   return mask & ~keep;
 }
@@ -584,6 +710,10 @@ REX_HOOK_RAW(sub_823631B0) {
     if (label == kLabelOptionPadA) page = 2;
     if (page >= 0) {
       g_pc.page = page;
+      {
+        std::lock_guard<std::mutex> lock(g_settings_mutex);
+        if (g_settings) g_settings->HoldChanges(true);
+      }
       LoadPageRows();
       ctx.r4.u64 = kLabelSysBrightness;
       g_pc.slot = 0;
@@ -591,6 +721,10 @@ REX_HOOK_RAW(sub_823631B0) {
     } else if (label == kLabelOptionSystem && g_pc.page >= 0) {
       ctx.r4.u64 = kPageTopLabel[g_pc.page];
       g_pc.page = -1;
+      {
+        std::lock_guard<std::mutex> lock(g_settings_mutex);
+        if (g_settings) g_settings->HoldChanges(false);
+      }
       g_pc.rows.clear();
       g_pc.refresh = g_pc.arrows = true;
     } else if (g_pc.page >= 0) {
@@ -610,8 +744,18 @@ REX_HOOK_RAW(sub_8217BEE0) {
     {
       std::lock_guard<std::mutex> lock(g_settings_mutex);
       if (g_settings) {
+        // After the game's own Yes/No: the defaults, applied at once (held pages too). The internal
+        // resolution as a fresh install picks it, the display's size (kc_install), not the shipped 1x.
         g_settings->RestoreDefaults();
-        g_settings->SaveAll();
+        if (const int scale = kc::DisplayScale(); scale > 1) {
+          const std::string size = std::to_string(1280 * scale) + " x " + std::to_string(720 * scale);
+          for (const auto& row : g_settings->Rows()) {
+            if (row.key != "resolution") continue;
+            const auto it = std::find(row.choices.begin(), row.choices.end(), size);
+            if (it != row.choices.end()) g_settings->Choose(row.key, int(it - row.choices.begin()));
+          }
+        }
+        g_settings->ApplyChanges();
       }
     }
     REXLOG_INFO("kc menu: PC SETTINGS back to the defaults");
@@ -630,6 +774,10 @@ REX_HOOK_RAW(sub_8218A7B8) {
       CallGuest(ctx, base, __imp__sub_82364E00, g_pc.task, kSlots[i].arrow_l, 50);
       CallGuest(ctx, base, __imp__sub_82364E00, g_pc.task, kSlots[i].arrow_r, 50);
     }
+    {
+      std::lock_guard<std::mutex> lock(g_settings_mutex);
+      if (g_settings) g_settings->HoldChanges(false);
+    }
     g_pc = PcMenu{.first = std::move(g_pc.first)};
     REXLOG_INFO("kc menu: PC SETTINGS closed");
   }
@@ -642,16 +790,8 @@ REX_HOOK_RAW(sub_8218B2E0) {
   kc::NoteMenuInputPoll();  // the title's rows move inside its movie: no UI input calls to see (NOTES 29)
   __imp__sub_8218B2E0(ctx, base);
   if (!g_exit_title || title != g_exit_title) return;
-  const uint32_t ui = REX_LOAD_U32(kUiManagerPtr);
-  PPCContext probe = ctx;
-  probe.r3.u64 = ui;
-  sub_821AD8C0(probe, base);
-  if (int32_t(probe.r3.u32) == 0x1C) return;  // still asking
-  probe = ctx;
-  probe.r3.u64 = ui;
-  probe.r4.u64 = REX_LOAD_U32(ui + 0x3C8);
-  sub_821ADA10(probe, base);
-  const uint32_t answer = probe.r3.u32;
+  const int answer = YesNoAnswer(ctx, base);
+  if (answer < 0) return;  // still asking
   g_exit_title = 0;
   REXLOG_INFO("kc menu: EXIT GAME answer {} ({})", answer, answer == 2 ? "yes" : "no");
   if (answer == 2 && g_quit) {

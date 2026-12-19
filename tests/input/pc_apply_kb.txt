@@ -1,0 +1,28 @@
+# PC SETTINGS Apply on the keyboard (NOTES 31). Run with --mnk_mode=true --kc_prompts=keyboard. The footer
+# reads [X] Apply; the X key (`set kc_test_mouse key_x`, given to the window's listener) asks; Esc on the
+# question = No (still pending), then X and Yes.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++6000  press DOWN 150
++1200  press DOWN 150
++1200  press DOWN 150
++1500  press A 150
++4000  press A 150
++2500  snap k01_display_footer
++0     press DOWN 150
++1200  press DOWN 150
++1200  press DOWN 150
++1200  press DOWN 150
++1500  press RIGHT 150
++1500  log k: X key
++0     set kc_test_mouse key_x
++2000  snap k02_question
++0     set kc_test_mouse esc
++2500  snap k03_esc_no
++0     set kc_test_mouse key_x
++2000  press A 150
++2500  snap k04_applied
++0     quit

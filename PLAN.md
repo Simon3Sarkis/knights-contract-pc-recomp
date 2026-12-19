@@ -71,9 +71,10 @@ The owner's order (2026-12-18), with status:
    display/unlimited with no change of game speed, proven by stopwatch and lip sync). Pages done (PC
    SETTINGS and the setup window). Resolutions 1x-4x clean (NOTES 23); 1080p mode hidden (draws 720p).
    Frame rate: the game holds ~30 in play at any refresh (NOTES 26): engine work, not started; row hidden.
-   Next (owner's round 3 B): changes pending until Apply with the game's Yes/No, unapplied on leave, every
-   row live. Forza 3's shared part (`forza3` f7a63af5) doesn't cherry-pick here (it sits on a 1,900-line
-   snapshot, 863e18cb); KC needs only its SettingsModel snapshot / apply part plus Apply on its own pages.
+   Round 3 B done (NOTES 31): changes pending until Apply (X / the X key) with the game's Yes/No, the
+   same question on leaving with a change (No puts them back), Restore defaults with the game's own
+   question, every row on the pages live (internal resolution through the GPU state rebuild, ~1 s, 7-26 s the
+   first time at a new scale). SDK: Forza 3's `settings-model` commits, cherry-picked clean.
    Installer round 3 (game art, folder input, plain refusals, display-sized resolution): done (NOTES 29).
 5. **Keyboard, mouse and prompts (owner's round 3 C, NOTES 29).** Done on KC's side: PC action-game layout
    (config), mouse in the game's menus (`kc_menu_mouse`), keyboard prompts in the game's own texts

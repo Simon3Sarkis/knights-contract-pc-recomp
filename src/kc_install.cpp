@@ -65,6 +65,7 @@ bool RunSetup(const fs::path&, bool, fs::path*) {
 }
 void ApplyGameIcon(void*) {}
 std::string MatchDisplayResolution(const fs::path&, bool) { return {}; }
+int DisplayScale(uint32_t*, uint32_t*) { return 0; }
 bool ApplyDisplayResolution() { return false; }
 bool CommandLineMentions(const char*) { return false; }
 
@@ -399,6 +400,18 @@ std::string MatchDisplayResolution(const fs::path& user_settings, bool scripted)
     fclose(f);
     if (text.find("draw_resolution_scale_x") != std::string::npos) return "internal resolution from the player's settings";
   }
+  uint32_t width = 0, height = 0;
+  const int scale = DisplayScale(&width, &height);
+  if (!scale) return "internal resolution as set (display mode not read)";
+  // Applied by ApplyDisplayResolution: the scale cvars live in the GPU module, not registered yet this
+  // early (a value set now is dropped and the shipped toml's 1 applies when they register; install2,
+  // 2026-12-18). Logging isn't open yet either: the caller logs this once it is.
+  g_display_scale = scale;
+  return fmt::format("display {}x{}: internal resolution {}x{} ({}x)", width, height, 1280 * scale, 720 * scale,
+                     scale);
+}
+
+int DisplayScale(uint32_t* width, uint32_t* height) {
   // The monitor the game opens on (the SDK's `monitor`: 0 / 1 = primary, n = the n-th), in real pixels
   // (its display mode, not DPI-scaled numbers).
   struct Find {
@@ -427,18 +440,14 @@ std::string MatchDisplayResolution(const fs::path& user_settings, bool scripted)
   mode.dmSize = sizeof(mode);
   if (find.device.empty() || !EnumDisplaySettingsW(find.device.c_str(), ENUM_CURRENT_SETTINGS, &mode) ||
       !mode.dmPelsWidth || !mode.dmPelsHeight) {
-    return "internal resolution as set (display mode not read)";
+    return 0;
   }
+  if (width) *width = mode.dmPelsWidth;
+  if (height) *height = mode.dmPelsHeight;
   // The 16:9 picture's width on this display, then the smallest 1280x720 multiple that covers it
   // (an exact match when there is one; else the next one up, drawn larger and scaled down).
   const uint32_t picture_w = std::min<uint32_t>(mode.dmPelsWidth, mode.dmPelsHeight * 16 / 9);
-  const int scale = std::clamp(int((picture_w + 1279) / 1280), 1, 4);
-  // Applied by ApplyDisplayResolution: the scale cvars live in the GPU module, not registered yet this
-  // early (a value set now is dropped and the shipped toml's 1 applies when they register; install2,
-  // 2026-12-18). Logging isn't open yet either: the caller logs this once it is.
-  g_display_scale = scale;
-  return fmt::format("display {}x{}: internal resolution {}x{} ({}x)", mode.dmPelsWidth, mode.dmPelsHeight,
-                     1280 * scale, 720 * scale, scale);
+  return std::clamp(int((picture_w + 1279) / 1280), 1, 4);
 }
 
 #endif

@@ -3,7 +3,9 @@
 
 #pragma once
 
+#include <cstdint>
 #include <filesystem>
+#include <string>
 
 namespace kc {
 
@@ -19,6 +21,9 @@ bool RunSetup(const std::filesystem::path& exe_dir, bool scripted, std::filesyst
 // Until the player picks an internal resolution (PC SETTINGS): the display's size (2x on 1440p, 3x on
 // 4K, 1x on 1280x800), for the game and the setup's shader step alike (kc_match_display_resolution).
 std::string MatchDisplayResolution(const std::filesystem::path& user_settings, bool scripted);
+// The internal-resolution scale for the display the game opens on (2 on 1440p, 3 on 4K, 1 on 1280x800),
+// whatever the settings say; 0 if its mode can't be read. PC SETTINGS' Restore defaults uses it too.
+int DisplayScale(uint32_t* width = nullptr, uint32_t* height = nullptr);
 // Sets the scale MatchDisplayResolution chose (call once the GPU settings exist: OnFinalizePaths).
 bool ApplyDisplayResolution();
 

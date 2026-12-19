@@ -15,6 +15,8 @@
 #include <rex/filesystem.h>
 #include <rex/logging.h>
 #include <rex/rex_app.h>
+#include <rex/runtime.h>
+#include <rex/system/interfaces/graphics.h>  // RequestContextReset
 #include <rex/ui/overlay/launcher_overlay.h>  // SettingsModel (PC SETTINGS)
 #include <rex/ui/windowed_app_context.h>
 
@@ -129,6 +131,12 @@ class KnightsContractApp : public rex::ReXApp {
       if (!IsScriptedRun()) config.settings_path = UserSettingsPath();
       config.defaults_path = rex::filesystem::GetExecutableFolder() / "knightscontract.toml";
       config.in_game = true;
+      // A new render scale applies at once: the GPU's host state is rebuilt after the frame
+      // (IGraphicsSystem::RequestContextReset; the game's own 1280x720 mode is the only one).
+      config.reset_gpu_context = [this]() {
+        auto* gpu = runtime() ? runtime()->graphics_system() : nullptr;
+        return gpu && gpu->RequestContextReset();
+      };
       kc::SetSettingsModel(std::make_unique<rex::ui::SettingsModel>(window(), std::move(config)));
     });
   }

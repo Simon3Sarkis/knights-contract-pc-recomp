@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include <cstdint>
+
 namespace rex::ui {
 class Window;
 }
@@ -13,6 +15,9 @@ void AttachMenuMouse(rex::ui::Window* window);
 
 // A menu asked the game's UI input object for a button (the menu hooks call this).
 void NoteMenuInputPoll();
+// The pad buttons (XINPUT_GAMEPAD bits) the game was last given, any pad, the menus' mouse / key presses
+// included.
+uint16_t PadButtons();
 // kc_log_menu_input: counts the menu wrappers' calls (false pressed, true repeat).
 void CountMenuCall(bool repeat);
 
