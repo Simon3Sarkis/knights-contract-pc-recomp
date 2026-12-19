@@ -4,7 +4,8 @@
 // play the mouse turns the camera (captured, no cursor), LMB / RMB are the weak / strong attacks and Esc
 // opens the pause menu. In the game's menus those would be wrong, so while a menu is open:
 // - the cursor is free and shown (the SDK's mouse look is off);
-// - LMB confirms (A), RMB and Esc go back (B), the wheel moves up / down (the D-pad);
+// - LMB confirms (A), RMB goes back (B), Esc goes back or closes (B and BACK), the wheel moves up / down
+//   (the D-pad);
 // - LMB / RMB / Esc don't also give their play buttons (X / Y / BACK).
 // "A menu is open" = in the last 200 ms the game's menu code asked its UI input object for a button
 // (sub_821B2BB8 pressed / sub_821B2C28 repeat: the options screens, the pause menu; 30 calls a second
@@ -117,7 +118,9 @@ class Listener : public rex::ui::WindowInputListener {
     }
     if (e.virtual_key() != rex::ui::VirtualKey::kEscape) return;
     std::lock_guard lock(g_in.mutex);
-    if (!g_in.esc && g_in.menu) g_in.queue.push_back(kB);
+    // B and BACK together: some menus go back with B (options), others close with BACK (the pause
+    // menu's MAP tab: "Close" is BACK there, pmouse1). Either way Esc leaves, as its prompt says.
+    if (!g_in.esc && g_in.menu) g_in.queue.push_back(kB | kBack);
     g_in.esc = true;
   }
   void OnKeyUp(rex::ui::KeyEvent& e) override {

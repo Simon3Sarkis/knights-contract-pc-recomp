@@ -1,0 +1,23 @@
+# Esc in the pause menu and in OPTIONS (kc_menu_mouse: B + BACK, NOTES 29), from the after_create save: first
+# stage, BACK (pause, MAP tab, "Close" = BACK), Esc should close it; then OPTIONS-like page check in the title
+# is mouse2's. Run with --mnk_mode=true --kc_log_menu_input=true.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++22000 press A 150
++3000  press A 150
++290000 press START 150
++3000  log phase: play
++0     press BACK 150
++3000  snap e01_pause
++0     set kc_test_mouse esc
++3000  snap e02_after_esc
++0     log phase: after Esc
++0     press BACK 150
++3000  press LB 150
++2500  snap e03_system_tab
++0     set kc_test_mouse esc
++3000  snap e04_after_esc
++0     quit

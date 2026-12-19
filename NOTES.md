@@ -472,7 +472,10 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       1080p 2x (next above), 800p (Deck) 1x. Scripted runs keep the shipped 1x. First try set the scale in
       OnConfigurePaths and did nothing: the scale settings live in the GPU module, not registered yet, and the
       shipped toml's 1 applied when they were ("Setup: display 2560x1440: internal resolution 2560x1440 (2x);
-      draw_resolution_scale 1x1", installed start 21:06). Now chosen there and applied in OnFinalizePaths.
+      draw_resolution_scale 1x1", installed start 21:06). Now chosen there and applied in OnFinalizePaths:
+      installed start 21:18 (build of 21:1x): "display 2560x1440: internal resolution 2560x1440 (2x)
+      (applied); draw_resolution_scale 2x2", and the GPU's "draw resolution scaling is experimental" line
+      (written only above 1x; absent at 21:06).
     - **Keyboard and mouse layout** (config, `mnk_mode = true` for players; scripted runs keep the pad only
       unless the command line sets mnk_mode): WASD move, mouse camera, LMB weak attack (X), RMB strong
       attack (Y), Space evade / action (A), F grab (B), Shift lock on (LB, needs GRAW 2's
@@ -494,7 +497,16 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       calls: every click in the title was taken as play). mouse2 (events through `kc_test_mouse`, the same
       listener the window feeds): title wheel down x2 NEW GAME -> OPTIONS, LMB opened it, wheel to System,
       LMB opened the System page, RMB back to Options; Esc on the top Options page does nothing, as B there
-      on the console (its footer has no Back).
+      on the console (its footer has no Back). Pause menu (pmouse1, first stage): "menu" from the BACK that
+      opened it; wheel and RMB went in as D-pad down / B. Its MAP tab closes with BACK ("Close"), not B, so
+      RMB stays (as B on the console) and Esc now gives B and BACK together in menus (backs out of B menus,
+      closes BACK ones, as its prompt "[Esc] Close" / "[Esc] Back" says). pesc1 (build of 21:2x): Esc closed
+      the pause menu from its MAP tab and from its System tab, back to play ("play" logged 0.5 s after each).
+      The first stage's tutorial box then read "Weak Attacks [Left Click] / Strong Attacks [Right Click]" in
+      the game's amber (the colour tag shows in that box).
+    - **Prompts follow the device** (pmouse1, `kc_prompts = auto`): pause menu footer in pad pictures after the
+      script's pad BACK, "[WASD] Move  [Q] Zoom Out  [E] Zoom In  [Esc] Close" after the mouse events, pad
+      pictures again after the script moved the stick.
     - **Keyboard prompts** (`kc_prompts.cpp`, `kc_prompts` = auto / keyboard / pad): the game writes
       buttons as tokens ([B0] X ... [B14], 311 uses in fs_text_us.msg: combo list, controls, tutorials,
       menu footers) and its replacer `sub_821A86E8` asks the message table for "replace_text_after_NNNN"
