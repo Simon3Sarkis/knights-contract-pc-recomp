@@ -725,7 +725,8 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       it is **busy on the CPU ~32 ms a frame**: no timer or wait holds it at 30. Next: where that time goes (a
       sampler in kc_probe pauses the game thread every ~1 ms and names its host function from the build's
       symbols: "kc probe cpu", run probecpu).
-    - Run probecpu (60 Hz, 11:14; sampler): 90-95% of the game thread's samples are in sub_82474638 /
+    - Run probecpu (60 Hz, 11:14; sampler; the SDK session built for ~20 s at ~11:16, so those seconds may be
+      disturbed; the same split shows in the clean later runs probefence60 and probetask120): 90-95% of the game thread's samples are in sub_82474638 /
       sub_8247F968 (+ register save / restore, sub_82691978 = the tick count): the graphics library's **wait
       for a GPU fence** (spins until the fence at *(device + 10896) passes r4, 5 s time-out).
     - Runs probefence60 / probefence120 (11:43-11:51; Forza 3 built ~11:50, so the last ~minute of the 120 Hz
