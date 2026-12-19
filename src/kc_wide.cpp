@@ -34,8 +34,9 @@ REXCVAR_DEFINE_STRING(aspect_ratio, "16:9", "Knights Contract",
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
 REXCVAR_DEFINE_BOOL(wide_hud, false, "Knights Contract",
                     "Wide pictures, testing: the play HUD's corner pieces at the screen's sides (true) or in the "
-                    "16:9 middle (false). Off by default: the SDK places each draw on its own and KC's text is "
-                    "drawn a glyph at a time, so words split (NOTES 37); never while a menu or popup is up")
+                    "16:9 middle (false). Off by default (testing): each Scaleform element goes by its origin "
+                    "(SDK ui_wide_hud_by_origin), so a text field's glyphs move together (NOTES 37); never while "
+                    "a menu or popup is up")
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
 REXCVAR_DEFINE_STRING(kc_debug_ui_vs, "", "Knights Contract/Debug",
                       "Testing: the 2D layer's vertex shader list for wide pictures (as ui_squeeze_vs), in "
@@ -119,6 +120,9 @@ bool ApplyWideScreenSettings() {
   g_camera_aspect = a;
   g_hud_sides = false;
   rex::cvar::SetFlagByName("ui_wide_hud", "false");
+  // With wide_hud: an element keeps to the side by its matrix's origin, not each draw by its own centre (KC draws
+  // text a glyph at a time; by centre, words split).
+  rex::cvar::SetFlagByName("ui_wide_hud_by_origin", "true");
   if (a <= 0.0) {
     rex::cvar::SetFlagByName("ui_squeeze_vs", "");
     rex::cvar::SetFlagByName("ui_wide_fill", "false");
