@@ -55,6 +55,7 @@ class KnightsContractApp : public rex::ReXApp {
       paths.config_path = UserSettingsPath();
       rex::cvar::LoadConfig(paths.config_path);
     }
+    kc::MatchDisplayResolution(UserSettingsPath(), IsScriptedRun());
     paths.game_data_root = kc::FindGame(exe_dir);
     if (!kc::RunSetup(exe_dir, IsScriptedRun(), &paths.game_data_root)) std::exit(0);
   }

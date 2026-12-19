@@ -68,40 +68,49 @@ bool IsIso(const fs::path& p) {
   return ext == ".iso";
 }
 
-// Default.xex of a folder or disc image (empty on failure); *image_ok false if the file is no disc image.
-std::vector<uint8_t> ReadXex(const fs::path& path, bool* image_ok) {
-  std::vector<uint8_t> xex;
+// A top-level file of a game folder or disc image (empty on failure); *image_ok false if a file
+// path is no disc image.
+std::vector<uint8_t> ReadGameFile(const fs::path& path, const char* name, bool* image_ok) {
+  std::vector<uint8_t> data;
   *image_ok = true;
   std::error_code ec;
   if (fs::is_directory(path, ec)) {
-    for (const char* name : {"Default.xex", "default.xex"}) {
-      const auto xex_path = path / name;
-      if (FILE* f = rex::filesystem::OpenFile(xex_path, "rb")) {
-        xex.resize(size_t(fs::file_size(xex_path, ec)));
-        xex.resize(fread(xex.data(), 1, xex.size(), f));
+    for (const auto& entry : fs::directory_iterator(path, ec)) {
+      std::string file = rex::path_to_utf8(entry.path().filename());
+      std::string want = name;
+      for (auto& c : file) c = char(std::tolower(static_cast<unsigned char>(c)));
+      for (auto& c : want) c = char(std::tolower(static_cast<unsigned char>(c)));
+      if (file != want || !entry.is_regular_file(ec)) continue;
+      if (FILE* f = rex::filesystem::OpenFile(entry.path(), "rb")) {
+        data.resize(size_t(entry.file_size(ec)));
+        data.resize(fread(data.data(), 1, data.size(), f));
         fclose(f);
-        break;
       }
+      break;
     }
-    return xex;
+    return data;
   }
   rex::filesystem::DiscImageDevice device("\\Device\\LauncherCheck", path);
   if (!device.Initialize()) {
     *image_ok = false;
-    return xex;
+    return data;
   }
-  rex::filesystem::Entry* entry = device.ResolvePath("default.xex");
+  rex::filesystem::Entry* entry = device.ResolvePath(name);
   rex::filesystem::File* file = nullptr;
   if (!entry || XFAILED(entry->Open(0x80000000 /* GENERIC_READ */, &file)) || !file) {
-    return xex;
+    return data;
   }
-  xex.resize(entry->size());
+  data.resize(entry->size());
   size_t read = 0;
-  if (XFAILED(file->ReadSync(std::span<uint8_t>(xex), 0, &read)) || read != xex.size()) {
-    xex.clear();
+  if (XFAILED(file->ReadSync(std::span<uint8_t>(data), 0, &read)) || read != data.size()) {
+    data.clear();
   }
   file->Destroy();
-  return xex;
+  return data;
+}
+
+std::string VersionText(uint32_t v) {
+  return fmt::format("{}.{}.{}.{}", v >> 28, (v >> 24) & 0xF, (v >> 8) & 0xFFFF, v & 0xFF);
 }
 
 std::vector<fs::path> IsosIn(const fs::path& dir) {
@@ -141,7 +150,7 @@ GameCheck CheckGame(const fs::path& path) {
     return {false, "Select your Knights Contract disc image (.iso) or a folder with its files."};
   }
   bool image_ok = true;
-  const std::vector<uint8_t> xex = ReadXex(path, &image_ok);
+  const std::vector<uint8_t> xex = ReadGameFile(path, "default.xex", &image_ok);
   if (!image_ok) return {false, "This file isn't an Xbox 360 disc image."};
   if (xex.size() < 4 || std::memcmp(xex.data(), "XEX2", 4) != 0) {
     return {false, "This has no Xbox 360 game executable (Default.xex)."};
@@ -150,18 +159,38 @@ GameCheck CheckGame(const fs::path& path) {
   ReadExecutionInfo(xex, title_id, version);
   const uint64_t hash = Fnv1a64(xex);
   if (xex.size() == kXexSize && hash == kXexFnv1a64) {
-    return {true, "Ready: Knights Contract (Europe), the version this port was made and tested with."};
+    return {true, "Ready: Knights Contract (Europe), version 0.0.0.3, the version this port was made from."};
   }
   // Logged so a report says which version it was.
   REXLOG_WARN("Game check: other version: title {:08X}, version {:08X}, Default.xex {} bytes, FNV-1a "
               "64 {:016x}",
               title_id, version, xex.size(), hash);
+  // The owner's wording (2026-12-18): plainly that it can't be installed, and why.
+  constexpr const char* kCant =
+      "This isn't Knights Contract version 0.0.0.3 (Europe), the version this port was made from. It can't be "
+      "installed";
   if (title_id != kTitleId) {
-    return {false, fmt::format("This isn't Knights Contract (title {:08X}).", title_id)};
+    return {false, fmt::format("{}: it's another game (title {:08X}).", kCant, title_id)};
   }
-  return {false, fmt::format("This is another version of Knights Contract (version {:08X}). This "
-                             "port is made from the European disc (0.0.0.3) and runs only with it.",
-                             version)};
+  if (version != 3) {
+    return {false, fmt::format("{}: this is version {}.", kCant, VersionText(version))};
+  }
+  return {false, fmt::format("{}: its game program differs (another region or a changed file).", kCant)};
+}
+
+std::vector<uint8_t> ReadGameArt(const fs::path& path) {
+  // NxeArt: an STFS (PIRS) package; its header carries the title's thumbnail (64x64 PNG), the same
+  // picture as the dashboard tile in Default.xex, readable without decrypting anything.
+  bool image_ok = true;
+  const std::vector<uint8_t> pkg = ReadGameFile(path, "NxeArt", &image_ok);
+  for (const auto& [size_at, data_at] : {std::pair<size_t, size_t>{0x1716, 0x571A}, {0x1712, 0x171A}}) {
+    const uint32_t size = ReadBe32(pkg, size_at);
+    if (size >= 8 && size <= 0x4000 && data_at + size <= pkg.size() &&
+        std::memcmp(pkg.data() + data_at, "\x89PNG", 4) == 0) {
+      return std::vector<uint8_t>(pkg.begin() + data_at, pkg.begin() + data_at + size);
+    }
+  }
+  return {};
 }
 
 }  // namespace kc

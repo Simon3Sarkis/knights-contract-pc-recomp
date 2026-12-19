@@ -19,7 +19,9 @@
 
 #include "kc_install.h"
 
+#include <algorithm>
 #include <cstdio>
+#include <cwchar>
 #include <cstdlib>
 #include <string>
 #include <vector>
@@ -43,6 +45,10 @@ REXCVAR_DEFINE_BOOL(kc_setup, true, "Knights Contract",
                     "found, and after a port update that has to redo part of the install");
 REXCVAR_DEFINE_BOOL(kc_setup_force, false, "Knights Contract/Debug",
                     "Tests: show the setup window even when a playable game is found");
+REXCVAR_DEFINE_BOOL(kc_match_display_resolution, true, "Knights Contract",
+                    "Until the player picks an internal resolution in PC SETTINGS: draw at the display's size "
+                    "(the smallest multiple of 1280x720 at least as wide as the 16:9 picture on the monitor; "
+                    "1440p -> 2x, 4K -> 3x, 1280x800 -> 1x). Off = the shipped knightscontract.toml's value");
 REXCVAR_DEFINE_BOOL(kc_gpu_check, true, "Knights Contract",
                     "Installed copies: when the graphics card or driver changed since the shaders were "
                     "compiled (gpu.txt), compile them again in a small window before the game starts");
@@ -58,6 +64,7 @@ bool RunSetup(const fs::path&, bool, fs::path*) {
   return true;
 }
 void ApplyGameIcon(void*) {}
+void MatchDisplayResolution(const fs::path&, bool) {}
 
 #else
 
@@ -122,11 +129,24 @@ bool IsIso(const fs::path& p) {
   return ext == ".iso";
 }
 
+// The disc image (.iso) or an extracted game folder, checked by its game program (Default.xex): the
+// recompiled code is made from that one file, so another version, region or game is refused. Any dump
+// with that program is accepted; one that isn't the recommended dump (another size, or a folder) gets a
+// "not tested" note.
 setup::DiscCheck CheckDisc(const fs::path& path) {
-  if (!IsIso(path)) return {false, "Select the game's disc image (.iso)."};
+  std::error_code ec;
+  const bool folder = fs::is_directory(path, ec);
+  if (!folder && !IsIso(path)) {
+    return {false, "Select the game's disc image (.iso) or a folder with its files."};
+  }
   const GameCheck check = CheckGame(path);
-  return {check.ok, check.ok ? std::string("Knights Contract (Europe): the version this port is made from.")
-                             : check.message};
+  if (!check.ok) return {false, check.message};
+  if (!folder && fs::file_size(path, ec) == kDiscSize) return {true, check.message};
+  return {true,
+          std::string("Knights Contract (Europe), version 0.0.0.3: the right game program, but not the "
+                      "recommended dump") +
+              (folder ? " (an extracted folder)" : "") + ", so not tested. It should work the same.",
+          true};
 }
 
 // The driver-side step: the installed exe prepares the game's shaders and builds every pipeline
@@ -195,6 +215,10 @@ std::vector<setup::Step> MakeSteps(const setup::Choices& c, const fs::path& exe_
                        return std::string();
                      }});
     steps.push_back({"Installing the game", 6.0, [=](setup::StepContext& ctx) {
+                       std::error_code ec;
+                       if (fs::is_directory(disc, ec)) {
+                         return setup::CopyFolder(disc, install / "game", {"*"}, {}, ctx);
+                       }
                        return setup::ExtractDiscImage(disc, install / "game", ctx);
                      }});
   }
@@ -276,6 +300,7 @@ bool RunSetup(const fs::path& exe_dir, bool scripted, fs::path* game_path) {
     update.run_at_once = true;
     update.play_when_done = true;
     update.preset.install_dir = exe_dir;
+    update.art = ReadGameArt(*game_path);
     update.make_steps = [exe_dir](const setup::Choices&) {
       return std::vector<setup::Step>{ShaderStep(exe_dir)};
     };
@@ -288,18 +313,27 @@ bool RunSetup(const fs::path& exe_dir, bool scripted, fs::path* game_path) {
 
   setup::Options options;
   options.game_name = kGameName;
-  options.intro = "Installs the game from your own disc image. The disc image is only read.";
-  options.discs.push_back({"Game disc", kDiscName, kDiscSize, kDiscSha1, false, ""});
+  options.intro = "Installs the game from your own disc image or game folder. They are only read.";
+  options.discs.push_back({"Game disc", kDiscName, kDiscSize, kDiscSha1, false, "", true});
   options.check_disc = [](size_t, const fs::path& p) { return CheckDisc(p); };
+  options.disc_art = [](size_t, const fs::path& p) { return ReadGameArt(p); };
   options.space_needed = [](const setup::Choices& c) {
     uint64_t bytes = uint64_t(1024) << 20;  // shaders, saves, logs
-    if (!c.discs.empty() && !c.discs[0].empty()) bytes += setup::DiscImageBytes(c.discs[0]);
+    if (c.discs.empty() || c.discs[0].empty()) return bytes;
+    std::error_code ec;
+    if (fs::is_directory(c.discs[0], ec)) {
+      for (const auto& e : fs::recursive_directory_iterator(c.discs[0], ec)) {
+        if (e.is_regular_file(ec)) bytes += e.file_size(ec);
+      }
+    } else {
+      bytes += setup::DiscImageBytes(c.discs[0]);
+    }
     return bytes;
   };
   options.make_steps = [exe_dir, update](const setup::Choices& c) { return MakeSteps(c, exe_dir, update); };
   options.done_text =
-      "Start it from the Start menu or the desktop. The disc image isn't needed any more. The options are in "
-      "PC SETTINGS in the game's main menu and pause menu.";
+      "Press Play to start it, now or later from the Start menu or the desktop. The disc image isn't needed any "
+      "more. The options are in PC SETTINGS in the game's main menu and pause menu.";
   options.preset.discs.resize(1);
   if (update) {
     options.run_at_once = true;
@@ -333,6 +367,57 @@ bool RunSetup(const fs::path& exe_dir, bool scripted, fs::path* game_path) {
 
 void ApplyGameIcon(void* native_window) {
   setup::ApplyWindowIcon(native_window, rex::filesystem::GetExecutableFolder() / kIconName);
+}
+
+void MatchDisplayResolution(const fs::path& user_settings, bool scripted) {
+  // Scripted runs (tests) keep the shipped value, so their pictures stay comparable; a value on the
+  // command line or in the player's settings wins.
+  if (!REXCVAR_GET(kc_match_display_resolution) || scripted) return;
+  if (wcsstr(GetCommandLineW(), L"draw_resolution_scale")) return;
+  if (FILE* f = rex::filesystem::OpenFile(user_settings, "rb")) {
+    std::string text(1 << 16, '\0');
+    text.resize(fread(text.data(), 1, text.size(), f));
+    fclose(f);
+    if (text.find("draw_resolution_scale_x") != std::string::npos) return;
+  }
+  // The monitor the game opens on (the SDK's `monitor`: 0 / 1 = primary, n = the n-th), in real pixels
+  // (its display mode, not DPI-scaled numbers).
+  struct Find {
+    int wanted, seen = 0;
+    std::wstring device;
+  } find{std::max(rex::cvar::Query<int32_t>("monitor"), 1)};
+  if (find.wanted > 1) {
+    EnumDisplayMonitors(
+        nullptr, nullptr,
+        [](HMONITOR m, HDC, LPRECT, LPARAM data) -> BOOL {
+          auto* f = reinterpret_cast<Find*>(data);
+          if (++f->seen != f->wanted) return TRUE;
+          MONITORINFOEXW mi{};
+          mi.cbSize = sizeof(mi);
+          if (GetMonitorInfoW(m, &mi)) f->device = mi.szDevice;
+          return FALSE;
+        },
+        reinterpret_cast<LPARAM>(&find));
+  }
+  if (find.device.empty()) {
+    MONITORINFOEXW mi{};
+    mi.cbSize = sizeof(mi);
+    if (GetMonitorInfoW(MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY), &mi)) find.device = mi.szDevice;
+  }
+  DEVMODEW mode{};
+  mode.dmSize = sizeof(mode);
+  if (find.device.empty() || !EnumDisplaySettingsW(find.device.c_str(), ENUM_CURRENT_SETTINGS, &mode) ||
+      !mode.dmPelsWidth || !mode.dmPelsHeight) {
+    return;
+  }
+  // The 16:9 picture's width on this display, then the smallest 1280x720 multiple that covers it
+  // (an exact match when there is one; else the next one up, drawn larger and scaled down).
+  const uint32_t picture_w = std::min<uint32_t>(mode.dmPelsWidth, mode.dmPelsHeight * 16 / 9);
+  const int scale = std::clamp(int((picture_w + 1279) / 1280), 1, 4);
+  rex::cvar::SetFlagByName("draw_resolution_scale_x", std::to_string(scale));
+  rex::cvar::SetFlagByName("draw_resolution_scale_y", std::to_string(scale));
+  REXLOG_INFO("Setup: display {}x{}: internal resolution {}x{} ({}x)", mode.dmPelsWidth, mode.dmPelsHeight,
+              1280 * scale, 720 * scale, scale);
 }
 
 #endif

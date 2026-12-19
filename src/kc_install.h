@@ -16,6 +16,10 @@ namespace kc {
 // too, so it can be tested).
 bool RunSetup(const std::filesystem::path& exe_dir, bool scripted, std::filesystem::path* game_path);
 
+// Until the player picks an internal resolution (PC SETTINGS): the display's size (2x on 1440p, 3x on
+// 4K, 1x on 1280x800), for the game and the setup's shader step alike (kc_match_display_resolution).
+void MatchDisplayResolution(const std::filesystem::path& user_settings, bool scripted);
+
 // The icon made from the game's own files (knightscontract.ico next to the exe) on the game window.
 void ApplyGameIcon(void* native_window);
 
