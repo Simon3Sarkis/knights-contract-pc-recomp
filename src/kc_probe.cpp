@@ -44,9 +44,9 @@ REXCVAR_DEFINE_BOOL(kc_probe_frame, false, "Knights Contract",
 
 namespace {
 
-enum Probe { kSleep, kWait, kGpuWait, kClock, kPresent, kUpdate, kFixedDt, kMeasuredDt, kSwapWait, kFenceWait, kKick, kVblank, kCount };
+enum Probe { kSleep, kWait, kGpuWait, kClock, kPresent, kUpdate, kFixedDt, kMeasuredDt, kSwapWait, kFenceWait, kKick, kVblank, kTask, kCount };
 const char* kNames[kCount] = {"Sleep", "WaitForSingleObjectEx", "gpu wait", "QPC",        "present",
-                              "frame update", "fixed dt", "measured dt", "swap wait", "fence wait", "kick", "vblank"};
+                              "frame update", "fixed dt", "measured dt", "swap wait", "fence wait", "kick", "vblank", "task"};
 // The game's main thread: the one that measures the frame's delta time (sub_8231CDF8). Its waits are also
 // counted on their own ("MAIN"), so its CPU time per frame = the window minus its waits.
 std::atomic<std::thread::id> g_main_thread{};
@@ -296,4 +296,12 @@ REX_HOOK_RAW(sub_82484BE8) {
                              : 0;
   Scope scope(kVblank, ctx.lr, queued, true);
   __imp__sub_82484BE8(ctx, base);
+}
+
+// One task of the engine's task threads (sub_829EA958 waits on its event, runs this, signals done; the game
+// thread waits for each done event at 0x82A13ECC). Its time against the game thread's waits says whether
+// the waits are work or hand-off latency.
+REX_HOOK_RAW(sub_829EA190) {
+  Scope scope(kTask, ctx.lr, 0, false);
+  __imp__sub_829EA190(ctx, base);
 }

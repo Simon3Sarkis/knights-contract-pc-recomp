@@ -789,8 +789,10 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       text field nearly as wide as the frame, which the fill treats as a background. Off: menu backgrounds stay
       in the 16:9 middle with black sides; the world still fills the width in play. Run wide219d (11:31): the
       footer is right, and the title menu, Display page, in-engine cutscene, popup and play are right at 21:9.
-      Not yet: the opening movie (RTM0001.wmv, w03) is drawn across the whole wide frame (stretched); its draw
-      isn't one of the 2D shaders (draw log during the movie: run drawlogmovie).
+      The opening (w03) looked stretched but isn't: the draw log 30 s into it (run drawlogmovie, 12:20) is an
+      ordinary 3D frame (triangle strips with the world's shaders, the post chain, Scaleform only for text):
+      RTM0001 is a real-time movie (in-engine, with its own subtitle files RTM0001*.cshm), so it gets the wide
+      view like the world. Item 6 left: HUD pieces at the screen's edges (per movie, not per draw).
 
 ## Test loop
 
@@ -805,6 +807,10 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
 - Build: `devenv.bat cmake --build out/build/win-amd64-relwithdebinfo` (builds the SDK runtime too).
 
 ## Tried and wrong
+- Thinking the idle workers' 16 ms sleep held play near 30 above 30 Hz (NOTES 35): capped at 1 ms
+  (`kc_worker_idle_sleep_ms=1`, run worker120, 12:04, 120 Hz) the workers slept 1 ms and play stayed 31-34 FPS;
+  the game thread still waited 1,735 ms per 2 s on the task threads' done events.
+- Taking the opening (RTM0001) for a video stretched at 21:9: it's a real-time movie drawn in-engine (NOTES 37).
 
 - Running `devenv.bat` by bare name from a background shell: not found. Use its full quoted path.
 - Taking the first scanned address list as is: jump-table bases split functions (NOTES 2).
