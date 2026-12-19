@@ -41,8 +41,10 @@ $runLog = Join-Path $bin "logs\run_$Name.log"
 $args = @("--input_script=`"$scriptPath`"", "--user_data_root=`"$userData`"", "--cache_root=`"$cache`"",
           "--input_script_snap_dir=`"$snapDir`"", "--log_file=`"$runLog`"") + $GameArgs
 $proc = Start-Process (Join-Path $bin 'knightscontract.exe') -WorkingDirectory $bin -ArgumentList $args -PassThru
-Start-Sleep -Seconds 1
 "run $Name (pid $($proc.Id))"
+# RTX 4090 only (owner's rule, 2026-12-19): stops this run if its log names another GPU.
+. (Join-Path $PSScriptRoot 'gpu_guard.ps1')
+"gpu: $(Assert-Rtx4090 -ProcessId $proc.Id -LogPath $runLog)"
 
 $deadline = (Get-Date).AddSeconds($Timeout)
 while (-not $proc.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }

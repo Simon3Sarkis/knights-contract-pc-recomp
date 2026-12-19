@@ -32,7 +32,12 @@ Copy-Item (Join-Path $root 'config\knightscontract.runtime.toml') .\knightscontr
 # The game data is reached through a junction, so the exe folder looks like a release folder.
 if (-not (Test-Path .\game)) { cmd /c mklink /J game "$(Join-Path $root 'game')" | Out-Null }
 
-$p = Start-Process .\knightscontract.exe -PassThru
+$iterLog = Join-Path $bin 'logs\iterate.log'
+Remove-Item $iterLog -ErrorAction SilentlyContinue
+$p = Start-Process .\knightscontract.exe -ArgumentList "--log_file=`"$iterLog`"" -PassThru
+# RTX 4090 only (owner's rule, 2026-12-19): stops this run if its log names another GPU.
+. (Join-Path $PSScriptRoot 'gpu_guard.ps1')
+"gpu: $(Assert-Rtx4090 -ProcessId $p.Id -LogPath $iterLog)"
 $deadline = (Get-Date).AddSeconds($RunSeconds)
 while (-not $p.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
 $alive = -not $p.HasExited

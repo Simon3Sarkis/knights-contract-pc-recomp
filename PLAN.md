@@ -9,6 +9,8 @@ Static recompilation with the owner's ReXGlue SDK fork (branch `knightscontract`
   Facts in `docs/ANALYSIS.md` and `config/supported-discs.json`.
 - Project: `F:\Xbox 360 Recomps\Knights Contract`, git local only (nothing pushed, no remote).
 - Reference: Xenia Canary copy in `work/xenia` (Vulkan, accuracy settings), and console footage when needed.
+- GPU: every run, shader build, tour and measurement uses the RTX 4090, never the integrated Radeon 780M
+  (owner's rule, 2026-12-19). The run tools check the log and stop a run on any other GPU (NOTES 30).
 
 ## 2. What I need from the owner
 

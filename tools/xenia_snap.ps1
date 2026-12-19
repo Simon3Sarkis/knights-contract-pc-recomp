@@ -25,9 +25,14 @@ New-Item -ItemType Directory -Force $OutDir | Out-Null
 $OutDir = (Resolve-Path $OutDir).Path
 $root = Split-Path $PSScriptRoot -Parent
 $xen = Join-Path $root 'work\xenia'
+# xenia.log is rewritten each start; the old one is removed so the GPU guard reads this run's.
+Remove-Item (Join-Path $xen 'xenia.log') -ErrorAction SilentlyContinue
 $p = Start-Process (Join-Path $xen 'xenia_canary.exe') -WorkingDirectory $xen -ArgumentList "`"$(Join-Path $root 'game\Default.xex')`"" -PassThru
 $start = Get-Date
 "pid $($p.Id)"
+# RTX 4090 only (owner's rule, 2026-12-19): stops this run if Xenia's log names another GPU.
+. (Join-Path $PSScriptRoot 'gpu_guard.ps1')
+"gpu: $(Assert-Rtx4090 -ProcessId $p.Id -LogPath (Join-Path $xen 'xenia.log'))"
 $cap = $null
 if ($AudioWav) {
   $capExe = Join-Path $root 'work\bin\proc_audio_capture.exe'

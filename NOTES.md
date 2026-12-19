@@ -519,6 +519,18 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       `auto` follows the last device: a key / click / wheel, or a real pad's change with no key held and no
       keyboard / mouse event in the last 300 ms. A text keeps its set until the game builds it again. The
       Controller Setting page's pad diagram is one picture of the pad and stays.
+30. **RTX 4090 only (owner's rule, 2026-12-19).** "Moving forward we won't test on the integrated GPU 780M":
+    every game run, shader build, tour and measurement uses the RTX 4090. Checked what was done so far:
+    all 152 game logs in `work/runs` and the install folders name `Vulkan device 'NVIDIA GeForce RTX
+    4090'` (vendor 0x10DE, device 0x2684); the one D3D12 run (logos_d3d12) logs "DXGI adapter: NVIDIA
+    GeForce RTX 4090"; Xenia's `work/xenia/xenia.log` names the 4090 too. No script or config sets
+    `vulkan_device` / `d3d12_adapter`: both stay -1 (auto), and auto picks the discrete GPU here (Vulkan
+    lists 0 = RTX 4090, 1 = AMD Radeon(TM) Graphics; DXGI asks for high performance first). Nothing is
+    pinned by index, because indices can change with drivers. Instead `tools/gpu_guard.ps1` reads the
+    log a run writes and stops that run, by its process id, as soon as the log names another GPU.
+    `run_script.ps1` (so `cold_run.ps1` and `shader_proof.ps1`), `iterate.ps1` (now with its own
+    `logs/iterate.log`) and `xenia_snap.ps1` call it and print "gpu: <name>". Checked against fake logs:
+    a 4090 line (Vulkan and DXGI form) passes; an "AMD Radeon(TM) Graphics" line stopped the test process.
 
 ## Test loop
 
@@ -526,6 +538,8 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
 - `tools/run_script.ps1 -Script tests\input\<x>.txt -Name <run> [-Save work\saves\<s>] [-GameArgs ...]`:
   own user-data folder per run, `snap` pictures in `work/snaps/<run>/`, log in `work/runs/<run>.log`.
   `tools/grid.py <run>` makes a contact sheet.
+- RTX 4090 only, never the integrated Radeon 780M (owner, 2026-12-19; NOTES 30): the run tools print
+  "gpu: <name>" and stop a run whose log names another GPU.
 - Before each run: no more than two games running on this PC (other sessions run GRAW 2, Top Spin 3,
   Forza 3); wait if two are running.
 - Build: `devenv.bat cmake --build out/build/win-amd64-relwithdebinfo` (builds the SDK runtime too).
