@@ -327,6 +327,7 @@ void SamplerThread(DWORD tid) {
             rex_frame += (rex_frame.empty() ? "" : ", ") + name;
           }
         }
+        if (guest.empty() && who != "MAIN") continue;  // host-only threads (driver, pipeline builders, UI)
         by_stack[who + " " + leaf + " | " + rex_frame + " | " + guest] += n;
         stack_total += n;
       }

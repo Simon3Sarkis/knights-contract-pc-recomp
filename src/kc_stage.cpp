@@ -15,7 +15,9 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <algorithm>
 #include <string>
+#include <vector>
 
 #include <rex/cvar.h>
 #include <rex/logging.h>
@@ -36,11 +38,12 @@ constexpr uint32_t Be(uint32_t v) {
 }
 uint32_t LoadBe(const uint8_t* p) { return Be(*reinterpret_cast<const uint32_t*>(p)); }
 
-uint8_t* g_start = nullptr;  // host address of episode 1's _startMissionNumber, once found
+std::vector<uint8_t*> g_starts;  // host addresses of episode 1's _startMissionNumber in every copy found
 std::chrono::steady_clock::time_point g_next_scan{};
 
 // Scans committed memory in [base, base + 4 GB) for the episode records.
-uint8_t* FindEpisodeTable(uint8_t* base) {
+std::vector<uint8_t*> FindEpisodeTables(uint8_t* base) {
+  std::vector<uint8_t*> found;
   uint8_t* p = base;
   uint8_t* const end = base + 0x100000000ull;
   while (p < end) {
@@ -59,12 +62,15 @@ uint8_t* FindEpisodeTable(uint8_t* base) {
           const uint32_t m = LoadBe(q + 128 * k + 4);
           ok = LoadBe(q + 128 * k) == n + k && m >= 1 && m < 100000;
         }
-        if (ok) return q + 4 + (n == 0 ? 128 : 0);
+        if (ok) {
+          found.push_back(q + 4 + (n == 0 ? 128 : 0));
+          q += 5 * 128;
+        }
       }
     }
     p = region_end;
   }
-  return nullptr;
+  return found;
 }
 
 void LogTable(uint8_t* base, uint8_t* start) {
@@ -93,17 +99,30 @@ void StageTick(uint8_t* base) {
   const bool log = REXCVAR_GET(kc_log_episodes);
   if (!mission && !log) return;
   const auto now = std::chrono::steady_clock::now();
-  if (!g_start) {
+  if (g_starts.empty()) {
     if (now < g_next_scan) return;
     g_next_scan = now + std::chrono::seconds(5);
-    g_start = FindEpisodeTable(base);
-    if (!g_start) return;
-    REXLOG_INFO("kc episodes: episode 1's start mission found at guest {:08X}", uint32_t(g_start - base));
-    if (log) LogTable(base, g_start);
+    g_starts = FindEpisodeTables(base);
+    if (g_starts.empty()) return;
+    for (uint8_t* start : g_starts) {
+      REXLOG_INFO("kc episodes: episode 1's start mission found at guest {:08X}", uint32_t(start - base));
+      if (log) LogTable(base, start);
+    }
+  } else if (now >= g_next_scan) {
+    // Copies made later (the live table may be built from the file after the first scan): scan again every 5 s.
+    g_next_scan = now + std::chrono::seconds(5);
+    for (uint8_t* start : FindEpisodeTables(base)) {
+      if (std::find(g_starts.begin(), g_starts.end(), start) != g_starts.end()) continue;
+      g_starts.push_back(start);
+      REXLOG_INFO("kc episodes: another copy at guest {:08X}", uint32_t(start - base));
+      if (log) LogTable(base, start);
+    }
   }
-  if (mission && LoadBe(g_start) != uint32_t(mission)) {
-    *reinterpret_cast<uint32_t*>(g_start) = Be(uint32_t(mission));
-    REXLOG_INFO("kc episodes: NEW GAME starts at mission {}", mission);
+  for (uint8_t* start : g_starts) {
+    if (mission && LoadBe(start) != uint32_t(mission) && LoadBe(start) == 103) {
+      *reinterpret_cast<uint32_t*>(start) = Be(uint32_t(mission));
+      REXLOG_INFO("kc episodes: NEW GAME starts at mission {} (copy at guest {:08X})", mission, uint32_t(start - base));
+    }
   }
 }
 }  // namespace kc
