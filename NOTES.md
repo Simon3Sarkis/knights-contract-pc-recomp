@@ -711,6 +711,16 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     the fixed step the game would run twice as fast. `kc_probe_frame` (src/kc_probe.cpp) logs every 2 s the
     waits (SleepEx, WaitForSingleObjectEx, the graphics library's wait, QPC, present) with callers, the three
     updates' call counts and the main object's dt / ratio / frameRate.
+    - Run probe120 (120 Hz, 08:32, 4090; tests/input/fr_speed.txt): the fixed-step updates (sub_829ECDF0,
+      sub_8226D448) are **never called**; the measured one (sub_8231CDF8, called from 8226E314) runs once per
+      present. So game time follows the real clock (as NOTES 26 measured), and a faster frame rate doesn't
+      speed the game up. Menus: 120 presents per 2 s at 120 Hz = 60 FPS, the GPU waiting ~14 ms a frame on a
+      register (vblank): the game swaps every 2nd vblank. Play: 63-68 presents per 2 s (31-34 FPS), the GPU
+      idle ~30 ms a frame ("no commands"): the game's CPU side holds play, not the vblank.
+    - Frames: the render thread (sub_82257A60) waits for the game thread's next frame (an event, no time-out),
+      waits for the previous swap (sub_82257DE0: asks the graphics library, sub_82484F60, with Sleep(1)
+      between; ~10 calls a frame in menus, 1 in play), then presents (sub_824853C0). Next: the probe counts the
+      game thread's own waits (the thread that measures dt) to see where its ~30 ms go (run probe60m).
 36. **Performance overlay (overnight item 4, 2026-12-19).** SDK `perf-overlay` (5848bb4e achievement pop-ups
     off by default, a9128003 the overlay; cherry-picked as 0d3dcc3d, f6ca09c3) and the SDK session's KC
     example (`_shared/perf-overlay/kc_perf_overlay.cpp`, now src/kc_perf_overlay.cpp): the theme and HUD
@@ -726,6 +736,33 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     at the bottom edge below the subtitles; 16:10: in the top bar (play: the bottom bar); 21:9: in the right
     bar, covering nothing; 960x540 Basic: "30 FPS" top right. Three menu areas were too narrow (Display
     page values, footer Close, the difficulty list) and are widened (NOTES 33). ovlplay219: in play at 21:9.
+
+37. **Wide pictures (overnight item 6, 2026-12-19).** As in Forza 3's port, with the SDK's wide-picture layer
+    (origin/forza3 c8dea8d9, 6e7b3cf2, a2f4daf1, ac6c7b2f, re-applied by the SDK session as `knightscontract-wide`,
+    cherry-picked; one conflict in launcher_overlay.h, both sides kept). src/kc_wide.cpp, setting `aspect_ratio`
+    (16:9 default = the console's picture, nothing changes; auto, 21:9, 32:9, any W:H wider; PC SETTINGS
+    Display "Picture shape"). Narrower shapes (16:10, 4:3) keep 16:9 with bars (NOTES 33).
+    - 3D: hx::task::Camera +608 auto aspect, +612 aspect, +616 vertical field of view (45 degrees in play).
+      sub_829DFBB0 sets +612 from the render size (1280/720); after it, 16:9 becomes the wide aspect. Cameras
+      with a fixed 16:9 aspect get the wide one only while sub_829E1800 builds their projection and frustum.
+      Vertical field of view, so Hor+. Runs wide219 / wide329: "kc camera ... auto true aspect 2.3704 fov 45",
+      the world fills the width in play (w06/w07), no stretch.
+    - 2D: the draw log (`--debug_log_draws_ps=*` with `set debug_log_draws_remaining` from the script; runs
+      drawlog2d, drawlogplay) gives the Scaleform shaders: 2D12E1F6FA78C277 and D19182BE0951A742 (shapes and
+      text), 103B6AAEE41C86E1 (popups and the brightness screen), D3207A360ED87E80 (masks, stencil, no pixel
+      shader). All are triangle lists with depth state 00700270 / 00708771 and a row matrix in c0-c3 in twips
+      (c0.x = 2 / (1280 x 20)): `:t`. The 3D world draws triangle strips with other shaders; the rect-list
+      copies and post passes (71F25153, 0DAA10CA, 22E2D800, 1E6883FC, B6C9863F) stay across the frame. In play
+      every 2D draw used a listed shader.
+    - Squeezed to the 16:9 middle (ui_squeeze_x = 16/9 / wide), full-width pieces reach the sides
+      (ui_wide_fill), frame drawn wider (draw_resolution_scale_x_factor; 21:9 at 720p = 2560 x 720) and shown at
+      the wide shape (present_display_aspect). Menus and the title screen sit in the middle (wide219 w01, wide329
+      w01).
+    - **HUD to the sides (`ui_wide_hud`): off.** The SDK places each draw by its own centre, and KC's
+      Scaleform draws text a glyph at a time: at 32:9 the Display page footer read "Confi n", "Ba k" and a
+      popup's text left its box (wide329 w02, w05); at 21:9 the difficulty list (PAGE / SQUIRE / KNIGHT)
+      vanished. `wide_hud` (default false, testing) turns it on in play only, never while the game polls its
+      menu input. Doing it right needs placement per HUD movie (the indicator movies' root offset), not per draw.
 
 ## Test loop
 

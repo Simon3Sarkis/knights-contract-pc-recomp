@@ -26,15 +26,17 @@
 #include <rex/ui/window.h>
 
 #include "generated/default/knightscontract_init.h"
+#include "kc_mouse.h"
 #include "kc_wide.h"
 
 REXCVAR_DEFINE_STRING(aspect_ratio, "16:9", "Knights Contract",
                       "Picture shape: 16:9 (the console's), auto (the display's), 21:9, 32:9, or any W:H "
                       "wider than 16:9. Wider screens see more to the sides; menus and HUD keep 16:9")
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
-REXCVAR_DEFINE_BOOL(wide_hud, true, "Knights Contract",
-                    "Wide pictures: the play HUD's corner pieces (gauges, combo, autosave) at the screen's "
-                    "sides (true) or in the 16:9 middle (false)")
+REXCVAR_DEFINE_BOOL(wide_hud, false, "Knights Contract",
+                    "Wide pictures, testing: the play HUD's corner pieces at the screen's sides (true) or in the "
+                    "16:9 middle (false). Off by default: the SDK places each draw on its own and KC's text is "
+                    "drawn a glyph at a time, so words split (NOTES 37); never while a menu or popup is up")
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
 REXCVAR_DEFINE_STRING(kc_debug_ui_vs, "", "Knights Contract/Debug",
                       "Testing: the 2D layer's vertex shader list for wide pictures (as ui_squeeze_vs), in "
@@ -59,7 +61,8 @@ std::string UiVertexShaders() {
   return test.empty() ? kUiVertexShaders : test;
 }
 
-double g_camera_aspect = 0.0;  // the aspect given to the game's 16:9 cameras (0 = unchanged)
+double g_camera_aspect = 0.0;
+bool g_hud_sides = false;      // ui_wide_hud as last set
 int g_logged = 0;
 
 double ParseAspect(std::string text) {
@@ -115,10 +118,11 @@ bool ApplyWideScreenSettings() {
     a = 0.0;
   }
   g_camera_aspect = a;
+  g_hud_sides = false;
+  rex::cvar::SetFlagByName("ui_wide_hud", "false");
   if (a <= 0.0) {
     rex::cvar::SetFlagByName("ui_squeeze_vs", "");
     rex::cvar::SetFlagByName("ui_wide_fill", "false");
-    rex::cvar::SetFlagByName("ui_wide_hud", "false");
     rex::cvar::SetFlagByName("ui_squeeze_x", "1");
     rex::cvar::SetFlagByName("present_display_aspect", "0");
     rex::cvar::SetFlagByName("draw_resolution_scale_x_factor", "1");
@@ -128,7 +132,6 @@ bool ApplyWideScreenSettings() {
   const bool ok = rex::cvar::SetFlagByName("ui_squeeze_vs", ui) &&
                   rex::cvar::SetFlagByName("ui_squeeze_x", std::to_string(kGameAspect / a)) &&
                   rex::cvar::SetFlagByName("ui_wide_fill", "true") &&
-                  rex::cvar::SetFlagByName("ui_wide_hud", REXCVAR_GET(wide_hud) ? "true" : "false") &&
                   rex::cvar::SetFlagByName("present_display_aspect", std::to_string(a));
   REXLOG_INFO("kc: wide picture {:.3f}:1 (3D cameras Hor+, menus and HUD at 16:9){}", a,
               ok ? "" : " - the GPU settings for it are missing");
@@ -155,6 +158,12 @@ REX_HOOK_RAW(sub_829E1800) {
     ++g_logged;
     REXLOG_INFO("kc camera {:08X} auto {} aspect {:.4f} fov {:.2f} near {:.3f} far {:.1f}", cam, auto_aspect,
                 stock, LoadF(base, cam + 616), LoadF(base, cam + 620), LoadF(base, cam + 624));
+  }
+  // HUD pieces to the sides only in play (wide_hud, testing): menus and popups keep everything in the middle.
+  const bool hud_sides = g_camera_aspect > 0.0 && REXCVAR_GET(wide_hud) && !kc::MenuInputRecent();
+  if (hud_sides != g_hud_sides) {
+    g_hud_sides = hud_sides;
+    rex::cvar::SetFlagByName("ui_wide_hud", hud_sides ? "true" : "false");
   }
   const bool widen = g_camera_aspect > 0.0 && !auto_aspect && IsGameAspect(stock);
   if (widen) StoreF(base, cam + 612, float(g_camera_aspect));

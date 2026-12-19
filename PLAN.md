@@ -76,17 +76,23 @@ The owner's order (2026-12-18), with status:
    question, every row on the pages live (internal resolution through the GPU state rebuild, ~1 s, 7-26 s the
    first time at a new scale). SDK: Forza 3's `settings-model` commits, cherry-picked clean.
    Installer round 3 (game art, folder input, plain refusals, display-sized resolution): done (NOTES 29).
-5. **Keyboard, mouse and prompts (owner's round 3 C, NOTES 29).** Done on KC's side: PC action-game layout
-   (config), mouse in the game's menus (`kc_menu_mouse`), keyboard prompts in the game's own texts
-   (`kc_prompts`). Next: GRAW 2's shared input layer (auto-switching, cursor hiding, controller families,
-   paddles) when committed; `kc_prompts` auto then follows its LastUsedInput.
-6. **Performance overlay (owner, 2026-12-19; the SDK's `perf-overlay`, KC is its example).** KC's side done
-   (NOTES 33): HUD map per screen kind as picture fractions, the bars at 16:10 / 21:9 / 4:3, default corner
-   top-right (in the bar where there is one), theme (black 60% rounded box, #cccccc / #ffffff text, amber
-   #f9b94f, 0.024 H text), the game's font (FOT-Rodin Pro DB in `gfxfontlib.gfx`, read at run time, never
-   shipped; decoder `tools/kc_font.py`). Next: cherry-pick `perf-overlay` when it lands, remove Xenia's FPS
-   counter and the achievement toasts / overlay (kernel side kept), check on the 4090.
-7. **Owner play checks** when a person's eyes are needed.
+5. **Keyboard, mouse and prompts (owner's round 3 C, NOTES 29).** Done: PC action-game layout (config), mouse
+   in the game's menus (`kc_menu_mouse`), keyboard prompts in the game's own texts (`kc_prompts`). GRAW 2's
+   shared input layer cherry-picked (2026-12-19, NOTES 34): Shift lock-on, controller families; `kc_prompts`
+   auto follows `rex::input::PromptFamily()` (keys, PlayStation, Nintendo, Xbox pictures).
+6. **Performance overlay (owner, 2026-12-19; the SDK's `perf-overlay`, KC is its example).** Done (NOTES 33,
+   36): cherry-picked, KC's theme / font / HUD areas, menus from the game's menu input, PC SETTINGS row;
+   proven at 16:9, 16:10, 21:9 and 960x540 on the 4090. Xbox LIVE start box answered without showing
+   (NOTES 34).
+7. **60 FPS (overnight item 5).** Study (NOTES 35): game time follows the real clock (the fixed-step updates
+   never run), menus swap every 2nd vblank, play is held at ~31 FPS by the game thread's CPU side. Next: what
+   the game thread waits on (probe60m), then a switch that lifts it, proven by stopwatch (movement, attacks,
+   cutscenes, timers); 60 becomes the default only once proven.
+8. **Wide pictures (overnight item 6, NOTES 37).** `aspect_ratio` 16:9 (default) / auto / 21:9 / 32:9: Hor+ 3D,
+   2D layer in the 16:9 middle, frame drawn wider. 32:9 checked (menus, cutscenes, play). HUD at the edges
+   is off (`wide_hud`, testing): per-draw placement splits KC's glyph-by-glyph text; needs per-movie
+   placement. 16:10 and 4:3 keep bars.
+9. **Owner play checks** when a person's eyes are needed.
 
 ## 5. Stage C: Steam Deck, locked 60
 

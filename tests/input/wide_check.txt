@@ -2,7 +2,7 @@
 # in-engine cutscene with subtitles, the tutorial popup and play. Run with --aspect_ratio=21:9 (or 32:9) in a
 # window of that shape.
 0      log boot
-24000  press START 150
+30000  press START 150
 +4000  press LEFT 150
 +1000  press A 150
 +15000 press A 150
