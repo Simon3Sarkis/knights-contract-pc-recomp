@@ -417,6 +417,41 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     "In the game: PC SETTINGS..." is `Options::game_menus_note`, cleared by the app while `kc_pc_menu` is
     off). The settings file the first run wrote next to the test exe was removed afterwards.
 
+28. **Installer and native feel (owner's round 2, 2026-12-18 evening; main 99e752d, SDK 93795978).** The
+    launcher (settings tabs before the game) is gone; Forza 3's native setup window (SDK `native_setup`,
+    `git cherry-pick 31ea1399 5d4a28e7`: no conflicts) installs the game, `kc_install.cpp` gives it the
+    game's values. PC SETTINGS (`kc_pc_menu`) is now on by default: it is the only place for the settings.
+    Window title `GetWindowTitle()` = "Knights Contract". First start: the SDK defaults already are
+    borderless fullscreen at the desktop's mode (`fullscreen_refresh_rate = 0`); frame rate stays the
+    console's 30 (NOTES 26).
+    - **Refusals** (`--kc_setup_force --setup_test_choices="<iso>|work\install_refused"`, pages saved with
+      `setup_test_snap_dir`, `work/snaps/refuse_*`): Top Spin 3's ISO "This isn't Knights Contract (title
+      545407FF)."; a disc image holding our Default.xex with version 0x103 (`tools/make_fake_version_iso.py`,
+      under work/) "This is another version of Knights Contract (version 00000103)..."; a text file named
+      .iso "This file isn't an Xbox 360 disc image." Install greyed out each time; the install folder was
+      never created.
+    - **Install** (`install1`: the owner's ISO -> `work\install1\Knights Contract`, shortcuts to
+      `work\install1\shortcuts` via `setup_shortcut_folder`, run lock held): 15 s in all on this PC (F:,
+      NVMe). Disc extracted: 2,943 files, 6.4 GB. Shader step (installed exe, `--build_shaders`): 1,417
+      shaders and 291 recorded pipelines prepared from the game's files, 5,223 pipeline libraries in 2.2 s
+      (NVIDIA's own disk cache warm, NOTES 25). gpu.txt: "vendor 10de device 2684 driver 98960000 cache
+      234d00ca... NVIDIA GeForce RTX 4090". Icon from the dashboard tile (Gretchen), sizes 16-256.
+      Shortcuts (desktop, Start menu) "Knights Contract.lnk": target the installed exe, its folder, the
+      icon. Saves, settings, shaders and logs in the install folder (portable.txt -> userdata\).
+    - **Later start** (`installed_start1`, started as the shortcut does, no arguments): no window first;
+      logos at 3 s, title at 18 s. Window "Knights Contract", WS_POPUP 0,0-2560,1440 = the monitor, desktop
+      at 144 Hz (no mode change).
+    - **New driver** (`drv1`: gpu.txt edited to driver 98900000, then the installed copy with
+      tests/input/tour_short.txt, the first 11 minutes of the tour, after_create save, nothing else
+      running): "Updating shaders for your new graphics driver" (Compiling shaders, one bar) came up first,
+      rebuilt 5,317 pipeline libraries for 1,348 shaders in 764 ms, rewrote gpu.txt with the real driver and
+      went on into the game. Then **0 pipelines built, 0 frames held in 19,796 frames** (boot 1,392, menu
+      1,043, opening 8,333, popup 90, play 8,938). Frames over 66.6 ms: boot 2 (170 ms worst), menu 4,
+      opening 3 (worst 180), play 1 (86): loading moments, no shader work in them.
+    - The SDK log isn't open yet when the setup window runs (OnConfigurePaths): the page PNGs are its record.
+    - Not done: the owner's own look at the window and a real driver update; the real desktop / Start menu
+      shortcuts (tests only use the test folder).
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.

@@ -55,12 +55,14 @@ The owner's order (2026-12-18), with status:
    NOTES 18); the 13 shaders the game compiles itself are kept from the first start (create hooks in
    `kc_hooks.cpp`). Cold baseline without it: 76 pipelines built, 6 hitches on the 16-minute tour. Next:
    the cold run with it, then tours of more stages, bosses, cutscenes and every resolution.
-2. **Setup window.** Done in code (`kc_launcher.cpp`, `kc_icon.cpp`): the disc image or folder checked
-   against the European Default.xex, "Build now" prepares every shader with a progress bar, the icon is the
-   game's own dashboard tile read from the player's disc, later starts go straight to the game. Seen on
-   screen through the game's frame capture (NOTES 27); not yet by a person.
+2. **Setup window -> installer (owner, 2026-12-18 evening).** The settings window before the game is gone.
+   A small native installer (Forza 3's SDK `native_setup`, `kc_install.cpp`) asks for the disc image
+   (European Default.xex checked; others refused), the install folder, extracts, compiles the shaders,
+   makes the icon from the game's dashboard tile and the shortcuts, then Play; later starts go straight in;
+   a new graphics card or driver recompiles the shaders in a small window before play (NOTES 28).
 3. **PC SETTINGS and EXIT GAME** in the game's own main and pause menus, from its UI files, with its own
-   Yes/No popup. Done, switch `kc_pc_menu` (off by default): main menu (LEADERBOARDS -> PC SETTINGS,
+   Yes/No popup. Done, switch `kc_pc_menu` (on by default since the installer: the only place for the
+   settings): main menu (LEADERBOARDS -> PC SETTINGS,
    hidden sixth row -> EXIT GAME) and the pause menu's System tab (second page) (NOTES 24).
 4. **Settings pages.** Display (window mode, output resolution, refresh; 16:9 only), Graphics (internal
    resolution: console 1280x720, 1080p, 1440p, 4K, no artifacts), Frame rate (30 default; 60/120/144/
