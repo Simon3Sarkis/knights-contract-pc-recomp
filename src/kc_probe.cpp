@@ -44,9 +44,9 @@ REXCVAR_DEFINE_BOOL(kc_probe_frame, false, "Knights Contract",
 
 namespace {
 
-enum Probe { kSleep, kWait, kGpuWait, kClock, kPresent, kUpdate, kFixedDt, kMeasuredDt, kSwapWait, kCount };
+enum Probe { kSleep, kWait, kGpuWait, kClock, kPresent, kUpdate, kFixedDt, kMeasuredDt, kSwapWait, kFenceWait, kKick, kVblank, kCount };
 const char* kNames[kCount] = {"Sleep", "WaitForSingleObjectEx", "gpu wait", "QPC",        "present",
-                              "frame update", "fixed dt", "measured dt", "swap wait"};
+                              "frame update", "fixed dt", "measured dt", "swap wait", "fence wait", "kick", "vblank"};
 // The game's main thread: the one that measures the frame's delta time (sub_8231CDF8). Its waits are also
 // counted on their own ("MAIN"), so its CPU time per frame = the window minus its waits.
 std::atomic<std::thread::id> g_main_thread{};
@@ -256,4 +256,30 @@ REX_HOOK_RAW(sub_8231CDF8) {
 REX_HOOK_RAW(sub_82257DE0) {
   Scope scope(kSwapWait, ctx.lr, 0, false);
   __imp__sub_82257DE0(ctx, base);
+}
+
+// The graphics library's wait for a GPU fence (r4 = the fence; spins with sub_82474638 until the GPU's
+// fence at *(device + 10896) passes it). Argument: how many fences behind the newest one (device + 10908).
+REX_HOOK_RAW(sub_8247F968) {
+  const int64_t behind = REXCVAR_GET(kc_probe_frame)
+                             ? int64_t(int32_t(REX_LOAD_U32(ctx.r3.u32 + 10908) - ctx.r4.u32))
+                             : 0;
+  Scope scope(kFenceWait, ctx.lr, behind, true);
+  __imp__sub_8247F968(ctx, base);
+}
+
+// The graphics library's kick (new commands to the GPU).
+REX_HOOK_RAW(sub_82480AB8) {
+  Scope scope(kKick, ctx.lr, 0, false);
+  __imp__sub_82480AB8(ctx, base);
+}
+
+// The vblank interrupt handler: count +1 at device + 16760; releases queued swaps whose target vblank
+// (entries at device + 16788 + 8 i, target at + 4) has come. Argument: queued swaps (16920 - 16916).
+REX_HOOK_RAW(sub_82484BE8) {
+  const int64_t queued = REXCVAR_GET(kc_probe_frame)
+                             ? int64_t(REX_LOAD_U32(ctx.r3.u32 + 16920) - REX_LOAD_U32(ctx.r3.u32 + 16916))
+                             : 0;
+  Scope scope(kVblank, ctx.lr, queued, true);
+  __imp__sub_82484BE8(ctx, base);
 }

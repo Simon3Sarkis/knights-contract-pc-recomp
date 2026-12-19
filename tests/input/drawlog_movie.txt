@@ -1,0 +1,13 @@
+# The opening movie's draws (RTM0001.wmv, NOTES 16 / 37): NEW GAME -> SQUIRE, draw states logged 30 s into the
+# movie (run with --debug_log_draws_ps=*), and snaps.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++22000 press A 150
++3000  press A 150
++30000 snap m01_movie
++0     set debug_log_draws_remaining 600
++5000  snap m02_movie
++0     quit

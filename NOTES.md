@@ -775,8 +775,10 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     - **Fill to the sides (`ui_wide_fill`): off.** Run wide219c (21:9, 10:40): with HUD-to-sides off in menus
       the popup is whole (w05), but the Display page footer was still stretched and split: its labels are one
       text field nearly as wide as the frame, which the fill treats as a background. Off: menu backgrounds stay
-      in the 16:9 middle with black sides; the world still fills the width in play. Menus, movie, cutscene,
-      popup and play otherwise right at 21:9 (w01-w07).
+      in the 16:9 middle with black sides; the world still fills the width in play. Run wide219d (11:31): the
+      footer is right, and the title menu, Display page, in-engine cutscene, popup and play are right at 21:9.
+      Not yet: the opening movie (RTM0001.wmv, w03) is drawn across the whole wide frame (stretched); its draw
+      isn't one of the 2D shaders (draw log during the movie: run drawlogmovie).
 
 ## Test loop
 
