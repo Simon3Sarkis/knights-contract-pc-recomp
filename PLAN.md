@@ -80,7 +80,13 @@ The owner's order (2026-12-18), with status:
    (config), mouse in the game's menus (`kc_menu_mouse`), keyboard prompts in the game's own texts
    (`kc_prompts`). Next: GRAW 2's shared input layer (auto-switching, cursor hiding, controller families,
    paddles) when committed; `kc_prompts` auto then follows its LastUsedInput.
-6. **Owner play checks** when a person's eyes are needed.
+6. **Performance overlay (owner, 2026-12-19; the SDK's `perf-overlay`, KC is its example).** KC's side done
+   (NOTES 33): HUD map per screen kind as picture fractions, the bars at 16:10 / 21:9 / 4:3, default corner
+   top-right (in the bar where there is one), theme (black 60% rounded box, #cccccc / #ffffff text, amber
+   #f9b94f, 0.024 H text), the game's font (FOT-Rodin Pro DB in `gfxfontlib.gfx`, read at run time, never
+   shipped; decoder `tools/kc_font.py`). Next: cherry-pick `perf-overlay` when it lands, remove Xenia's FPS
+   counter and the achievement toasts / overlay (kernel side kept), check on the 4090.
+7. **Owner play checks** when a person's eyes are needed.
 
 ## 5. Stage C: Steam Deck, locked 60
 

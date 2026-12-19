@@ -1,0 +1,27 @@
+# HUD map at other window shapes (NOTES 33), from the after_create save: main menu, OPTIONS (a menu with its
+# footer), NEW GAME -> SQUIRE -> the opening movie and the first in-engine cutscenes (subtitles). Run with
+# --fullscreen=false --window_width=W --window_height=H --video_mode_width=1280 --video_mode_height=720
+# --present_capture_interval_ms=10000: the presented frames (bars included) land in the snap folder too.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++6000  snap h01_menu
++0     press DOWN 150
++1200  press DOWN 150
++1200  press A 150
++4000  snap h02_options
++0     press START 150
++4000  press UP 150
++1200  press UP 150
++1500  snap h03_menu_back
++0     press A 150
++3000  press A 150
++12000 log h: movie
++95000 snap h04_cutscene
++20000 snap h05_cutscene
++20000 snap h06_cutscene
++20000 snap h07_cutscene
++20000 snap h08_cutscene
++0     quit

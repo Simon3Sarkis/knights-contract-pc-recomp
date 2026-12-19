@@ -602,6 +602,67 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       while playing (fragment output, 0.0 ms), 28 fast links, 0 optimised links, 0 shaders translated while
       playing, 0 waits for background libraries. Not a performance measurement (other games ran).
 
+33. **HUD map, theme and font for the performance overlay (2026-12-19, for the SDK's `perf-overlay` example;
+    brief "Owner's additions (2026-12-19): a performance overlay").** Measured from the game's own movies
+    with `tools/gfx_bounds.py` (each movie's placements over every frame of its root timeline, in the
+    1280x720 stage), then checked against the game's pictures (build of 04:40, RTX 4090, runs `soak1`,
+    `applyp1`, `apply2`, `fr60`). Fractions are of the game picture (16:9), x then y, left-top to right-bottom.
+    - **Play** (`FS/ui/indicator/...`):
+      | Element | Movie (names) | Picture fraction |
+      |---|---|---|
+      | Gretchen HP, magic, EXP, frames | indicator_trap_gh (girlHP_*, girlMP_*, hp_*, exp) | 0.000,0.053 - 0.400,0.233 (with the EXP text 0.077,0.174 - 0.374,0.353) |
+      | Key / witchcraft icons, lock ring | indicator_trap_gh (key_icon, WC_lock) | 0.767,0.641 - 0.962,0.976 (key_icon's path sweeps 0.271,0.185 - 0.933,0.993 while it moves) |
+      | Combo rank and score | indicator_combo (rank, score) | 0.000,0.000 - 0.451,0.753 (rank 0.000,0.000 - 0.238,0.753) |
+      | Boss HP | indicator_boss01 (gage) | 0.061,0.706 - 0.599,0.927 |
+      | Count-down (fire icons, hand) | indicator_count_down | 0.404,0.045 - 0.545,0.207 |
+      | Lock-on / enemy life | utility_lockon_test (lifeGage, todome_l) | follows the target (300x300 movie, placed at the enemy) |
+      | Tutorial hint box | menu_message_360 (tutorial_text_body) | text 0.597,0.088 - 0.887,0.296; box seen 0.588,0.073 - 0.896,0.309 (soak1/s00) |
+      | Messages and subtitles | menu_message_360 (message_window, caption, body) | 0.100,0.780 - 0.931,0.910; seen: cutscene line 0.143,0.83 - 0.81,0.92, speaker + line 0.117,0.78 - 0.27,0.84 |
+      | Button help (info) | icon_infobutton_360 (info_text) | 0.537,0.139 - 0.978,0.855 |
+      | Saving / loading icon | utility_autosave_icon | 0.748,0.683 - 0.977,0.997 |
+      | Yes / No popup | menu_dialog_360 | 0.310,0.254 - 0.690,0.616 (centre) |
+      The first stage's opening shows only the tutorial box, the messages and the popups: the gauges were
+      not on screen in any picture up to there (soak1, applyp1 p06, fr60 c299, stage1 p12), so their rows
+      come from the movie only.
+    - **Menus** (title, options, pause): full-screen movies. Title text top-left 0.055,0.087 - 0.465,0.190,
+      footer 0.223,0.872 - 0.806,0.907 (apply2/a01, applyp1/p01); the top-right corner holds only the
+      background's thorns.
+    - **Cutscenes**: in-engine, subtitles in the message window (above). The movies (.wmv) are full screen.
+    - **Free corner, the default: top-right.** In play, top-left holds the gauges and the combo rank, the top
+      centre the count-down, the bottom the messages, boss HP, icons and the save icon. Top-right is empty
+      above y 0.073 (the tutorial box starts there) and right of x 0.90 down to 0.64. In menus it's free too.
+      So: anchor top-right, margins 0.012 of the picture height, one line high (about 0.035 of the height),
+      growing left. The full overlay (several lines) covers the tutorial box while it shows. That's acceptable
+      in an opt-in overlay, but a two-line limit keeps it above y 0.12.
+    - **Other window shapes** (the game draws 16:9 only; the presenter fits it with bars,
+      `present_letterbox = true`, safe area 100; no widescreen change in KC): 16:10 (1680x1050, 2560x1600)
+      picture at y 0.050-0.950, bars 52 / 80 px top and bottom; 21:9 (2560x1080) picture at x 0.125-0.875,
+      bars 320 px left and right (3440x1440: 0.128-0.872, 440 px); 32:9 x 0.250-0.750; 4:3 (1024x768) y
+      0.125-0.875, bars 96 px. Output fraction = bar + picture fraction x picture size. With bars, the
+      overlay belongs in the bar (top-right of the output): it then covers nothing. Pictures through the game
+      at 21:9, 16:10 and 4:3 windows: tests/input/hud_aspect.txt (runs hud219, hud1610, hud43).
+    - **Theme** (from the movies and the pictures): the game's hint box is a rounded rectangle, black at about
+      60% (inside / outside brightness 0.35-0.43 per channel, soak1/s00), corner radius about 8 px at 720p
+      (1.1% of the height), no border line, text padding about 12 px at 720p. Text: white #ffffff for
+      messages and menus, #cccccc for the hint box, warm #ffe6bf / #ffe9d2 for "NOW SAVING..." /
+      "NOW LOADING...". The game's own colour tokens (`[0]`-`[5]` in the message text, log "kc prompts:
+      replace_text_before"): blue #5acbfe, pink #f82298, green #1fc86d, **amber #f9b94f** (`[3]`), yellow
+      #FFFF00. Text sizes, 720p units: hint 17 px, messages and footer 20 px, menu rows 22-25 px, HUD number
+      20 px (letter spacing 1.5), save text 22 px. At the picture's height H: 17 px = 0.024 H, 20 px =
+      0.028 H. Suggested overlay: box #000000 at 60%, radius 0.011 H, no border; labels #cccccc, values
+      #ffffff, warnings amber #f9b94f, text 0.024 H (17 px at 720p, 34 px at 1440p).
+    - **Font**: FOT-Rodin Pro DB, the game's one font (`$test_font01`, exported by
+      `FS/ui/gfxfontlib_jp/gfxfontlib.gfx`, 1,622,211 bytes in the player's extracted files; every movie
+      imports it). Stored as a Scaleform compacted font (tag 1005): 7,648 glyphs (ASCII, Latin-1, kana,
+      kanji), 256 units to the em, ascent 265, descent 52, leading 62, quadratic outlines. `tools/kc_font.py`
+      reads and draws it (the format is in its header; checked by drawing "60 FPS 16.7 ms CPU 12% ...",
+      work/snaps/kc_font_test.png, clean outlines). To load it at run time, read the file from the game folder
+      (`game/finalizedXbox360/FS/ui/gfxfontlib_jp/gfxfontlib.gfx`; in the recomp it is the same path under
+      the extracted game). It has the 8-byte GFX header, then a plain tag (no zlib, `GFX` not `CFX`).
+      Find tag 1005, decode the glyphs for the characters the overlay needs into an atlas or meshes, and
+      fall back to the built-in font if the file is missing. Nothing is shipped. `system/texture/Font10-16.tex`
+      and `halfFont.tex` are bitmap fonts of the engine's debug text (not used by the HUD).
+
 
 ## Test loop
 
