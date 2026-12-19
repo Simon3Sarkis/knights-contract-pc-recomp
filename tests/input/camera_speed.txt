@@ -1,0 +1,29 @@
+# Camera speed at 60 FPS (NOTES 35): NEW GAME -> SQUIRE, START skips the opening to the first stage's paused
+# tutorial popup; from its close: the camera turned by hand (right stick 1 s), then left alone, then the
+# auto-follow while walking sideways (left stick right 2 s), then a straight walk. Snaps at fixed times;
+# run stock and with --kc_frame_rate=60.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++22000 press A 150
++3000  press A 150
++15000 press START 150
++30000 snap q000_popup
++0     press START 150
++1500  snap q001
++0     stick R 1 0 1000
++500   snap q002_rs500
++500   snap q002_rs1000
++1000  snap q003_still
++0     stick L 1 0 2000
++500   snap q004_ls500
++500   snap q004_ls1000
++500   snap q005_ls1500
++500   snap q005_ls2000
++1500  snap q007_after
++0     stick L 0 1 2000
++2000  snap q009_fwd
++2000  snap q011_end
++0     quit

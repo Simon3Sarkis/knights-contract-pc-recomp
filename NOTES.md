@@ -783,6 +783,17 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       and j120's at 120 Hz). So what holds play at 30 on a 60 Hz screen is only the game's swap interval 2
       (flags 0x264). Next: the play stopwatch (tests/input/play_speed.txt: the same walk, turn and attacks from
       the paused tutorial popup, snaps at fixed times; runs ps30 stock and ps60 with kc_present_interval=1).
+    - **Play stopwatch, runs ps30 / ps60** (16:17 / 16:29, 60 Hz, both slots each): play 30.0 FPS stock, **60.0
+      FPS** with every-vblank swaps (worst frame 27.9 ms). From the paused popup the same inputs:
+      - straight walks keep their speed: p001-p005 (walk 2 s / 4 s) show Heinrich at the same place, and
+        after the rest both runs end at the same door with the same pose (p015 walk back 3 s, p018 idle).
+      - **the camera's auto-follow turns about twice as fast at 60**: walking right 1.5 s (p007), the 60 FPS
+        camera swung much further (the big tree centred; at 30 the house still at the left). So the follow
+        steps a fixed amount per frame. The attacks after it can't be compared (the camera faced other
+        enemies; ps60 scored a combo).
+      - enemies move differently in every run (their AI), so only the player and the camera are compared.
+      - Next: tests/input/camera_speed.txt (camera by hand, left alone, auto-follow), runs cam30 / cam60
+        with `kc_frame_rate=60`; then the follow's per-frame step found and scaled by the frame time.
     - 60 FPS risk list: sub_821BF220 / sub_82268218 turn script seconds into frame counts (x frameRate);
       sub_822A5D08 clamps a step to [1/frameRate, 1/(frameRate - 6)]; per-task steps use dt and dt x frameRate
       (sub_829C05D8, sub_829F91B0), right at any rate while frameRate stays 30.
