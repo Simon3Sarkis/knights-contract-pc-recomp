@@ -803,6 +803,21 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
         +168, field table sub_82B3B8E8; LockOnCameraParam `_posSpring` +76, `_lookAtSpring` +80, sub_82B3C4F8),
         so the 60 FPS fix can be the same tables with per-frame steps halved and blend factors k turned into
         1 - sqrt(1 - k), once camera_speed.txt says which ones step per frame.
+      - **Correction, camera test cam30 / cam60** (16:46, both slots, tests/input/camera_speed.txt from the
+        paused popup): the camera turned by hand (right stick 1 s, q002) turns the same at 30 and 60; left
+        alone (q003) the same; the straight walk (q009, q011) the same. The auto-follow while walking
+        sideways (q004-q005) is a little ahead at 60 at 1.0 s and 1.5 s and lands in the same place by 2 s
+        (q005_ls2000, q007). So not 2x: ps60's p007 swing came from the fight (enemies, lock-on). The camera
+        task does have a frame time, at task + 12: the state blend (sub_8238E8C8 -> sub_8238E7E0, lerp of
+        position / look-at / +72 by t) steps t += *(task + 12) / *(task + 1860), and five camera functions read
+        +12 (sub_823920F0 x6, sub_823946A8 x3, sub_82390F80 x3, sub_82393FC8, sub_82395618). The small
+        mid-turn lead may be one per-frame smoothing or just run-to-run difference (enemies differ every run):
+        control runs next (two stock runs side by side, cam30b / cam60b).
+      - **Script timers keep their time at 60:** the frame-count helpers (sub_821BF220: +36 = seconds x
+        _frameRate; sub_82268218: +44, the same as float bits) are counted down by sub_821BF0E0 / sub_822680E0,
+        which subtract _deltaTimeRatio (main + 0x150F8, frame time / (1/30): 0.5 at 60 FPS) or a per-object
+        time scale (sub_821BFC88 -> +16) each frame, not 1. And the tutorial hint ("Weak Attacks") appeared
+        3-5 s after the popup closed in all four 30 / 60 runs (ps30, ps60, cam30, cam60).
     - 60 FPS risk list: sub_821BF220 / sub_82268218 turn script seconds into frame counts (x frameRate);
       sub_822A5D08 clamps a step to [1/frameRate, 1/(frameRate - 6)]; per-task steps use dt and dt x frameRate
       (sub_829C05D8, sub_829F91B0), right at any rate while frameRate stays 30.
