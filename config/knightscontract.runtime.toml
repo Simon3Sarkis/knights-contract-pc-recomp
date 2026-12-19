@@ -22,7 +22,8 @@ resolution = '720p'
 # title screen showed a bright vertical line at x 1238.5 and garbage in the last 2 columns and 2-3 rows
 # (owner's report, 2026-12-18; stage1 p04/p10 at 2560x1440: columns 2477 and 2556-2557, rows 1435-1439);
 # at 1x the same spots are clean (stage1x1). Fixed by the half-pixel switch below (NOTES 23): 2x, 3x and 4x
-# are clean and offered by the setup window's Graphics page; 1x stays the default as the console's.
+# are clean. 1x is the console's; players get the display's size until they pick one in PC SETTINGS
+# (kc_match_display_resolution, NOTES 29: 1440p -> 2x, 4K -> 3x); scripted tests keep this 1x.
 draw_resolution_scale_x = 1
 draw_resolution_scale_y = 1
 
@@ -51,3 +52,38 @@ kc_prepare_created_shaders = true
 # whatever the refresh. A higher rate gives no smoother play, only faster-drawn menus, so the console's
 # 60 Hz is kept and the setup window and PC SETTINGS offer no Frame rate row (true shows it again).
 game_frame_rate_choice = false
+
+# Keyboard and mouse (Stage B, NOTES 29): a PC action-game layout (Devil May Cry / Bayonetta PC style) on
+# the game's TYPE A buttons: WASD move, mouse camera, LMB weak attack (X), RMB strong attack (Y), Space
+# evade / action (A), F grab (B), Shift lock on (LB), Q ready special move (LT), E ready witchcraft (RT),
+# R call / hold Gretchen (RB), 1-4 the D-pad, Tab the combo list (START), Esc the pause menu (BACK).
+# Menus: Enter / Space or LMB confirm, Backspace / RMB / Esc back, wheel up / down (kc_menu_mouse). Every key
+# can be changed (keybind_*); mnk_mode = false turns keyboard and mouse play off. Shift as lock-on needs
+# mnk_modifiers_exact = false (GRAW 2's shared input layer); L is the lock-on key until it is in.
+mnk_mode = true
+mnk_mouse = true
+mnk_modifiers_exact = false
+keybind_a = "Space,Return"
+keybind_b = "F,Backspace"
+keybind_x = "LMB,J"
+keybind_y = "RMB,K"
+keybind_left_shoulder = "Shift,L"
+keybind_right_shoulder = "R"
+keybind_left_trigger = "Q"
+keybind_right_trigger = "E"
+keybind_lstick_up = "W"
+keybind_lstick_down = "S"
+keybind_lstick_left = "A"
+keybind_lstick_right = "D"
+keybind_lstick_press = "C"
+keybind_rstick_up = "Up"
+keybind_rstick_down = "Down"
+keybind_rstick_left = "Left"
+keybind_rstick_right = "Right"
+keybind_rstick_press = "MMB,V"
+keybind_dpad_up = "1"
+keybind_dpad_right = "2"
+keybind_dpad_down = "3"
+keybind_dpad_left = "4"
+keybind_back = "Escape"
+keybind_start = "Tab"

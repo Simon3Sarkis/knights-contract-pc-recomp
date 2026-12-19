@@ -1,0 +1,35 @@
+# Which input readers run where (kc_log_menu_input calls/s lines, NOTES 29), from the after_create save.
+# Meant as title -> OPTIONS -> back -> NEW GAME -> play -> pause; as run (paths1) DOWN DOWN A A opened
+# OPTIONS > System > Brightness and B didn't leave it, so the "options" .. "popup" phases are the
+# Brightness page and the rest the title menu: still the answer needed (title 0 UI input calls, options
+# screens 30 a second). Play and pause are in pause_mouse.txt.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 log phase: title menu
++0     press A 150
++5000  log phase: title idle
++5000  press DOWN 150
++1000  press DOWN 150
++1000  press A 150
++1000  log phase: options
++5000  press B 150
++1000  log phase: title again
++4000  press UP 150
++1000  press UP 150
++1000  press A 150
++3000  press A 150
++0     log phase: opening
++290000 log phase: popup
++0     snap i01_popup
++3000  press START 150
++1000  log phase: play
++0     stick L 0 1 6000
++6000  snap i02_play
++2000  press BACK 150
++1000  log phase: pause
++5000  snap i03_pause
++0     press BACK 150
++1000  log phase: play again
++5000  quit

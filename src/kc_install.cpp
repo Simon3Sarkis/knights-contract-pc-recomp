@@ -64,7 +64,9 @@ bool RunSetup(const fs::path&, bool, fs::path*) {
   return true;
 }
 void ApplyGameIcon(void*) {}
-void MatchDisplayResolution(const fs::path&, bool) {}
+std::string MatchDisplayResolution(const fs::path&, bool) { return {}; }
+bool ApplyDisplayResolution() { return false; }
+bool CommandLineMentions(const char*) { return false; }
 
 #else
 
@@ -332,8 +334,8 @@ bool RunSetup(const fs::path& exe_dir, bool scripted, fs::path* game_path) {
   };
   options.make_steps = [exe_dir, update](const setup::Choices& c) { return MakeSteps(c, exe_dir, update); };
   options.done_text =
-      "Press Play to start it, now or later from the Start menu or the desktop. The disc image isn't needed any "
-      "more. The options are in PC SETTINGS in the game's main menu and pause menu.";
+      "Press Play to start it, now or later from the Start menu or the desktop. The disc image or game folder "
+      "isn't needed any more. The options are in PC SETTINGS in the game's main menu and pause menu.";
   options.preset.discs.resize(1);
   if (update) {
     options.run_at_once = true;
@@ -369,16 +371,33 @@ void ApplyGameIcon(void* native_window) {
   setup::ApplyWindowIcon(native_window, rex::filesystem::GetExecutableFolder() / kIconName);
 }
 
-void MatchDisplayResolution(const fs::path& user_settings, bool scripted) {
+bool CommandLineMentions(const char* text) {
+  const std::string line = rex::path_to_utf8(fs::path(GetCommandLineW()));
+  return line.find(text) != std::string::npos;
+}
+
+namespace {
+int g_display_scale = 0;  // MatchDisplayResolution's choice, 0 = none
+}  // namespace
+
+bool ApplyDisplayResolution() {
+  if (!g_display_scale) return false;
+  const std::string value = std::to_string(g_display_scale);
+  return rex::cvar::SetFlagByName("draw_resolution_scale_x", value) &&
+         rex::cvar::SetFlagByName("draw_resolution_scale_y", value);
+}
+
+std::string MatchDisplayResolution(const fs::path& user_settings, bool scripted) {
   // Scripted runs (tests) keep the shipped value, so their pictures stay comparable; a value on the
   // command line or in the player's settings wins.
-  if (!REXCVAR_GET(kc_match_display_resolution) || scripted) return;
-  if (wcsstr(GetCommandLineW(), L"draw_resolution_scale")) return;
+  if (!REXCVAR_GET(kc_match_display_resolution)) return "internal resolution as set (kc_match_display_resolution off)";
+  if (scripted) return "internal resolution as set (scripted run)";
+  if (CommandLineMentions("draw_resolution_scale")) return "internal resolution from the command line";
   if (FILE* f = rex::filesystem::OpenFile(user_settings, "rb")) {
     std::string text(1 << 16, '\0');
     text.resize(fread(text.data(), 1, text.size(), f));
     fclose(f);
-    if (text.find("draw_resolution_scale_x") != std::string::npos) return;
+    if (text.find("draw_resolution_scale_x") != std::string::npos) return "internal resolution from the player's settings";
   }
   // The monitor the game opens on (the SDK's `monitor`: 0 / 1 = primary, n = the n-th), in real pixels
   // (its display mode, not DPI-scaled numbers).
@@ -408,16 +427,18 @@ void MatchDisplayResolution(const fs::path& user_settings, bool scripted) {
   mode.dmSize = sizeof(mode);
   if (find.device.empty() || !EnumDisplaySettingsW(find.device.c_str(), ENUM_CURRENT_SETTINGS, &mode) ||
       !mode.dmPelsWidth || !mode.dmPelsHeight) {
-    return;
+    return "internal resolution as set (display mode not read)";
   }
   // The 16:9 picture's width on this display, then the smallest 1280x720 multiple that covers it
   // (an exact match when there is one; else the next one up, drawn larger and scaled down).
   const uint32_t picture_w = std::min<uint32_t>(mode.dmPelsWidth, mode.dmPelsHeight * 16 / 9);
   const int scale = std::clamp(int((picture_w + 1279) / 1280), 1, 4);
-  rex::cvar::SetFlagByName("draw_resolution_scale_x", std::to_string(scale));
-  rex::cvar::SetFlagByName("draw_resolution_scale_y", std::to_string(scale));
-  REXLOG_INFO("Setup: display {}x{}: internal resolution {}x{} ({}x)", mode.dmPelsWidth, mode.dmPelsHeight,
-              1280 * scale, 720 * scale, scale);
+  // Applied by ApplyDisplayResolution: the scale cvars live in the GPU module, not registered yet this
+  // early (a value set now is dropped and the shipped toml's 1 applies when they register; install2,
+  // 2026-12-18). Logging isn't open yet either: the caller logs this once it is.
+  g_display_scale = scale;
+  return fmt::format("display {}x{}: internal resolution {}x{} ({}x)", mode.dmPelsWidth, mode.dmPelsHeight,
+                     1280 * scale, 720 * scale, scale);
 }
 
 #endif

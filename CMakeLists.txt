@@ -35,6 +35,8 @@ set(KC_SOURCES
     src/kc_launcher.cpp
     src/kc_icon.cpp
     src/kc_install.cpp
+    src/kc_mouse.cpp
+    src/kc_prompts.cpp
 )
 
 if(WIN32)

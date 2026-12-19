@@ -1,0 +1,258 @@
+// Knights Contract PC port: the mouse and Esc in the game's own menus (Stage B, owner's round 3).
+//
+// Keyboard and mouse play comes from the SDK's keyboard / mouse pad (mnk_mode, keys in the config): in
+// play the mouse turns the camera (captured, no cursor), LMB / RMB are the weak / strong attacks and Esc
+// opens the pause menu. In the game's menus those would be wrong, so while a menu is open:
+// - the cursor is free and shown (the SDK's mouse look is off);
+// - LMB confirms (A), RMB and Esc go back (B), the wheel moves up / down (the D-pad);
+// - LMB / RMB / Esc don't also give their play buttons (X / Y / BACK).
+// "A menu is open" = in the last 200 ms the game's menu code asked its UI input object for a button
+// (sub_821B2BB8 pressed / sub_821B2C28 repeat: the options screens, the pause menu; 30 calls a second
+// there, none in play, run paths1) or the title screen updated (sub_8218B2E0: its rows move inside its
+// movie, so it makes none of those calls). Hooks in kc_menu.cpp. The presses go into
+// the pad state the game reads (its XInputGetState wrapper, sub_827D4188), so every menu sees them as
+// its own buttons. Switch: kc_menu_mouse (off = the SDK's keys and mouse only).
+
+#include "kc_mouse.h"
+
+#include <atomic>
+#include <chrono>
+#include <cstdint>
+#include <cstdlib>
+#include <deque>
+#include <mutex>
+#include <string>
+
+#include <rex/cvar.h>
+#include <rex/hook.h>
+#include <rex/input/mnk/mnk_input_driver.h>
+#include <rex/logging.h>
+#include <rex/ui/ui_event.h>
+#include <rex/ui/virtual_key.h>
+#include <rex/ui/window.h>
+#include <rex/ui/window_listener.h>
+
+#include "generated/default/knightscontract_init.h"
+#include "kc_prompts.h"
+
+REXCVAR_DEFINE_BOOL(kc_menu_mouse, true, "Knights Contract",
+                    "Keyboard / mouse play: in the game's menus the cursor is shown, LMB confirms, RMB and "
+                    "Esc go back, the wheel moves up / down (off = the keys and mouse of mnk_mode only)");
+REXCVAR_DEFINE_BOOL(kc_log_menu_input, false, "Knights Contract/Debug",
+                    "Log menu / play changes and the presses the mouse and Esc give in menus");
+REXCVAR_DEFINE_STRING(kc_test_mouse, "", "Knights Contract/Debug",
+                      "Test runs (input script `set kc_test_mouse lmb`): acts as if lmb / rmb / esc / wheel_up / "
+                      "wheel_down happened in the window, then clears itself");
+REXCVAR_DECLARE(bool, mnk_mode);
+
+namespace kc {
+namespace {
+
+constexpr uint16_t kDpadUp = 0x0001, kDpadDown = 0x0002, kBack = 0x0020;
+constexpr uint16_t kA = 0x1000, kB = 0x2000, kX = 0x4000, kY = 0x8000;
+// A press lasts this long (two frames at 30 FPS and a little), and the same button rests as long
+// before its next press, so the game sees each one.
+constexpr int64_t kPressMs = 80;
+
+int64_t NowMs() {
+  return std::chrono::duration_cast<std::chrono::milliseconds>(
+             std::chrono::steady_clock::now().time_since_epoch())
+      .count();
+}
+
+std::atomic<int64_t> g_menu_poll_ms{-1000000};
+// Keyboard / mouse activity, so a pad state change that comes from them (the SDK's keyboard pad) isn't
+// taken for a real pad: the last key / mouse event, and how many keys are held.
+std::atomic<int64_t> g_kbm_ms{-1000000};
+std::atomic<int> g_keys_held{0};
+bool g_key_down[256];
+
+void NoteKbm(bool device_switch) {
+  g_kbm_ms.store(NowMs(), std::memory_order_relaxed);
+  if (device_switch) NoteInputDevice(true);
+}
+
+struct Input {
+  std::mutex mutex;
+  bool lmb = false, rmb = false, esc = false;  // held now
+  std::deque<uint16_t> queue;                   // presses still to give
+  uint16_t current = 0;                         // the press being given
+  int64_t current_until = 0, rest_until = 0;
+  bool menu = false;
+  uint32_t packet_bump = 0;
+} g_in;
+
+class Listener : public rex::ui::WindowInputListener {
+ public:
+  void OnMouseDown(rex::ui::MouseEvent& e) override {
+    NoteKbm(true);
+    std::lock_guard lock(g_in.mutex);
+    if (e.button() == rex::ui::MouseEvent::Button::kLeft) {
+      g_in.lmb = true;
+      if (g_in.menu) g_in.queue.push_back(kA);
+    } else if (e.button() == rex::ui::MouseEvent::Button::kRight) {
+      g_in.rmb = true;
+      if (g_in.menu) g_in.queue.push_back(kB);
+    }
+  }
+  void OnMouseMove(rex::ui::MouseEvent&) override { NoteKbm(false); }
+  void OnMouseUp(rex::ui::MouseEvent& e) override {
+    NoteKbm(false);
+    std::lock_guard lock(g_in.mutex);
+    if (e.button() == rex::ui::MouseEvent::Button::kLeft) g_in.lmb = false;
+    if (e.button() == rex::ui::MouseEvent::Button::kRight) g_in.rmb = false;
+  }
+  void OnMouseWheel(rex::ui::MouseEvent& e) override {
+    NoteKbm(true);
+    std::lock_guard lock(g_in.mutex);
+    if (!g_in.menu || e.scroll_y() == 0) return;
+    g_in.queue.push_back(e.scroll_y() > 0 ? kDpadUp : kDpadDown);
+  }
+  void OnKeyDown(rex::ui::KeyEvent& e) override {
+    NoteKbm(true);
+    const auto vk = static_cast<uint16_t>(e.virtual_key());
+    if (vk < 256 && !g_key_down[vk]) {
+      g_key_down[vk] = true;
+      g_keys_held.fetch_add(1, std::memory_order_relaxed);
+    }
+    if (e.virtual_key() != rex::ui::VirtualKey::kEscape) return;
+    std::lock_guard lock(g_in.mutex);
+    if (!g_in.esc && g_in.menu) g_in.queue.push_back(kB);
+    g_in.esc = true;
+  }
+  void OnKeyUp(rex::ui::KeyEvent& e) override {
+    NoteKbm(false);
+    const auto vk = static_cast<uint16_t>(e.virtual_key());
+    if (vk < 256 && g_key_down[vk]) {
+      g_key_down[vk] = false;
+      g_keys_held.fetch_sub(1, std::memory_order_relaxed);
+    }
+    if (e.virtual_key() != rex::ui::VirtualKey::kEscape) return;
+    std::lock_guard lock(g_in.mutex);
+    g_in.esc = false;
+  }
+};
+
+Listener g_listener;
+
+// kc_test_mouse: one event, given to the listener as the window would.
+void TakeTestEvent() {
+  const std::string what = REXCVAR_GET(kc_test_mouse);
+  if (what.empty()) return;
+  rex::cvar::SetFlagByName("kc_test_mouse", "");
+  using B = rex::ui::MouseEvent::Button;
+  REXLOG_INFO("kc mouse: test event {}", what);
+  if (what == "lmb" || what == "rmb") {
+    rex::ui::MouseEvent e(nullptr, what == "lmb" ? B::kLeft : B::kRight, 0, 0);
+    g_listener.OnMouseDown(e);
+    g_listener.OnMouseUp(e);
+  } else if (what == "wheel_up" || what == "wheel_down") {
+    rex::ui::MouseEvent e(nullptr, B::kNone, 0, 0, 0,
+                          what == "wheel_up" ? int32_t(rex::ui::MouseEvent::kScrollPerDetent)
+                                             : -int32_t(rex::ui::MouseEvent::kScrollPerDetent));
+    g_listener.OnMouseWheel(e);
+  } else if (what == "esc") {
+    rex::ui::KeyEvent e(nullptr, rex::ui::VirtualKey::kEscape, 1, false, false, false, false, false);
+    g_listener.OnKeyDown(e);
+    g_listener.OnKeyUp(e);
+  }
+}
+
+}  // namespace
+
+void NoteMenuInputPoll() { g_menu_poll_ms.store(NowMs(), std::memory_order_relaxed); }
+
+void AttachMenuMouse(rex::ui::Window* window) {
+  if (window) window->AddInputListener(&g_listener, 0);
+}
+
+}  // namespace kc
+
+namespace kc {
+namespace {
+// kc_log_menu_input: calls per second of the game's input readers, to tell menus from play.
+std::atomic<uint32_t> g_count[4];
+std::atomic<int64_t> g_count_since{0};
+void CountCall(int which) {
+  if (!REXCVAR_GET(kc_log_menu_input)) return;
+  g_count[which].fetch_add(1, std::memory_order_relaxed);
+  const int64_t now = NowMs();
+  int64_t since = g_count_since.load(std::memory_order_relaxed);
+  if (now - since >= 1000 && g_count_since.compare_exchange_strong(since, now)) {
+    REXLOG_INFO("kc mouse: calls/s pad-8236E198 {} pad-829EF5C8 {} menu-pressed {} menu-repeat {}",
+                g_count[0].exchange(0), g_count[1].exchange(0), g_count[2].exchange(0), g_count[3].exchange(0));
+  }
+}
+}  // namespace
+void CountMenuCall(bool repeat) { CountCall(repeat ? 3 : 2); }
+}  // namespace kc
+
+REX_HOOK_RAW(sub_8236E198) {
+  kc::CountCall(0);
+  __imp__sub_8236E198(ctx, base);
+}
+
+REX_HOOK_RAW(sub_829EF5C8) {
+  kc::CountCall(1);
+  __imp__sub_829EF5C8(ctx, base);
+}
+
+// The game's XInputGetState(user, state): the mouse's and Esc's menu presses go into the pad it reads.
+REX_HOOK_RAW(sub_827D4188) {
+  const uint32_t user = ctx.r3.u32;
+  const uint32_t state = ctx.r4.u32;
+  __imp__sub_827D4188(ctx, base);
+  if (ctx.r3.u32 == 0) {
+    // A pad state change with no key held and no keyboard / mouse event just before: a real pad.
+    static uint16_t last_buttons[4];
+    static int16_t last_lx[4], last_ly[4];
+    const uint32_t slot = user & 3;
+    const uint16_t buttons = REX_LOAD_U16(state + 4);
+    const int16_t lx = int16_t(REX_LOAD_U16(state + 8)), ly = int16_t(REX_LOAD_U16(state + 10));
+    const bool moved = buttons != last_buttons[slot] || std::abs(lx - last_lx[slot]) > 8000 ||
+                       std::abs(ly - last_ly[slot]) > 8000;
+    last_buttons[slot] = buttons;
+    if (moved) last_lx[slot] = lx, last_ly[slot] = ly;
+    if (moved && (buttons || std::abs(lx) > 8000 || std::abs(ly) > 8000) &&
+        kc::g_keys_held.load(std::memory_order_relaxed) == 0 &&
+        kc::NowMs() - kc::g_kbm_ms.load(std::memory_order_relaxed) > 300) {
+      kc::NoteInputDevice(false);
+    }
+  }
+  (void)user;  // any pad slot: the keyboard / mouse pad may be any user
+  if (!REXCVAR_GET(kc_menu_mouse) || !REXCVAR_GET(mnk_mode)) return;
+  const int64_t now = kc::NowMs();
+  const bool menu = now - kc::g_menu_poll_ms.load(std::memory_order_relaxed) < 200;
+  rex::input::mnk::SetMouseLookActive(!menu);
+  kc::TakeTestEvent();
+  std::lock_guard lock(kc::g_in.mutex);
+  if (menu != kc::g_in.menu) {
+    kc::g_in.menu = menu;
+    kc::g_in.queue.clear();
+    if (REXCVAR_GET(kc_log_menu_input)) REXLOG_INFO("kc mouse: {}", menu ? "menu (cursor shown)" : "play");
+  }
+  if (!menu || ctx.r3.u32 != 0) return;  // play, or no pad state this call
+  if (kc::g_in.current && now >= kc::g_in.current_until) {
+    kc::g_in.current = 0;
+    kc::g_in.rest_until = now + kc::kPressMs;
+  }
+  if (!kc::g_in.current && now >= kc::g_in.rest_until && !kc::g_in.queue.empty()) {
+    kc::g_in.current = kc::g_in.queue.front();
+    kc::g_in.queue.pop_front();
+    kc::g_in.current_until = now + kc::kPressMs;
+    ++kc::g_in.packet_bump;
+    if (REXCVAR_GET(kc_log_menu_input)) REXLOG_INFO("kc mouse: menu press {:04X}", kc::g_in.current);
+  }
+  uint16_t buttons = REX_LOAD_U16(state + 4);
+  const uint16_t before = buttons;
+  // The mouse buttons and Esc are menu buttons here, not their play buttons.
+  if (kc::g_in.lmb) buttons &= ~kc::kX;
+  if (kc::g_in.rmb) buttons &= ~kc::kY;
+  if (kc::g_in.esc) buttons &= ~kc::kBack;
+  buttons |= kc::g_in.current;
+  if (buttons != before) {
+    REX_STORE_U16(state + 4, buttons);
+    // A new packet number, as a pad whose state changed.
+    REX_STORE_U32(state, REX_LOAD_U32(state) + (kc::g_in.packet_bump << 20));
+  }
+}

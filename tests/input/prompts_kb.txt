@@ -1,0 +1,24 @@
+# Keyboard prompts (kc_prompts, NOTES 29), from the after_create save. Run with --mnk_mode=true
+# --kc_prompts=keyboard (a second run with --kc_prompts=pad gives the console's pictures to compare).
+# Main menu footer, OPTIONS -> Sound page footer, Controller Setting page, back, START to the menu.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++6000  snap k01_menu
++0     press DOWN 150
++1000  press DOWN 150
++1500  press A 150
++4000  snap k02_options
++0     press A 150
++3000  snap k03_sound
++0     press B 150
++3000  press DOWN 150
++800   press DOWN 150
++1000  press A 150
++3000  snap k04_controller
++0     press B 150
++3000  press START 150
++3000  snap k05_menu_again
++0     quit

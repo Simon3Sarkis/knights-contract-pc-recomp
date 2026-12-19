@@ -20,6 +20,7 @@
 
 #include "kc_icon.h"
 #include "kc_install.h"
+#include "kc_mouse.h"
 #include "kc_launcher.h"
 #include "kc_menu.h"
 #include "kc_shader_prep.h"
@@ -55,7 +56,12 @@ class KnightsContractApp : public rex::ReXApp {
       paths.config_path = UserSettingsPath();
       rex::cvar::LoadConfig(paths.config_path);
     }
-    kc::MatchDisplayResolution(UserSettingsPath(), IsScriptedRun());
+    resolution_note_ = kc::MatchDisplayResolution(UserSettingsPath(), IsScriptedRun());
+    // Scripted runs (tests) drive the pad themselves: no keyboard / mouse device and no captured mouse
+    // unless the command line asks for it (--mnk_mode=true).
+    if (IsScriptedRun() && !kc::CommandLineMentions("mnk_mode")) {
+      rex::cvar::SetFlagByName("mnk_mode", "false");
+    }
     paths.game_data_root = kc::FindGame(exe_dir);
     if (!kc::RunSetup(exe_dir, IsScriptedRun(), &paths.game_data_root)) std::exit(0);
   }
@@ -70,6 +76,12 @@ class KnightsContractApp : public rex::ReXApp {
     (void)resume;
     const auto check = kc::CheckGame(defaults.game_data_root);
     REXLOG_INFO("Setup: game {} - {}", rex::path_to_utf8(defaults.game_data_root), check.message);
+    if (!resolution_note_.empty()) {
+      const bool applied = kc::ApplyDisplayResolution();
+      REXLOG_INFO("Setup: {}{}; draw_resolution_scale {}x{}", resolution_note_, applied ? " (applied)" : "",
+                  rex::cvar::Query<int32_t>("draw_resolution_scale_x"),
+                  rex::cvar::Query<int32_t>("draw_resolution_scale_y"));
+    }
     if (REXCVAR_GET(kc_check_setup)) {
       std::exit(check.ok ? 0 : 2);  // the check only (tests, support): no window, no game
     }
@@ -78,7 +90,10 @@ class KnightsContractApp : public rex::ReXApp {
 
   // The icon made from the game's files (the setup's shader run writes it) on the window and taskbar.
   void OnPostSetup() override {
-    if (auto* w = window()) kc::ApplyGameIcon(w->GetNativeWindowHandle());
+    if (auto* w = window()) {
+      kc::ApplyGameIcon(w->GetNativeWindowHandle());
+      kc::AttachMenuMouse(w);
+    }
   }
 
   // Runtime built, XEX loaded, game not started yet: put the game's shaders and the recorded
@@ -124,4 +139,5 @@ class KnightsContractApp : public rex::ReXApp {
     return rex::filesystem::GetExecutableFolder() / "knightscontract.user.toml";
   }
 
+  std::string resolution_note_;  // MatchDisplayResolution's result, logged once logging is open
 };

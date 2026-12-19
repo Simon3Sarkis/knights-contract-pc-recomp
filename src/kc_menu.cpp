@@ -23,6 +23,8 @@
 // becomes PC SETTINGS and the hidden sixth row EXIT GAME, so the movie itself is not changed.
 
 #include <algorithm>
+#include <atomic>
+#include <cstdio>
 #include <cstdint>
 #include <cstring>
 #include <functional>
@@ -45,7 +47,12 @@
 
 #include "generated/default/knightscontract_init.h"
 #include "kc_menu.h"
+#include "kc_mouse.h"
+#include "kc_prompts.h"
 
+REXCVAR_DEFINE_BOOL(kc_dump_replace_texts, false, "Knights Contract/Debug",
+                    "Log the game's text replacement pairs (tokens such as [Hard_12] and the button "
+                    "pictures they become) at the first message lookup");
 REXCVAR_DEFINE_BOOL(kc_log_menus, false, "Knights Contract",
                     "Debug: log the commands the menu movies send and the names the game uses in them");
 REXCVAR_DEFINE_BOOL(kc_pc_menu, true, "Knights Contract",
@@ -383,7 +390,35 @@ REX_HOOK_RAW(sub_8218C9B0) {
 // by the title movie (m_title_00021/22 are not used by the program itself).
 REX_HOOK_RAW(sub_82164098) {
   const uint32_t id = ctx.r4.u32;
+  static std::atomic<bool> dumped{false};
+  if (REXCVAR_GET(kc_dump_replace_texts) && !dumped.exchange(true)) {
+    // The text replacer (sub_821A86E8) walks these pairs: tokens and the button pictures they become.
+    const char* kSets[][2] = {{"replace_text_before_%04d", "replace_text_after_%04d"},
+                              {"hard_replace_text_before_%04d", "360_replace_text_after_%04d"}};
+    for (const auto& set : kSets) {
+      for (int i = 0, misses = 0; i < 400 && misses < 8; ++i) {
+        char before_id[64], after_id[64];
+        std::snprintf(before_id, sizeof(before_id), set[0], i);
+        std::snprintf(after_id, sizeof(after_id), set[1], i);
+        const std::string before = GameMessage(ctx, base, before_id);
+        if (before.empty() || before == before_id) {
+          ++misses;
+          continue;
+        }
+        misses = 0;
+        REXLOG_INFO("kc prompts: {} '{}' -> '{}'", before_id, before, GameMessage(ctx, base, after_id));
+      }
+    }
+  }
   __imp__sub_82164098(ctx, base);
+  if (GuestPtrOk(id)) {
+    // Keyboard prompts: the text replacer asks for the button pictures here (kc_prompts.cpp).
+    const uint8_t* text = base + id;
+    if (std::memcmp(text, "replace_text_after_", 19) == 0) {
+      if (const uint32_t keys = kc::PromptMessage(GuestStr(id, base))) ctx.r3.u64 = keys;
+      return;
+    }
+  }
   if (REXCVAR_GET(kc_pc_menu) && GuestPtrOk(id) && GuestStr(id, base) == kExitQuestionId) {
     ctx.r3.u64 = Texts().exit_question;
   }
@@ -525,11 +560,15 @@ uint32_t KeepPcKeys(uint32_t mask, bool pressed, uint8_t* base) {
 }
 
 REX_HOOK_RAW(sub_821B2BB8) {
+  kc::NoteMenuInputPoll();
+  kc::CountMenuCall(false);
   __imp__sub_821B2BB8(ctx, base);
   ctx.r3.u64 = KeepPcKeys(ctx.r3.u32, true, base);
 }
 
 REX_HOOK_RAW(sub_821B2C28) {
+  kc::NoteMenuInputPoll();
+  kc::CountMenuCall(true);
   __imp__sub_821B2C28(ctx, base);
   ctx.r3.u64 = KeepPcKeys(ctx.r3.u32, false, base);
 }
@@ -600,6 +639,7 @@ REX_HOOK_RAW(sub_8218A7B8) {
 // The title screen's update. EXIT GAME's question answered: Yes quits, No gives the title its keys back.
 REX_HOOK_RAW(sub_8218B2E0) {
   const uint32_t title = ctx.r3.u32;
+  kc::NoteMenuInputPoll();  // the title's rows move inside its movie: no UI input calls to see (NOTES 29)
   __imp__sub_8218B2E0(ctx, base);
   if (!g_exit_title || title != g_exit_title) return;
   const uint32_t ui = REX_LOAD_U32(kUiManagerPtr);

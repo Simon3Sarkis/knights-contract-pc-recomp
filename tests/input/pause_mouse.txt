@@ -1,0 +1,27 @@
+# Mouse in the pause menu and the menu / play switch (kc_menu_mouse, NOTES 29), from the after_create save:
+# the first stage as first_stage.txt, then a little play, Esc (opens the pause menu: BACK in play),
+# wheel down, RMB (back out of the pause menu), play again. Run with --mnk_mode=true --kc_log_menu_input=true.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++22000 press A 150
++3000  press A 150
++290000 snap p00_popup
++0     press START 150
++3000  log phase: play
++0     stick L 0 1 3000
++3000  snap p01_play
++0     press BACK 150
++3000  log phase: pause (BACK)
++0     snap p02_pause
++0     set kc_test_mouse wheel_down
++1500  snap p03_wheel_down
++0     set kc_test_mouse rmb
++3000  log phase: after RMB
++0     snap p04_after_rmb
++0     stick L 0 1 2000
++3000  log phase: play again
++0     snap p05_play_again
++0     quit

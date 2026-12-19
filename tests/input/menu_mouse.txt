@@ -1,0 +1,27 @@
+# Mouse and Esc in the game's menus (kc_menu_mouse, NOTES 29), from the after_create save. Run with
+# --mnk_mode=true --kc_log_menu_input=true. Events come through `set kc_test_mouse ...` (given to the
+# same listener the window feeds). Title menu: wheel down twice to OPTIONS, LMB opens it, wheel down to
+# SYSTEM, LMB opens that page, RMB back, Esc back to the title, wheel up to the top.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++6000  snap u01_menu
++0     set kc_test_mouse wheel_down
++1200  set kc_test_mouse wheel_down
++1500  snap u02_wheel_down_x2
++0     set kc_test_mouse lmb
++4000  snap u03_lmb_options
++0     set kc_test_mouse wheel_down
++1500  snap u04_wheel_down
++0     set kc_test_mouse lmb
++3000  snap u05_lmb_page
++0     set kc_test_mouse rmb
++3000  snap u06_rmb_back
++0     set kc_test_mouse esc
++4000  snap u07_esc_back
++0     set kc_test_mouse wheel_up
++1200  set kc_test_mouse wheel_up
++1500  snap u08_wheel_up_x2
++0     quit

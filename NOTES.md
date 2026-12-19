@@ -452,6 +452,62 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     - Not done: the owner's own look at the window and a real driver update; the real desktop / Start menu
       shortcuts (tests only use the test folder).
 
+29. **Round 3: installer additions, keyboard / mouse, prompts (owner's ~19:30 list, 2026-12-18 evening;
+    SDK fb81f561, main 8d8848f and after).**
+    - **Installer** (SDK fb81f561, `kc_install.cpp`): the window shows the game's art (the dashboard tile from
+      the disc's NxeArt package, Gretchen, as soon as a good disc or folder is picked) and uses it as its icon;
+      a **Folder...** button takes an extracted game folder as well as an .iso. The right game program in any
+      other form than the recommended ISO is accepted with an amber note ("...the right game program, but not
+      the recommended dump (an extracted folder), so not tested. It should work the same."); another game,
+      version or region is refused: "This isn't Knights Contract version 0.0.0.3 (Europe), the version this
+      port was made from. It can't be installed: this is version 0.0.1.3." / "...it's another game (title
+      545407FF)." (refuse_ver2, refuse_ts3dir, nodir: Install greyed out, no folder made).
+      Folder install with Play (`install2`, build of 20:2x, `--setup_test_play`): 10 s, 2,943 files, 6.86 GB
+      (as the ISO install), shaders compiled, gpu.txt and both shortcut folders written, then the game
+      opened by itself (title "Knights Contract", stopped by its pid). Pages `work/snaps/install2/`. The done
+      page now says "The disc image or game folder isn't needed any more".
+    - **Display-sized resolution** (`kc_match_display_resolution`, on): until the player picks a resolution
+      in PC SETTINGS (none in knightscontract.user.toml, none on the command line), the internal resolution is
+      the smallest 1280x720 multiple covering the display's 16:9 picture: 1440p 2x (exact), 4K 3x (exact),
+      1080p 2x (next above), 800p (Deck) 1x. Scripted runs keep the shipped 1x. First try set the scale in
+      OnConfigurePaths and did nothing: the scale settings live in the GPU module, not registered yet, and the
+      shipped toml's 1 applied when they were ("Setup: display 2560x1440: internal resolution 2560x1440 (2x);
+      draw_resolution_scale 1x1", installed start 21:06). Now chosen there and applied in OnFinalizePaths.
+    - **Keyboard and mouse layout** (config, `mnk_mode = true` for players; scripted runs keep the pad only
+      unless the command line sets mnk_mode): WASD move, mouse camera, LMB weak attack (X), RMB strong
+      attack (Y), Space evade / action (A), F grab (B), Shift lock on (LB, needs GRAW 2's
+      `mnk_modifiers_exact = false`; L meanwhile), Q ready special move (LT), E ready witchcraft (RT), R call /
+      hold (RB), 1-4 D-pad, Tab combo list (START), Esc pause menu (BACK); the game's own TYPE A layout
+      (Controller Setting page: LB lock on, LT special, RB call / hold, RT witchcraft, Y strong, X weak, B grab,
+      A evade / action), with the usual PC action-game hands (attacks on the mouse buttons, evade on Space,
+      lock-on under the little finger).
+    - **Mouse in the game's menus** (`kc_mouse.cpp`, `kc_menu_mouse`, on): while a menu is open the cursor
+      is shown (the SDK's mouse look off), LMB confirms (A), RMB and Esc go back (B), the wheel moves up /
+      down (D-pad), and LMB / RMB / Esc don't also give X / Y / BACK. Presses go into the pad state the game
+      reads (its XInputGetState wrapper `sub_827D4188`), so every menu takes them as its own buttons. None of
+      the game's 109 Flash movies has mouse code (no onRollOver / onPress / _xmouse), so pointing at a row
+      would need a hand-made row map per screen: not done. "Menu open" = the UI input object was asked for a
+      button in the last 200 ms (`sub_821B2BB8` / `sub_821B2C28`) or the title updated (`sub_8218B2E0`).
+      Measured (paths1, `kc_log_menu_input` calls/s): the options screens call the UI input 30 times a
+      second, the title menu 0 times (its rows move inside its movie), the always-on pad readers
+      (`sub_829EF5C8`) 120 a second everywhere: so the title needed its own signal (mouse1 had only the UI
+      calls: every click in the title was taken as play). mouse2 (events through `kc_test_mouse`, the same
+      listener the window feeds): title wheel down x2 NEW GAME -> OPTIONS, LMB opened it, wheel to System,
+      LMB opened the System page, RMB back to Options; Esc on the top Options page does nothing, as B there
+      on the console (its footer has no Back).
+    - **Keyboard prompts** (`kc_prompts.cpp`, `kc_prompts` = auto / keyboard / pad): the game writes
+      buttons as tokens ([B0] X ... [B14], 311 uses in fs_text_us.msg: combo list, controls, tutorials,
+      menu footers) and its replacer `sub_821A86E8` asks the message table for "replace_text_after_NNNN"
+      (dump: `kc_dump_replace_texts`: [B0] -> [[img src="common_button_[Hard_12]_sb_X" ...]], [B12] the
+      cursor picture, [C] / [0]-[5] colour tags); [BD] Confirm / [BC] Back use two fixed strings in the
+      program (0x820E73E0 / 0x820E7438). With keyboard prompts those become the bound key as text in the
+      game's own font, from the keybind_* settings: "[WASD] Select  [Space] Confirm  [Esc] Back  [Tab]
+      Close" (prompts_kb1 vs prompts_pad1, Options / Sound / Controller Setting footers). No picture and no
+      art shipped; the footer field draws all text white, so the amber colour tag doesn't show there.
+      `auto` follows the last device: a key / click / wheel, or a real pad's change with no key held and no
+      keyboard / mouse event in the last 300 ms. A text keeps its set until the game builds it again. The
+      Controller Setting page's pad diagram is one picture of the pad and stays.
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.
