@@ -634,6 +634,9 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       with the save icon 0.748,0.683 - 0.977,0.997. The top right (x > 0.82, y < 0.25) is empty in every one.
       From the overlay runs (NOTES 36): PC SETTINGS Display's values and arrows reach x 0.925, its footer's Close
       0.94, and NEW GAME's difficulty list (PAGE / SQUIRE / KNIGHT) is at 0.80,0.23 - 0.93,0.42.
+      Title screen (ovl169 present_020050, measured by eye: the logo is red, not caught by text_boxes): logo
+      with glow 0.130,0.365 - 0.855,0.635, "Press START button" 0.380,0.730 - 0.620,0.792, copyright
+      0.265,0.865 - 0.735,0.910 (inside the footers' area).
     - **Cutscenes**: in-engine, subtitles in the message window (above). The movies (.wmv) are full screen.
     - **Free corner, the default: top-right.** In play, top-left holds the gauges and the combo rank, the top
       centre the count-down, the bottom the messages, boss HP, icons and the save icon. Top-right is empty

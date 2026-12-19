@@ -256,6 +256,8 @@ constexpr Area kMenu[] = {
     {0.234f, 0.035f, 0.702f, 0.868f},  // tutorial popup
     {0.212f, 0.868f, 0.945f, 0.921f},  // footers (PC SETTINGS' Close to 0.94)
     {0.800f, 0.230f, 0.930f, 0.420f},  // NEW GAME's difficulty list (PAGE / SQUIRE / KNIGHT)
+    {0.130f, 0.365f, 0.855f, 0.635f},  // title screen logo with its glow (ovl169 present_020050)
+    {0.380f, 0.730f, 0.620f, 0.792f},  // title screen "Press START button" (copyright: in the footers' area)
     {0.748f, 0.683f, 0.977f, 0.997f},  // NOW LOADING... / saving icon
 };
 constexpr Area kCutscene[] = {
