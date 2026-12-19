@@ -719,8 +719,17 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       idle ~30 ms a frame ("no commands"): the game's CPU side holds play, not the vblank.
     - Frames: the render thread (sub_82257A60) waits for the game thread's next frame (an event, no time-out),
       waits for the previous swap (sub_82257DE0: asks the graphics library, sub_82484F60, with Sleep(1)
-      between; ~10 calls a frame in menus, 1 in play), then presents (sub_824853C0). Next: the probe counts the
-      game thread's own waits (the thread that measures dt) to see where its ~30 ms go (run probe60m).
+      between; ~10 calls a frame in menus, 1 in play), then presents (sub_824853C0).
+    - Run probe60m (60 Hz, 10:56): the game thread (the one that measures dt) waits only 20-64 ms per 2 s
+      (WaitForSingleObjectEx, 7,440 short waits) and never sleeps; dt 0.033 s, ratio ~1.0, frameRate 30.0. So
+      it is **busy on the CPU ~32 ms a frame**: no timer or wait holds it at 30. Next: where that time goes (a
+      sampler in kc_probe pauses the game thread every ~1 ms and names its host function from the build's
+      symbols: "kc probe cpu", run probecpu).
+    - Two idle worker loops (sub_829EC770, sub_829F6C00) sleep `*(float*)(*(0x82C324C8) + 180) / 2` ms when
+      their queue is empty (16 ms at 30 FPS: that float looks like the frame time in ms).
+    - 60 FPS risk list: sub_821BF220 / sub_82268218 turn script seconds into frame counts (x frameRate);
+      sub_822A5D08 clamps a step to [1/frameRate, 1/(frameRate - 6)]; per-task steps use dt and dt x frameRate
+      (sub_829C05D8, sub_829F91B0), right at any rate while frameRate stays 30.
 36. **Performance overlay (overnight item 4, 2026-12-19).** SDK `perf-overlay` (5848bb4e achievement pop-ups
     off by default, a9128003 the overlay; cherry-picked as 0d3dcc3d, f6ca09c3) and the SDK session's KC
     example (`_shared/perf-overlay/kc_perf_overlay.cpp`, now src/kc_perf_overlay.cpp): the theme and HUD
@@ -763,6 +772,11 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       popup's text left its box (wide329 w02, w05); at 21:9 the difficulty list (PAGE / SQUIRE / KNIGHT)
       vanished. `wide_hud` (default false, testing) turns it on in play only, never while the game polls its
       menu input. Doing it right needs placement per HUD movie (the indicator movies' root offset), not per draw.
+    - **Fill to the sides (`ui_wide_fill`): off.** Run wide219c (21:9, 10:40): with HUD-to-sides off in menus
+      the popup is whole (w05), but the Display page footer was still stretched and split: its labels are one
+      text field nearly as wide as the frame, which the fill treats as a background. Off: menu backgrounds stay
+      in the 16:9 middle with black sides; the world still fills the width in play. Menus, movie, cutscene,
+      popup and play otherwise right at 21:9 (w01-w07).
 
 ## Test loop
 

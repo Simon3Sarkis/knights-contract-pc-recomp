@@ -53,7 +53,7 @@ rexglue_setup_target(knightscontract GPU_PLUGINS xenos)
 # xxHash (header only, inlined) for the shader preparation's checks.
 target_include_directories(knightscontract PRIVATE ${REXSDK_DIR}/thirdparty/xxHash)
 if(WIN32)
-    target_link_libraries(knightscontract PRIVATE dbghelp)
+    target_link_libraries(knightscontract PRIVATE dbghelp winmm)
 endif()
 
 if(NOT WIN32 AND TARGET rexruntime)

@@ -5,9 +5,8 @@
 // - the 3D cameras get the wide aspect. KC's field of view is vertical (hx::task::Camera +616, degrees),
 //   so this is Hor+: the same height, more to the sides;
 // - the 2D layer (Scaleform menus, HUD, text) is drawn narrower by the GPU emulation, picked by its vertex
-//   shaders (SDK ui_squeeze_vs / ui_squeeze_x), so it keeps the 16:9 shape in the middle; full-width
-//   backgrounds reach the sides (ui_wide_fill), HUD pieces in the corners keep to the picture's sides
-//   (ui_wide_hud);
+//   shaders (SDK ui_squeeze_vs / ui_squeeze_x), so it keeps the 16:9 shape in the middle (no fill to the
+//   sides, no HUD to the sides by default: NOTES 37);
 // - the frame is shown at the wide shape (present_display_aspect) and drawn with more pixels across
 //   (draw_resolution_scale_x_factor), so it stays sharp.
 // 16:9 (the default, as the console) changes nothing. Shapes narrower than 16:9 (16:10, 4:3) keep the
@@ -131,7 +130,9 @@ bool ApplyWideScreenSettings() {
   rex::cvar::SetFlagByName("draw_resolution_scale_x_factor", std::to_string(a / kGameAspect));
   const bool ok = rex::cvar::SetFlagByName("ui_squeeze_vs", ui) &&
                   rex::cvar::SetFlagByName("ui_squeeze_x", std::to_string(kGameAspect / a)) &&
-                  rex::cvar::SetFlagByName("ui_wide_fill", "true") &&
+                  // No fill to the sides: KC's footers are one text field nearly as wide as the frame, which the
+                  // fill stretched with the backgrounds (wide219c w02); menu backgrounds stay in the middle.
+                  rex::cvar::SetFlagByName("ui_wide_fill", "false") &&
                   rex::cvar::SetFlagByName("present_display_aspect", std::to_string(a));
   REXLOG_INFO("kc: wide picture {:.3f}:1 (3D cameras Hor+, menus and HUD at 16:9){}", a,
               ok ? "" : " - the GPU settings for it are missing");

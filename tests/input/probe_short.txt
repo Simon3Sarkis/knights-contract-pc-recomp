@@ -1,0 +1,11 @@
+# Game thread CPU profile (NOTES 35, kc_probe_frame with the sampler): NEW GAME -> the opening's in-engine
+# scenes (held near 30 like play), about 2.5 minutes of probe lines, then quit.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++22000 press A 150
++3000  press A 150
++150000 snap s01_scene
++0     quit

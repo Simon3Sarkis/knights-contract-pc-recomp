@@ -23,7 +23,14 @@
 #include <map>
 #include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
+
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <dbghelp.h>
+#include <timeapi.h>
 
 #include <rex/cvar.h>
 #include <rex/hook.h>
@@ -37,9 +44,12 @@ REXCVAR_DEFINE_BOOL(kc_probe_frame, false, "Knights Contract",
 
 namespace {
 
-enum Probe { kSleep, kWait, kGpuWait, kClock, kPresent, kUpdate, kFixedDt, kMeasuredDt, kCount };
+enum Probe { kSleep, kWait, kGpuWait, kClock, kPresent, kUpdate, kFixedDt, kMeasuredDt, kSwapWait, kCount };
 const char* kNames[kCount] = {"Sleep", "WaitForSingleObjectEx", "gpu wait", "QPC",        "present",
-                              "frame update", "fixed dt", "measured dt"};
+                              "frame update", "fixed dt", "measured dt", "swap wait"};
+// The game's main thread: the one that measures the frame's delta time (sub_8231CDF8). Its waits are also
+// counted on their own ("MAIN"), so its CPU time per frame = the window minus its waits.
+std::atomic<std::thread::id> g_main_thread{};
 std::atomic<uint32_t> g_main{0};  // hx::System::Main, from the frame update
 uint8_t* g_base = nullptr;          // guest memory, from the same hook
 
@@ -52,6 +62,7 @@ struct Stats {
 
 std::mutex g_mutex;
 std::array<Stats, kCount> g_stats;
+std::array<Stats, kCount> g_main_stats;
 std::chrono::steady_clock::time_point g_window_start = std::chrono::steady_clock::now();
 
 char buf_main[128];
@@ -59,8 +70,10 @@ char buf_main[128];
 void Flush(std::chrono::steady_clock::time_point now) {
   const double window = std::chrono::duration<double, std::milli>(now - g_window_start).count();
   std::string line = "kc probe " + std::to_string(int(window)) + " ms:";
-  for (int i = 0; i < kCount; ++i) {
-    Stats& s = g_stats[i];
+  for (int j = 0; j < 2 * kCount; ++j) {
+    const int i = j % kCount;
+    if (j == kCount) line += " || MAIN";
+    Stats& s = j < kCount ? g_stats[i] : g_main_stats[i];
     if (!s.calls) continue;
     char buf[96];
     std::snprintf(buf, sizeof(buf), " | %s %llu calls %.1f ms", kNames[i], (unsigned long long)s.calls, s.ms);
@@ -118,6 +131,13 @@ struct Scope {
     s.ms += std::chrono::duration<double, std::milli>(now - start).count();
     ++s.callers[lr];
     if (arg != INT64_MIN) ++s.args[arg];
+    if (std::this_thread::get_id() == g_main_thread.load(std::memory_order_relaxed)) {
+      Stats& m = g_main_stats[probe];
+      ++m.calls;
+      m.ms += std::chrono::duration<double, std::milli>(now - start).count();
+      ++m.callers[lr];
+      if (arg != INT64_MIN) ++m.args[arg];
+    }
     if (now - g_window_start > std::chrono::seconds(2)) Flush(now);
   }
 };
@@ -163,7 +183,77 @@ REX_HOOK_RAW(sub_8226D448) {
   __imp__sub_8226D448(ctx, base);
 }
 
+// CPU sampler: every ~1 ms the game thread is paused for a moment and its host instruction pointer kept;
+// every 2 s the samples are named by function (the build's symbols: guest functions are sub_XXXXXXXX), so the
+// log says where the game thread's CPU time goes ("kc probe cpu").
+namespace {
+std::atomic<bool> g_sampler_started{false};
+void SamplerThread(DWORD tid) {
+  HANDLE thread = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE, tid);
+  if (!thread) return;
+  HANDLE process = GetCurrentProcess();
+  SymSetOptions(SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS);
+  SymInitialize(process, nullptr, TRUE);
+  std::map<DWORD64, uint64_t> hist;
+  uint64_t total = 0;
+  auto start = std::chrono::steady_clock::now();
+  timeBeginPeriod(1);
+  while (REXCVAR_GET(kc_probe_frame)) {
+    if (SuspendThread(thread) != DWORD(-1)) {
+      CONTEXT c{};
+      c.ContextFlags = CONTEXT_CONTROL;
+      if (GetThreadContext(thread, &c)) {
+        ++hist[c.Rip];
+        ++total;
+      }
+      ResumeThread(thread);
+    }
+    Sleep(1);
+    const auto now = std::chrono::steady_clock::now();
+    if (now - start < std::chrono::seconds(2)) continue;
+    std::map<std::string, uint64_t> by_name;
+    alignas(SYMBOL_INFO) char buf[sizeof(SYMBOL_INFO) + 256];
+    for (auto& [rip, n] : hist) {
+      auto* sym = reinterpret_cast<SYMBOL_INFO*>(buf);
+      sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+      sym->MaxNameLen = 255;
+      DWORD64 disp = 0;
+      by_name[SymFromAddr(process, rip, &disp, sym) ? std::string(sym->Name) : "?"] += n;
+    }
+    std::vector<std::pair<uint64_t, std::string>> top;
+    for (auto& [name, n] : by_name) top.push_back({n, name});
+    std::sort(top.rbegin(), top.rend());
+    std::string line = "kc probe cpu " + std::to_string(total) + " samples:";
+    for (size_t k = 0; k < top.size() && k < 16; ++k) {
+      char b[160];
+      std::snprintf(b, sizeof(b), " | %s %.1f%%", top[k].second.c_str(), 100.0 * top[k].first / std::max<uint64_t>(total, 1));
+      line += b;
+    }
+    REXLOG_INFO("{}", line);
+    hist.clear();
+    total = 0;
+    start = now;
+  }
+  timeEndPeriod(1);
+  CloseHandle(thread);
+}
+}  // namespace
+
 REX_HOOK_RAW(sub_8231CDF8) {
+  if (REXCVAR_GET(kc_probe_frame)) {
+    if (!g_sampler_started.exchange(true)) {
+      std::thread(SamplerThread, GetCurrentThreadId()).detach();
+    }
+    g_main_thread.store(std::this_thread::get_id(), std::memory_order_relaxed);
+    g_base = base;
+    g_main.store(ctx.r3.u32, std::memory_order_relaxed);
+  }
   Scope scope(kMeasuredDt, ctx.lr, 0, false);
   __imp__sub_8231CDF8(ctx, base);
+}
+
+// The wait for the previous frame's swap (asks the graphics library, sub_82484F60, with Sleep(1) between).
+REX_HOOK_RAW(sub_82257DE0) {
+  Scope scope(kSwapWait, ctx.lr, 0, false);
+  __imp__sub_82257DE0(ctx, base);
 }
