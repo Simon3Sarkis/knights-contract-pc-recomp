@@ -104,9 +104,12 @@ The owner's order (2026-12-18), with status:
    NEW GAME's first mission (103) into mission n (`sub_8221EC20`); every episode's start mission is listed in
    NOTES 38. A tour of 8 episodes (2004 ... 6009, 1005) loaded each one without errors. The first tour script
    opened the Witchcraft / map menus (BACK); it is being run again with a fixed script (ep*b).
-8c. **Offline-shader switches to try (SDK offline-shaders 02d9211a, after 60 FPS):** merge it, then a cold run with
-   `vulkan_offline_ps_inputs_from_vs` and `param_gen_variants` on (the SDK measured -4/-5% GPU in the title,
-   -3/-8% in menus, for 60% more prepared libraries and ~1 s more start-up prep); decide for KC.
+8c. **Offline-shader switches to try (SDK offline-shaders up to 449baf3c, after 60 FPS):** merge it, then a cold
+   run with all three on: `vulkan_offline_ps_inputs_from_vs`, `vulkan_offline_param_gen_variants`,
+   `vulkan_offline_vertex_fetch_baked`. On its KC test copy the SDK session measured (4090, 3x, SDK NOTES
+   7ac84ea6): main pass equal to stock or 1-2% under in title / menu, +2.5% in movie and cutscene (without the
+   switches the offline path was 3-7% over stock); pictures the same; 10,763 libraries at start instead of
+   5,223 (3.2 s on 24 threads); 14 made in play either way (at most 2.7 ms). Decide for KC from our own run.
 9. **Owner play checks** when a person's eyes are needed.
 
 ## 5. Stage C: Steam Deck, locked 60
