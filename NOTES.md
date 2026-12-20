@@ -981,6 +981,11 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       libraries made while playing (6.5 s in all, 24-199 ms each, all with the `00064000`/`00060000` key
       variants) against 7 (0.04 ms) in coldday1. So for KC the switches add stalls: they stay off (KC's
       defaults), told to the SDK session. Which switch makes the unprepared variants is not split out.
+    - `coldfinal` (build of 19:40, everything at its defaults: 60 FPS, `wide_hud` on, 16:9, offline switches off;
+      cold cache): 43,980 frames, 9 hitches (boot 2, menu 1, opening 1, play 5), worst 146 ms (boot), 96 ms
+      (play); 0 pipelines built, 7 libraries made while playing (as coldday1), no errors. Play 60.0 FPS (avg
+      16.66 ms, worst 18 ms in most 40-frame blocks), cutscenes ~31. Pictures: dialogue, walking, the item popup
+      as before. The final check of the finish list.
 
 ## Test loop
 

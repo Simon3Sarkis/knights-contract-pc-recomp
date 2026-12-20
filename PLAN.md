@@ -106,6 +106,8 @@ The owner's order (2026-12-18), with status:
    all three on (`coldos1`, NOTES 39): 40 hitches against 17, worst 1.5 s; 90 fragment shader libraries made while
    playing (6.5 s) against 7 (0.04 ms). The SDK session's numbers (main pass 1-2% under stock in menus) don't
    pay for that here. Off in KC (the SDK defaults); told the SDK session.
+8d. **Final check (2026-12-19): done.** One cold run with every default (`coldfinal`, NOTES 39): play 60 FPS,
+   9 hitches in 14 min (worst 146 ms at boot), nothing built while playing, no errors.
 9. **Owner play checks** when a person's eyes are needed.
 
 ## 5. Stage C: Steam Deck, locked 60

@@ -24,11 +24,16 @@ European disc, version 0.0.0.3) into a native Windows program, built with a fork
 
 ## Where it stands
 
-- The menus, saving and loading, the cutscenes and the first stage work. Later stages haven't been
-  checked yet.
+- The menus, saving and loading, the cutscenes and the first stage work. A start in each later episode
+  (2004 to 6009, 1005) loads and plays.
 - The installer works.
 - Shaders are ready ahead of time.
 - Higher resolutions render without the edge lines.
+- **60 FPS by default.** The game keeps its speed: walking, timers and the camera were checked against 30.
+  Cutscenes keep their own 30. PC SETTINGS > Performance > Frame rate switches between 60 and 30 (30 is the
+  console).
+- Wide screens: at 21:9 and 32:9 the world is wider, menus stay in the middle, and the play HUD's corner
+  pieces sit at the screen's corners.
 - PC SETTINGS and EXIT GAME are in the title and pause menus.
 - Keyboard and mouse, the mouse in menus, and keyboard prompts are in.
 
