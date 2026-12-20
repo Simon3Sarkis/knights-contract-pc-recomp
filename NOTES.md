@@ -1177,6 +1177,16 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       d2cf6f83, 7ecb539e) cherry-picked onto SDK `knightscontract` (baea1c75; conflict in
       render_target/cache.cpp resolved by taking the incoming cvar block and skip block). Deck A/B `kcskip1`
       running (A default, B `--rt_skip_overwritten_transfers=true`, deck_2004 + --kc_start_mission=2004).
+    - **Play-only fence sleep recheck (kcps1, 2026-12-20 12:56, deck_2004 + kc_start_mission=2004, set
+      kc_fence_wait_pause_us 50 1.5 s after the play phase starts):** A 52.8 FPS / 60-held 0% / CPU 2511 MHz /
+      GPU 1572 MHz 99% / 14.5 W, B 50.6 / 0% / 2569 MHz / 1573 MHz 100% / 14.4 W: no benefit in this GPU-bound
+      scene (the pause only helps CPU-bound scenes), stays -1.
+
+49. **PC (RTX 4090) episode 2004 baseline and VRAM (2026-12-20 13:24, `kc_vram1`, deck_2004 + start_mission
+    2004, after_create save, PC defaults = host/FBO path):** **play 60.0 FPS, 98% of 2 s windows at 60** (worst
+    frame 52.1 ms), so the 48-54 FPS 2004 limit is the Deck's GPU only. GPU memory (Windows counters): dedicated
+    VRAM peak **1400 MB** (median 1328), shared 83 MB; process working set ~6.99 GB / private ~7.18 GB from
+    6.6 s on (constant; much larger than Forza's 1.86 / 2.9 GB).
 
 ## Test loop
 
