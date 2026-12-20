@@ -987,6 +987,20 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       16.66 ms, worst 18 ms in most 40-frame blocks), cutscenes ~31. Pictures: dialogue, walking, the item popup
       as before. The final check of the finish list.
 
+40. **Glitch sweep at defaults (owner's focus 20:40, item 1; build of 20:42, 4090).** 16:9 and 21:9, same saves.
+    - `sw_wide_169` / `_219` (tests/input/wide_check.txt): the title menu, the storybook opening, the first
+      stage with the Immortality popup. The script's later steps ran past its 300 s limit (written for an
+      older menu flow), so its last three pictures are missing; what it reached matches between the shapes.
+    - `sw_ep6009_169` / `_219` (stage_tour.txt, episode 6009, the boss fight): cutscene with subtitles, play
+      with the gauges, the witchcraft icons, the boss gauge, a tutorial hint, the DEFEATED box, the Witchcraft
+      page. 16:9 as before. 21:9: gauges and icons at the corners whole, hint and boss gauge in the 16:9
+      middle, the cutscene Hor+; no flicker, wrong colours, split or stretched pieces in the 24 pictures. The
+      21:9 run spent its second half on the Witchcraft page (its START + B pairs fell out of step with the
+      hints: the script, not the game).
+    - Seen, not a glitch: at 21:9 the Witchcraft and pause pages keep the 16:9 shape and the live world shows
+      at the sides (ui_wide_fill off, NOTES 37: the fill split the Display page's footer).
+    - Shader stutter (item 2): coldfinal (NOTES 39) at defaults built nothing while playing.
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.
