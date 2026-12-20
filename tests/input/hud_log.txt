@@ -11,6 +11,6 @@
 +12000 snap h012
 +0     press START 150
 +15000 snap h027
-+0     set debug_log_ui_extents 400
++0     set debug_log_ui_extents 600
 +500   snap h028_logged
 +0     quit

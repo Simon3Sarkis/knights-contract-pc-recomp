@@ -818,6 +818,21 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
         which subtract _deltaTimeRatio (main + 0x150F8, frame time / (1/30): 0.5 at 60 FPS) or a per-object
         time scale (sub_821BFC88 -> +16) each frame, not 1. And the tutorial hint ("Weak Attacks") appeared
         3-5 s after the popup closed in all four 30 / 60 runs (ps30, ps60, cam30, cam60).
+      - **Control runs and the fix (18:31-19:22):** cam30b/c and cam60b/c (two more of each) put all three 30s
+        together and all three 60s together: the difference is real, not run-to-run. The dense runs
+        (tests/input/timing_dense.txt, snaps every 250 ms; dense30 / dense60) show it: after the right stick is let
+        go the camera at 30 keeps turning for a while (into the tree's branches), at 60 it stops at once (close
+        behind Heinrich). The camera task's frame step is right at 60 (kc_probe_camera, camprobe60: task + 12 =
+        0.0165 s in play, 0.033 at 30), so its blend is fine; the turn speed is not: sub_8239AF90 does
+        speed += (stick x rate - speed) x k per frame, k = task + 1888 (copied from the camera parameters by
+        sub_823934C8), so the speed rises and dies away twice as fast in time. **kc_camera_time_fix** (on; only
+        with kc_frame_rate 60): k' = 1 - (1 - k)^r for the frame's time ratio r (_deltaTimeRatio, main + 0x150F8).
+        dense60fix: the camera ends on the 30 run's door view (dense60 faced the wall close up); at 30 it still
+        turns a little further (into the branches), so a smaller per-frame step may remain.
+      - Subtitle and tutorial hint: Minukelsus' line ends and the "Weak Attacks" hint comes 0.25-0.5 s sooner at
+        60 (dense30 a13 / a14 against dense60 a13); not found yet.
+      - The Frame rate row works (run pcfr): PC SETTINGS > Performance > Frame rate 30 FPS / 60 FPS, X, "Apply
+        these settings?" Yes: "Options: kc_frame_rate = 60 applied now".
     - 60 FPS risk list: sub_821BF220 / sub_82268218 turn script seconds into frame counts (x frameRate);
       sub_822A5D08 clamps a step to [1/frameRate, 1/(frameRate - 6)]; per-task steps use dt and dt x frameRate
       (sub_829C05D8, sub_829F91B0), right at any rate while frameRate stays 30.
@@ -923,6 +938,13 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
         itself out wider. The test: SDK `ui_wide_hud_by_origin` (each Scaleform element goes to its side by the
         origin of its matrix, c3.x for :t, so a text field's glyphs move together), on with KC's `wide_hud`;
         tests/input/hud_edges.txt at 21:9 off / on (hud219_false / _true).
+      - Results: hud219_true moved nothing (KC set ui_wide_hud only in the camera projection build, which runs
+        when a camera changes, so in play it stayed off; now once a frame, kc::WideHudTick). Then hud219_on /
+        hud329_on: by origin the gauge came apart (its bar's origin is at the left and went to the side, its
+        thorn frame's origins are near the middle and stayed) and the bottom-right icons didn't move. Then by
+        region (SDK ui_wide_hud_regions, KC: L 0,0-0.42,0.37 and 0,0-0.25,0.76, R 0.74,0.62-1,1; hudr219 /
+        hudr329): the same, so the frame's and icons' draws reach outside those boxes. Next: their real boxes
+        (debug_log_ui_extents, live now; the input script's set didn't take before: no .lifecycle), run hudlog2.
 
 39. **Hitches, cold and warm (owner's day list item 2, 2026-12-19, build of 15:01, 4090, both slots, nothing else
     running).** `coldday1` = tests/input/tour_play.txt (boot, menus, opening, cutscenes, first stage, 10 min seeded
