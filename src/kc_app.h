@@ -63,10 +63,12 @@ class KnightsContractApp : public rex::ReXApp {
       if (!rex::cvar::HasNonDefaultValue("user_data_root")) paths.user_data_root = exe_dir / "userdata";
       if (!rex::cvar::HasNonDefaultValue("cache_root")) paths.cache_root = paths.user_data_root / "cache";
     }
-    if (const char* data = std::getenv("RECOMPLAUNCHER_DATA"); data && *data) {
-      const std::filesystem::path data_dir = std::filesystem::u8path(data);
+    if (const std::filesystem::path data_dir = DataFolder(); !data_dir.empty()) {
       if (!rex::cvar::HasNonDefaultValue("user_data_root")) paths.user_data_root = data_dir;
       if (!rex::cvar::HasNonDefaultValue("cache_root")) paths.cache_root = data_dir / "cache";
+      // Logs too (and the settings file, UserSettingsPath): nothing beside the program, which an update
+      // replaces and which a Linux AppImage keeps in usr/bin (RecompLauncher's "Where your game writes").
+      paths.log_root = data_dir / "logs";
     }
     if (!IsScriptedRun()) {
       paths.config_path = UserSettingsPath();
@@ -83,7 +85,7 @@ class KnightsContractApp : public rex::ReXApp {
       rex::cvar::SetFlagByName("mnk_mode", "false");
     }
     paths.game_data_root = kc::FindGame(exe_dir);
-    if (!kc::RunSetup(exe_dir, IsScriptedRun(), &paths.game_data_root)) std::exit(0);
+    if (!kc::RunSetup(exe_dir, IsScriptedRun(), &paths.game_data_root, paths.cache_root)) std::exit(0);
   }
 
   // Just the game's name: no version, build or other numbers (the owner's ask).
@@ -197,7 +199,18 @@ class KnightsContractApp : public rex::ReXApp {
 
  private:
   static bool IsScriptedRun() { return !rex::cvar::Query<std::string>("input_script").empty(); }
+  // One folder for everything the game writes (saves, settings, shaders, logs), when one is given:
+  // RecompLauncher's RECOMPLAUNCHER_DATA, else KNIGHTSCONTRACT_DATA (the Linux AppImage's AppRun sets it
+  // to ~/.local/share/knightscontract when the image runs on its own, mounted read-only). Empty = none.
+  static std::filesystem::path DataFolder() {
+    for (const char* name : {"RECOMPLAUNCHER_DATA", "KNIGHTSCONTRACT_DATA"}) {
+      if (const char* data = std::getenv(name); data && *data) return std::filesystem::u8path(data);
+    }
+    return {};
+  }
+  // Beside the program; with a data folder (RecompLauncher's: recomplauncher.json `config`), there.
   static std::filesystem::path UserSettingsPath() {
+    if (const std::filesystem::path data = DataFolder(); !data.empty()) return data / "knightscontract.user.toml";
     return rex::filesystem::GetExecutableFolder() / "knightscontract.user.toml";
   }
 

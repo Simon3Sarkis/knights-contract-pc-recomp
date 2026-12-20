@@ -110,8 +110,8 @@ The owner's order (2026-12-18), with status:
 8d. **Final check (2026-12-19): done.** One cold run with every default (`coldfinal`, NOTES 39): play 60 FPS,
    9 hitches in 14 min (worst 146 ms at boot), nothing built while playing, no errors.
 8e. **RecompLauncher ready (owner, 2026-12-19; _shared/RECOMPLAUNCHER-TASK.md). Done, not released.**
-   `packaging/recomplauncher.json` (one `game` input, ISO or folder, `check.ids` 4E4D0821; `start` with
-   `--kc_setup=false`; `config` = knightscontract.user.toml with `game_path` game_data_root; settings = the PC
+   `packaging/recomplauncher.json` (one `game` input, ISO or folder, `check.ids` 4E4D0821; `start` with no
+   arguments; `prepare` = `--kc_prepare=true` (the shaders compiled in Easy Setup, NOTES 42); `config` = knightscontract.user.toml with `game_path` game_data_root; settings = the PC
    SETTINGS rows; saves `{data}`; logs; actions; exit codes), checked by `tools/check_manifest.py` (the schema,
    no packages). Code (opt-in, nothing changes without the variables): RECOMPLAUNCHER_DATA = saves, its
    cache\ = shaders; RECOMPLAUNCHER set = the setup window installs in place, no shortcuts (SDK
@@ -119,8 +119,12 @@ The owner's order (2026-12-18), with status:
    prompts. `tools/make_release.ps1` -> dist\knightscontract-v0.1.0-windows-x64.zip (23.8 MB, the manifest at
    its top). `tools/test_recomplauncher.ps1` (run rltest, 4090): saves, cache and logs in {install}, the game
    found from the settings file, nothing written outside. Not done: a run in the real launcher, the setup
-   window's in-place path (Easy Setup skipped) on screen, `dumps` (needs Redump values), `prepare`, the
-   catalog badge (no listing yet).
+   window's in-place path (Easy Setup skipped) on screen, `dumps` (needs Redump values), the catalog badge (no
+   listing yet).
+8f. **Native Linux build (owner, 2026-12-19, RECOMP_BRIEF Stage C; NOTES 43). Built, not measured on the Deck.**
+   WSL Ubuntu 24.04, x86-64-v3; `tools/make_release_linux.sh` -> knightscontract-v0.1.0-linux-x86_64.tar.gz
+   (checked: starts from anywhere, finds the disc, writes only to {data} under the launcher). Left: the AppImage
+   (needs the AppImage runtime file: asked), the Deck's native FPS / W and first cold boot (after Top Spin 3).
 9. **Owner play checks** when a person's eyes are needed.
 
 ## 5. Stage C: Steam Deck, locked 60

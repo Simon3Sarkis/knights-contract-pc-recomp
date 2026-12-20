@@ -29,11 +29,22 @@
   ],
   "start": {
     "program": [
-      "knightscontract.exe"
+      "knightscontract.exe",
+      "knightscontract-x86_64.AppImage",
+      "knightscontract"
+    ]
+  },
+  "prepare": {
+    "program": [
+      "knightscontract.exe",
+      "knightscontract-x86_64.AppImage",
+      "knightscontract"
     ],
     "args": [
-      "--kc_setup=false"
-    ]
+      "--kc_prepare=true",
+      "--game_data_root={input:game}"
+    ],
+    "label": "Shaders for your graphics card"
   },
   "config": [
     {
@@ -41,7 +52,7 @@
       "format": "toml",
       "file": [
         {
-          "path": "{install}/knightscontract.user.toml"
+          "path": "{data}/knightscontract.user.toml"
         }
       ],
       "game_path": "game_data_root"
@@ -58,7 +69,7 @@
     ],
     "logs": [
       {
-        "path": "{install}/logs"
+        "path": "{data}/logs"
       }
     ]
   },
@@ -82,6 +93,12 @@
   "system": {
     "windows": {
       "version": "10",
+      "graphics": {
+        "vulkan": "1.1"
+      }
+    },
+    "linux": {
+      "glibc": "2.39",
       "graphics": {
         "vulkan": "1.1"
       }

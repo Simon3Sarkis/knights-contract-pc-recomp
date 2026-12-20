@@ -1001,6 +1001,95 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       at the sides (ui_wide_fill off, NOTES 37: the fill split the Display page's footer).
     - Shader stutter (item 2): coldfinal (NOTES 39) at defaults built nothing while playing.
 
+41. **Cold stage tour, every later episode on an empty cache (coordinator 21:20: zero builds in play on a
+    first cold boot; build of 22:26, 4090).** `work/runs_coldtour.ps1` / `_coldtour2.ps1`: stage_tour.txt per
+    episode with `--kc_start_mission`, each from an empty cache with the driver's cache off (cold_run.ps1).
+    - First pass (`ct<m>`, 6 of 8 episodes before I stopped it for the fix): 0 pipelines built, 0 held, but two
+      episodes made **vertex libraries while playing**: 4001 (15, 2.6 s in all, up to 753 ms each) and 2004
+      (24, 93 ms). All 25 costly ones had one user clip plane in their key (bit 25 of the low word:
+      `000000C00200007F`, water and mirror draws); start-up prediction (GetOfflinePredictedModifications) only
+      makes the no-plane variant. The other 7 per run are fragment-output parts of 0.0 ms.
+    - Fix: SDK `vulkan_offline_clip_plane_variants` (0 = stock; KC sets 1, the only count the game uses):
+      every vertex shader also gets its 1...N plane libraries at start, triangle lists only. +504 libraries
+      (5,223 -> 5,727), start-up preparation 1.9 -> 2.2 s (cu2004; cu4001 took 16 s, the first start after the
+      build with Top Spin 3 recording pipelines beside it).
+    - Second pass (`cu<m>`, all 8 episodes, each on an empty cache): **0 pipelines built, 0 held, nothing made
+      in play.** The only parts made after start are 7 fragment-output libraries per run, all in the first second
+      of boot before the title (0.01 ms each: a link of the render-target formats, nothing compiled). Hitches in
+      play: 1 in all 8 (cu2004, 271 ms, the GPU thread waiting for the game's commands, not a shader); worst
+      frame otherwise 35-48 ms. cu1005 ran beside my WSL build (CPU load), still 0 hitches.
+      | episode | 4001 | 2004 | 3002 | 5002 | 5012 | 6001 | 6009 | 1005 |
+      |---|---|---|---|---|---|---|---|---|
+      | play hitches (ct -> cu) | 21 -> 0 | 20 -> 1 | 20 -> 0 | 20 -> 0 | 20 -> 0 | 22 -> 0 | - -> 0 | - -> 0 |
+      Pictures (cu*): no glitch seen; the script's presses fall out of step in several (menu pages, a GAME
+      OVER in 3002), and 6001 ends on the level's own wide shot of the lava cliff.
+    - **A test tool cost the episodes' hitches:** in every `ct` run, play had a ~200 ms hitch every 4-5 s
+      (600 ms on the Deck, run dk2004nm). `kc_start_mission` scanned all guest memory for the episode tables
+      every 5 s for the whole run. It now stops after both mission jumps (kc_stage.cpp). Players never had it
+      (the scan only runs with kc_start_mission or kc_log_episodes). Play hitches: 4001 21 -> 0, 2004 20 -> 1
+      (271 ms, the GPU thread waiting for commands: the game, not a shader).
+
+42. **First start on the Steam Deck: 2.5 minutes before the first frame, now a setup step (RecompLauncher).**
+    - Every cold Deck run (deckcold1, deckcold2, dkinput_a1: no shader cache, Mesa's cache off or not yet
+      holding these shaders) prepared the 5,223 start-up libraries in 153-155 s on 6 threads before the first
+      frame, with nothing on screen. Warm: 3.4 s. PC: 2 s. KC's own setup window already compiles them in its
+      "Compiling shaders" step (a progress bar), but a RecompLauncher copy skipped all of it (the manifest
+      passed `--kc_setup=false`).
+    - Now: the manifest's `prepare` step runs `knightscontract.exe --kc_prepare=true
+      --game_data_root={input:game}` in Easy Setup. It checks exactly that copy (a wrong one prints
+      `wrong-input game <reason>`), runs the setup's shader step without a window, and prints `progress <0-1>
+      <text>` lines at most twice a second. gpu.txt goes next to the launcher's shader cache
+      ({data}\cache), so its "Shader cache" clear action also redoes the step. `start` has no arguments now: a
+      launcher copy whose graphics card or driver changed, or whose cache was cleared, gets the "Compiling
+      the game's shaders" window before play (RunSetup, as for an installed copy).
+    - Measured: Deck, cold, Mesa's cache off (dkprep1, tools/deck/prepare.sh): exit 0 after 189 s, 5,727
+      libraries, gpu.txt names RADV VANGOGH. PC: about 3 s. Output: Windows, all lines; the Deck under Proton's
+      `wine` directly, 73 lines, exit 0; under `proton run` none (its steam.exe wrapper drops the program's
+      stdout: only our test tool starts it that way).
+    - RecompLauncher imitation on the release zip (rltest, 4090, tools/test_recomplauncher.ps1 now runs the
+      prepare step first): 4 s, 7 progress lines ending "progress 1 Shaders compiled for your graphics card",
+      gpu.txt in {data}\cache; the scripted save run and the plain start (no arguments): saves, cache, logs
+      and the settings file all in {data} (NOTES 43), the game found from the settings file, no shader window
+      on the start after it, nothing written outside {install}.
+    - My mistake while testing: a first `--kc_prepare` test with a missing path fell back to the `game` folder
+      next to the dev build (FindGame) and compiled into `Documents\knightscontract\cache` (the 4090, ~3 s, no run
+      slot). I removed the gpu.txt it wrote; the pipeline file there was rewritten with the same shaders. The
+      step now uses only the path it's given.
+
+43. **Native Linux build (owner, 2026-12-19: every port ships one for Linux and the Steam Deck, not Proton).**
+    Top Spin 3's / FIFA Street 3's route: `tools/wsl_sync.sh` -> /root/kc in WSL Ubuntu 24.04 (sources, config,
+    generated code, Default.xex only), `cmake --preset linux-amd64-relwithdebinfo -DCMAKE_C_FLAGS=-march=x86-64-v3
+    -DCMAKE_CXX_FLAGS=-march=x86-64-v3` (Clang 20; the Deck's Zen 2 has AVX2). Port changes: kc_stage's scan reads
+    /proc/self/maps; kc_probe's stack sampler is Windows only; the SDK's `SDLAudioDriver::frame_frequency_` is
+    `static constexpr` (a `static const` used by reference had no definition: the one Linux link error).
+    Binary: RUNPATH `$ORIGIN`, glibc symbols up to 2.38 (the manifest says the build machine's 2.39).
+    - Release: `tools/make_release_linux.sh` -> dist/knightscontract-v0.1.0-linux-x86_64.tar.gz (26 MB): AppRun,
+      knightscontract + its two libraries, knightscontract.toml, recomplauncher.json, README, VERSION,
+      portable.txt, knightscontract.desktop + .png (our own plain icon, no game art), licences. With
+      `RUNTIME=<AppImage type-2 runtime>` it also packs the same folder as the AppImage (mksquashfs is there; the
+      runtime isn't on this PC). The manifest: `start` / `prepare` programs `knightscontract.exe`,
+      `knightscontract-x86_64.AppImage`, `knightscontract`; `system.linux` glibc 2.39, Vulkan 1.1.
+    - Writes (RecompLauncher's rules for an AppImage): with RECOMPLAUNCHER_DATA, saves, shaders, the settings
+      file (`{data}/knightscontract.user.toml`, the manifest's `config`) and logs (`{data}/logs`, SDK
+      `PathConfig::log_root`) all go to the data folder, on Windows too. An AppImage run on its own (mounted
+      read-only) gets KNIGHTSCONTRACT_DATA = ~/.local/share/knightscontract from its AppRun.
+    - Checked in WSL (no GPU needed): the tarball unpacked to /tmp, `AppRun --kc_check_setup=true` started from
+      `/`: exit 0, "Ready: Knights Contract (Europe), version 0.0.0.3". With the launcher's variables: the log
+      in {data}/logs, nothing new beside the program.
+    - Deck package: `tools/make_deck_package_linux.sh` -> dist/knightscontract-deck-linux (218 MB),
+      `tools/deck/run_native.sh` (links the Proton package's game/). Not measured on the Deck yet (Top Spin 3's
+      turn).
+
+44. **Wide key prompts at 16:9 and 21:9 (coordinator 23:00, after Forza 3's [Enter] keycap overlapped its
+    words).** KC has no keycap pictures: keyboard prompts are the key's name in the game's own amber text tags
+    (NOTES 29), so the game's text layout places them like any word. Runs keys_hint_169 / _219 (hud_edges.txt,
+    --kc_prompts=keyboard): the Immortality popup ("Rapidly press [Space]", "[Tab] Close"), the grab hint
+    ("[Space] [F] [Left Click] [Right Click] while"), the combo list's right-aligned key rows and "[WASD] Scroll
+    [Tab] Close" footer: one space between keys and words, on the text's own line, the same at both shapes. Esc
+    shows in menu footers with the mouse menu ("[Esc] Back", prompts_kb1); Enter and Shift are second binds or
+    unused by default, same font. Nothing to fix. (keys_menu_169 / _219: prompts_kb.txt fell out of step with the
+    newer menu flow and went into NEW GAME.)
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.

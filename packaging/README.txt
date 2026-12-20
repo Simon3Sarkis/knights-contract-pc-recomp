@@ -10,9 +10,10 @@ You need your own copy of the game. No game files are included.
 
 With RecompLauncher
 -------------------
-Add the game and pick your disc image (.iso) or game folder when asked; then Play. The launcher keeps
-the saves and the shader cache in its own data folder for this game, and its Settings page has the same
-options as PC SETTINGS.
+Add the game and pick your disc image (.iso) or game folder when asked. Setting up compiles the game's
+shaders for your graphics card (seconds on a gaming PC, about three minutes on a Steam Deck), so
+play never stops to build one; then Play. The launcher keeps the saves and the shader cache in its own
+data folder for this game, and its Settings page has the same options as PC SETTINGS.
 
 On its own
 ----------

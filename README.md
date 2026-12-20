@@ -44,10 +44,12 @@ Details are in [PLAN.md](PLAN.md), [NOTES.md](NOTES.md) and [docs/PARITY.md](doc
 The port is ready for [RecompLauncher](https://recomplauncher.com): every release zip
 (`knightscontract-vX-windows-x64.zip`, made by `tools/make_release.ps1`) carries
 [`packaging/recomplauncher.json`](packaging/recomplauncher.json) at its top. The launcher checks your disc
-(title ID 4E4D0821), starts the game with it and shows PC SETTINGS' options on its Settings page. Started by
+(title ID 4E4D0821), compiles the game's shaders for your graphics card as its setup step (`prepare`), starts
+the game with it and shows PC SETTINGS' options on its Settings page. Started by
 the launcher, the game keeps saves and shaders in the launcher's data folder (`RECOMPLAUNCHER_DATA`), never
 copies itself or makes shortcuts, starts full screen in Big Picture and shows your controller's prompts
-first. Without the launcher nothing changes. Not in the launcher's catalog yet, and no release yet.
+first. Without the launcher nothing changes. A native Linux build (no Proton) is
+made by `tools/make_release_linux.sh` in WSL (a tarball now, the AppImage next). Not in the launcher's catalog yet, and no release yet.
 
 ## Bring your own game
 

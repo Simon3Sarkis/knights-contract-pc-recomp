@@ -20,6 +20,7 @@
 #include "kc_install.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <cwchar>
 #include <cstdlib>
@@ -43,6 +44,9 @@
 REXCVAR_DEFINE_BOOL(kc_setup, true, "Knights Contract",
                     "Show the setup window (disc, install location, shortcuts) when no playable game is "
                     "found, and after a port update that has to redo part of the install");
+REXCVAR_DEFINE_BOOL(kc_prepare, false, "Knights Contract",
+                    "RecompLauncher's setup step (recomplauncher.json prepare): compile the game's shaders "
+                    "with no window, print progress lines, then exit (0 = done)");
 REXCVAR_DEFINE_BOOL(kc_setup_force, false, "Knights Contract/Debug",
                     "Tests: show the setup window even when a playable game is found");
 REXCVAR_DEFINE_BOOL(kc_match_display_resolution, true, "Knights Contract",
@@ -60,7 +64,7 @@ namespace setup = rex::ui::setup;
 
 #if !REX_PLATFORM_WIN32
 
-bool RunSetup(const fs::path&, bool, fs::path*) {
+bool RunSetup(const fs::path&, bool, fs::path*, const fs::path&) {
   return true;
 }
 void ApplyGameIcon(void*) {}
@@ -154,16 +158,21 @@ setup::DiscCheck CheckDisc(const fs::path& path) {
 
 // The driver-side step: the installed exe prepares the game's shaders and builds every pipeline
 // (headless, the SDK's --build_shaders with a progress file; that run also writes the icon), then the
-// graphics card and driver they were built for go to gpu.txt.
-setup::Step ShaderStep(const fs::path& install) {
+// graphics card and driver they were built for go to gpu.txt (in gpu_dir: the install folder, or for a
+// RecompLauncher copy its shader cache folder, so clearing the cache there redoes this step).
+setup::Step ShaderStep(const fs::path& install, const fs::path& gpu_dir,
+                       std::vector<std::string> extra_args = {}) {
   return {"Compiling shaders", 2.0, [=](setup::StepContext& ctx) {
             const fs::path exe = install / kExeName;
             const fs::path progress = install / "setup_progress.txt";
             std::error_code ec;
             fs::remove(progress, ec);
             ctx.Detail("Reading the game's shaders");
+            std::vector<std::string> args = {"--build_shaders=true",
+                                             "--shader_build_progress_file=" + rex::path_to_utf8(progress)};
+            args.insert(args.end(), extra_args.begin(), extra_args.end());
             std::string error = setup::RunProgram(
-                exe, {"--build_shaders=true", "--shader_build_progress_file=" + rex::path_to_utf8(progress)},
+                exe, args,
                 install, ctx, [&]() {
                   uint64_t done, total;
                   ReadProgress(progress, &done, &total);
@@ -175,7 +184,8 @@ setup::Step ShaderStep(const fs::path& install) {
             fs::remove(progress, ec);
             if (!error.empty()) return error;
             const std::string gpu = setup::GpuFingerprint();
-            if (FILE* f = rex::filesystem::OpenFile(install / kGpuFile, "wb")) {
+            fs::create_directories(gpu_dir, ec);
+            if (FILE* f = rex::filesystem::OpenFile(gpu_dir / kGpuFile, "wb")) {
               fprintf(f, "%s\n", gpu.c_str());
               fclose(f);
             }
@@ -225,7 +235,7 @@ std::vector<setup::Step> MakeSteps(const setup::Choices& c, const fs::path& exe_
                        return setup::ExtractDiscImage(disc, install / "game", ctx);
                      }});
   }
-  steps.push_back(ShaderStep(install));
+  steps.push_back(ShaderStep(install, install));
   const bool desktop = c.desktop_shortcut, start_menu = c.start_menu_shortcut;
   steps.push_back({"Creating shortcuts", 0.1, [=](setup::StepContext& ctx) {
                      const fs::path icon = install / kIconName;
@@ -278,9 +288,73 @@ fs::path FindIsoNextTo(const fs::path& dir) {
   return {};
 }
 
+// kc_prepare: the step's progress as RecompLauncher reads it, "progress <0-1> <text>" lines on stdout (at
+// most two a second), each also logged.
+class PrintContext : public setup::StepContext {
+ public:
+  void Progress(double fraction) override {
+    fraction_ = fraction;
+    Print(false);
+  }
+  void Detail(std::string text) override {
+    detail_ = std::move(text);
+    Print(false);
+  }
+  bool Cancelled() const override { return false; }
+  static void Line(const std::string& line) {
+    const std::string text = line + "\n";
+    DWORD written = 0;
+    HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
+    if (out && out != INVALID_HANDLE_VALUE) {
+      WriteFile(out, text.data(), DWORD(text.size()), &written, nullptr);
+    }
+    REXLOG_INFO("Prepare: {}", line);
+  }
+  void Print(bool last) {
+    const auto now = std::chrono::steady_clock::now();
+    if (!last && now - printed_ < std::chrono::milliseconds(500)) return;
+    printed_ = now;
+    Line(fmt::format("progress {:.3f} {}", fraction_, detail_.empty() ? "Compiling shaders" : detail_));
+  }
+
+ private:
+  double fraction_ = 0;
+  std::string detail_;
+  std::chrono::steady_clock::time_point printed_{};
+};
+
+// RecompLauncher's setup step: the game check (a wrong pick goes back to its row), then the shader step
+// as the setup window's, with gpu.txt next to the launcher's shader cache.
+int RunPrepare(const fs::path& exe_dir, const fs::path& game, const fs::path& cache_root) {
+  const GameCheck check = CheckGame(game);
+  if (!check.ok) {
+    PrintContext::Line("wrong-input game " + check.message);
+    return 1;
+  }
+  PrintContext ctx;
+  ctx.Detail("Reading the game's shaders");
+  const fs::path gpu_dir = cache_root.empty() ? exe_dir : cache_root;
+  const std::string error =
+      ShaderStep(exe_dir, gpu_dir, {"--game_data_root=" + rex::path_to_utf8(game)}).run(ctx);
+  if (!error.empty()) {
+    PrintContext::Line(error);
+    return 1;
+  }
+  PrintContext::Line("progress 1 Shaders compiled for your graphics card");
+  return 0;
+}
+
 }  // namespace
 
-bool RunSetup(const fs::path& exe_dir, bool scripted, fs::path* game_path) {
+bool RunSetup(const fs::path& exe_dir, bool scripted, fs::path* game_path, const fs::path& cache_root) {
+  if (REXCVAR_GET(kc_prepare)) {
+    // Exactly the copy the launcher passes (game_data_root), never one found elsewhere (FindGame's
+    // fallbacks): a wrong pick goes back to its row.
+    const fs::path given = fs::u8path(rex::cvar::Query<std::string>("game_data_root"));
+    const int code = RunPrepare(exe_dir, given, cache_root);
+    rex::FlushLogging();
+    std::_Exit(code);
+  }
   const bool test = !rex::cvar::GetFlagByName("setup_test_choices").empty();
   if (!REXCVAR_GET(kc_setup) || rex::cvar::GetFlagByName("build_shaders") == "true" ||
       rex::cvar::GetFlagByName("kc_check_setup") == "true") {
@@ -288,33 +362,39 @@ bool RunSetup(const fs::path& exe_dir, bool scripted, fs::path* game_path) {
   }
   const bool playable = CheckGame(*game_path).ok;
   const int marker = ReadMarker(exe_dir);
+  // RecompLauncher manages this copy (RECOMPLAUNCHER set): installed by the launcher, not by this setup.
+  const char* recomp_launcher = std::getenv("RECOMPLAUNCHER");
+  const bool in_place = recomp_launcher && *recomp_launcher;
   // An installed copy (scripted runs too): a new graphics card or driver gets its pipelines before play.
-  if (playable && marker >= kSetupVersion && !test && !REXCVAR_GET(kc_setup_force)) {
+  // A RecompLauncher copy too, and on its first start (no gpu.txt next to its cache): without this step
+  // the first start prepares every shader before its first frame with nothing on screen (154 s on the
+  // Steam Deck, 2 s on the PC: NOTES 42).
+  const fs::path gpu_dir = in_place && !cache_root.empty() ? cache_root : exe_dir;
+  if (playable && (marker >= kSetupVersion || in_place) && !test && !REXCVAR_GET(kc_setup_force)) {
     if (!REXCVAR_GET(kc_gpu_check)) return true;
     const std::string gpu = setup::GpuFingerprint();
-    const std::string saved = ReadGpuFile(exe_dir);
+    const std::string saved = ReadGpuFile(gpu_dir);
     if (gpu.empty() || gpu == saved) return true;
     REXLOG_INFO("Setup: graphics card or driver changed ({} -> {}): updating the shaders",
                 saved.empty() ? std::string("none saved") : saved, gpu);
     setup::Options update;
     update.game_name = kGameName;
     update.window_title = kGameName;
-    update.intro = "Updating shaders for your new graphics driver.";
+    update.intro = saved.empty() ? "Compiling the game's shaders for your graphics card (once, before the first start)."
+                                 : "Updating shaders for your new graphics driver.";
     update.run_at_once = true;
     update.play_when_done = true;
     update.preset.install_dir = exe_dir;
     update.art = ReadGameArt(*game_path);
-    update.make_steps = [exe_dir](const setup::Choices&) {
-      return std::vector<setup::Step>{ShaderStep(exe_dir)};
+    update.make_steps = [exe_dir, gpu_dir](const setup::Choices&) {
+      return std::vector<setup::Step>{ShaderStep(exe_dir, gpu_dir)};
     };
     const setup::Outcome outcome = setup::Run(update, nullptr);
     return outcome != setup::Outcome::kClosed;
   }
   if (scripted && !test) return true;
-  // RecompLauncher manages this copy (its Easy Setup passes --kc_setup=false and the game; this is a
-  // player who skipped it): install here, no other folder, no shortcuts (recomplauncher.json).
-  const char* recomp_launcher = std::getenv("RECOMPLAUNCHER");
-  const bool in_place = recomp_launcher && *recomp_launcher;
+  // A RecompLauncher copy without a playable game (its Easy Setup gives the game's path in the settings
+  // file; this is a player who skipped it): install here, no other folder, no shortcuts.
   const bool update = playable && marker > 0 && marker < kSetupVersion;
   if (playable && !update && !REXCVAR_GET(kc_setup_force) && !test) return true;
 

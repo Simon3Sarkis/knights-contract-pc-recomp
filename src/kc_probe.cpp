@@ -27,12 +27,15 @@
 #include <thread>
 #include <vector>
 
+#include <rex/platform.h>
+#if REX_PLATFORM_WIN32
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
 #include <dbghelp.h>
 #include <tlhelp32.h>
 #include <timeapi.h>
+#endif
 
 #include <rex/cvar.h>
 #include <rex/hook.h>
@@ -210,6 +213,8 @@ REX_HOOK_RAW(sub_8226D448) {
 // CPU sampler: every ~1 ms the game thread is paused for a moment and its host instruction pointer kept;
 // every 2 s the samples are named by function (the build's symbols: guest functions are sub_XXXXXXXX), so the
 // log says where the game thread's CPU time goes ("kc probe cpu").
+// The main thread's stack sampler (kc_probe_frame): Windows only (thread suspension and unwinding).
+#if REX_PLATFORM_WIN32
 namespace {
 std::atomic<bool> g_sampler_started{false};
 std::map<std::vector<DWORD64>, uint64_t> g_stacks;  // sampler thread only
@@ -354,12 +359,16 @@ void SamplerThread(DWORD tid) {
   CloseHandle(thread);
 }
 }  // namespace
+#endif
+
 
 REX_HOOK_RAW(sub_8231CDF8) {
   if (REXCVAR_GET(kc_probe_frame)) {
+#if REX_PLATFORM_WIN32
     if (!g_sampler_started.exchange(true)) {
       std::thread(SamplerThread, GetCurrentThreadId()).detach();
     }
+#endif
     g_main_thread.store(std::this_thread::get_id(), std::memory_order_relaxed);
     g_base = base;
     g_main.store(ctx.r3.u32, std::memory_order_relaxed);
