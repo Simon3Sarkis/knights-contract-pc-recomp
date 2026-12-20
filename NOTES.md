@@ -1077,8 +1077,7 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       `/`: exit 0, "Ready: Knights Contract (Europe), version 0.0.0.3". With the launcher's variables: the log
       in {data}/logs, nothing new beside the program.
     - Deck package: `tools/make_deck_package_linux.sh` -> dist/knightscontract-deck-linux (218 MB),
-      `tools/deck/run_native.sh` (links the Proton package's game/). Not measured on the Deck yet (Top Spin 3's
-      turn).
+      `tools/deck/run_native.sh` (links the Proton package's game/). Measured: NOTES 46.
 
 44. **Wide key prompts at 16:9 and 21:9 (coordinator 23:00, after Forza 3's [Enter] keycap overlapped its
     words).** KC has no keycap pictures: keyboard prompts are the key's name in the game's own amber text tags
@@ -1108,6 +1107,19 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     throws), the same set as the Windows filter. dknfix1: the whole deck_play script, exit 0, no warnings.
     Top Spin 3 and FIFA Street 3 have the same SDK code and generate the same wrappers (note in the
     shared notes folder, kc-linux-seh-thread-exit.md; SDK e7417549).
+
+46. **Native Linux on the Steam Deck (after NOTES 45's fix; Deck 1280x800, its own TDP and settings).**
+    - Interleaved A/B, deck_play.txt, both warm (dkab_nat, A = Proton, B = native, 2 pairs, A B A B): play
+      A 58.7 / 56.7 FPS (60 held 78% / 40%), B 58.9 / 60.0 FPS (93% / 100%); paired B - A +1.75 +-2.19 FPS
+      (two pairs: not significant on the mean; frames held at 60 higher on native in both pairs). APU power
+      in play: Proton 14.0-14.1 W, native 14.2 W (the monitor's mean over the run). Exit 0 on all four, no
+      SEH warnings.
+    - Cold first boot (dkncold3: empty cache, Mesa's cache off): start-up preparation 5,727 libraries in
+      184 s (Proton 153-155 s; the same RADV compiles), then the whole script, exit 0, no errors. Zero
+      pipelines built in play (`pipelines=0` on every frame; the 7 fragment-output libraries at boot as on
+      the PC). Play 53.3 FPS / 72% held; two hitches in play, 434 ms and 152 ms, both in present (swap_us
+      429 / 141 ms, nothing built): one cold run, not seen in the four warm ones; not chased yet.
+    - The RecompLauncher prepare step covers the 184 s on a player's first start (NOTES 42).
 
 ## Test loop
 

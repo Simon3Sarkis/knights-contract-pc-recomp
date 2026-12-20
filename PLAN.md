@@ -121,10 +121,11 @@ The owner's order (2026-12-18), with status:
    found from the settings file, nothing written outside. Not done: a run in the real launcher, the setup
    window's in-place path (Easy Setup skipped) on screen, `dumps` (needs Redump values), the catalog badge (no
    listing yet).
-8f. **Native Linux build (owner, 2026-12-19, RECOMP_BRIEF Stage C; NOTES 43). Built, not measured on the Deck.**
+8f. **Native Linux build (owner, 2026-12-19, RECOMP_BRIEF Stage C; NOTES 43, 45, 46). Runs on the Deck.**
    WSL Ubuntu 24.04, x86-64-v3; `tools/make_release_linux.sh` -> knightscontract-v0.1.0-linux-x86_64.tar.gz
-   (checked: starts from anywhere, finds the disc, writes only to {data} under the launcher). Left: the AppImage
-   (needs the AppImage runtime file: asked), the Deck's native FPS / W and first cold boot (after Top Spin 3).
+   (checked: starts from anywhere, finds the disc, writes only to {data} under the launcher). Deck: native 59.5 FPS
+   vs Proton 57.7 (A/B, 2 pairs), 14.2 W, cold first boot 184 s preparation and zero builds in play. Left: the
+   AppImage (needs the AppImage runtime file: asked); one 434 ms present stall in the cold run.
 9. **Owner play checks** when a person's eyes are needed.
 
 ## 5. Stage C: Steam Deck, locked 60
