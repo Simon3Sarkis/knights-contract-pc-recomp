@@ -1220,8 +1220,23 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       original per-call pause (default -1, off).
     - **CPU-flag pack ported to the KC SDK (`5933ac55`, off by default):** `gpu_batch_type0_writes` and
       `gpu_fast_state_register_writes` (same code as topspin3/forza3) in addition to the fetch-skip and
-      reuse/push-descriptor flags KC already had. Deck A/B (with `gpu_command_thread_cpu=0` pinning) running
-      (`kc103c_a1/b1/a2/b2`).
+      reuse/push-descriptor flags KC already had. Deck A/B (with `gpu_command_thread_cpu=0` pinning):
+      - **kc103c_a1/b1/a2/b2 (A B A B, mission 103):** A: **59.8 FPS / 97% at 60 / CPU 3096 MHz / GPU 1342 MHz
+        93% / 14.0 W**, then **51.5 FPS / 69% / 2903 MHz / 1159 MHz 76% / 12.4 W**; B: **59.8 / 98% / 3170 MHz /
+        1242 MHz 88% / 14.6 W** and **59.9 / 98% / 3223 MHz / 1277 MHz 98% / 14.9 W**. Both B runs hit ~60 FPS /
+        98%; A is bimodal (one 60-FPS run at 14 W, one 51-FPS run at 12.4 W, like the earlier two A runs at 51.1
+        FPS / 12 W): the scene sometimes runs in a low-clock state (CPU ~2.9 GHz / GPU ~1.16 GHz / ~12 W) where
+        the GPU is 76% busy and CP waits "no commands" 8 ms (game threads slow), and sometimes at ~60 FPS with
+        higher clocks (~14 W). Confirm pair `kc103d_a/b`: A **59.8 FPS / 98% / CPU 3139 MHz / GPU 1286 MHz 86%
+        / 14.3 W**, B **59.1 FPS / 92% / 3105 MHz / 1218 MHz 97% / 14.6 W**: both in the high state, B not
+        faster. So the low state is not reliably fixed by the flags/pin; the evidence for an FPS gain is
+        inconclusive (B never ran low in 3 runs, A ran low in 3 of 5). **Decision:** the five GPU-command CPU
+        flags (`gpu_batch_type0_writes`, `gpu_fast_state_register_writes`, `gpu_skip_unchanged_fetch_constant_writes`,
+        `vulkan_reuse_unchanged_draw_bindings`, `vulkan_reuse_transient_texture_descriptors`,
+        `vulkan_push_constants_descriptors`) are default ON on the KC SDK like Top Spin 3 / Forza 3 (same code,
+        no regressions seen in any KC run); `gpu_command_thread_cpu` stays **-1 (off)** for KC (no evidence
+        for the pin here; d_b with the pin was slightly slower and TS3's pin was negative). Validation run at
+        defaults `kc103final`.
 
 ## Test loop
 

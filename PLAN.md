@@ -1,5 +1,27 @@
 # Knights Contract (Xbox 360, Europe) PC port: plan
 
+## Update (2026-12-20 14:55, DeepSeek later session): PC baselines, 2004/103 traces, skip/fast32/fence/sleep, CPU flags
+
+- **PC (RTX 4090):** episode 2004 runs **60.0 FPS** (98% at 60, worst 52 ms) and uses **1400 MB dedicated VRAM**
+  (kc_vram1): the 48-54 FPS 2004 limit is Deck-only. PC VRAM is in the same class as Forza's 1.38 GB (host/FBO
+  path; not attributed further yet).
+- **Deck mission 103 (`--kc_start_mission=103`, new `deck_103.txt` = deck_2004 inputs + B/START to close the
+  Combo List page):** 51.1 FPS both baseline runs, 60-held 68%/66%, CPU 2.74-2.81 GHz, GPU 1.08-1.15 GHz 71-83%
+  busy, **APU 12.2/11.9 W**, CP waits "no commands" 8.5 ms/frame -> **CPU-bound** (the game's threads), unlike
+  2004's GPU-bound 48-54 FPS at 14.6 W.
+- **Per-draw GPU traces (PC, 2004/103):** light frame ~4.3 ms = Main 2.0-2.3 + TexUpCopy 1.0-1.5 (31-32 uploads
+  a frame, ~18 MB: resolved-to-RAM render targets re-fetched: 1280x720 depth x3-4, color x2-3, 1024x1024 depth,
+  640x360, 320x180 x3-4, bloom chain) + RtTransfer 0.42 + CopyDump 0.22-0.77 + TexUpload 0.13 + others; bursts
+  reach 15.7-17.6 ms. Uploads are genuine per-frame content (texture_skip only catches static DXT textures: 100+
+  in 70 s, per-frame upload count unchanged). `vulkan_direct_resolve_fast32` converts 34/42 fast32 resolves
+  (CopyDump 42 -> 8 calls) but the direct dispatch costs the same: GPU span neutral (4.13 vs 4.34 ms).
+- **Fence spin-then-sleep (TS3 scheme) on KC: worse** (40.9/35.4 FPS, worst frame 1.9 s on mission 103):
+  reverted `src/kc_fence_wait.cpp` to the original per-call pause (default -1). On KC the wait must spin.
+- **SDK `knightscontract` 5933ac55 (pushed):** texture_skip_unchanged_reloads + diagnostics (off),
+  gpu_batch_type0_writes, gpu_fast_state_register_writes (off until the Deck A/B kc103c decides).
+- **Still open:** 2004 GPU cuts (uploads/resolves are the cost; needs a deeper resolve->fetch shortcut), KC above
+  60 FPS on PC (kc_frame_rate is 30/60 only), cold present stalls, AppImage runtime, owner play checks.
+
 ## DeepSeek session (2026-12-20 05:50-07:00): stacks, fence pause, cold swap log, copy-skip on 2004
 
 - **Item 1 (what keeps play from a locked 60):** stack-sampled the native Deck build in play (run `kstk3`,
