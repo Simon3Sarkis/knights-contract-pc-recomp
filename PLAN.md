@@ -1,5 +1,83 @@
 # Knights Contract (Xbox 360, Europe) PC port: plan
 
+## Handoff (DeepSeek, 2026-12-20)
+
+Read F:\Xbox 360 Recomps\DEEPSEEK-HANDOFF.md and RECOMP_BRIEF.md first. Their rules hold here:
+- Deck, PC run slots and builds go through `_shared/locks`.
+- Never change the Deck's TDP or settings.
+- Interleaved A/B only.
+- Push `main` and SDK branch `knightscontract` with `--no-tags`; no game files in git.
+
+Background is NOTES.md 41-46.
+
+**State at handoff:** everything is committed and pushed. The current SDK pointer has the native Linux fixes:
+- `e7417549`: the thread-exit heap corruption, and the case-free Default.xex check.
+- `8cdf7975`: slow-swap logs.
+
+Windows release and the RecompLauncher manifest + prepare step are done and tested (NOTES 42). The native Linux
+build runs on the Deck. Proton vs native, warm, deck_play.txt (NOTES 46):
+
+| | FPS in play | Frames held at 60 | APU power |
+|---|---|---|---|
+| Proton | 57.7 | 40-78% | 14.1 W |
+| Native | 59.5 | 93-100% | 14.2 W |
+
+Cold first boot: start-up preparation takes 184 s, then **zero builds in play**.
+
+**Focus (owner): a locked 60 FPS on the Deck at lower watts, native build.**
+
+Build and run the native Deck package (WSL Ubuntu-24.04, from PowerShell). Each step needs `deck.lock` in
+`_shared/locks` (write "KnightsContract <what> <time>", delete it after).
+```
+wsl -d Ubuntu-24.04 -u root -- bash -c "bash '/mnt/f/Xbox 360 Recomps/Knights Contract/tools/wsl_sync.sh' && cd /root/kc && cmake --build out/build/linux-amd64-relwithdebinfo && bash tools/make_deck_package_linux.sh && rm -rf '/mnt/f/Xbox 360 Recomps/Knights Contract/dist/knightscontract-deck-linux' && cp -r dist/knightscontract-deck-linux '/mnt/f/Xbox 360 Recomps/Knights Contract/dist/'"
+bash tools/deck/push_native.sh                       # Git Bash, from the project folder
+RUN=run_native.sh DEST=knightscontract-native CACHE_ROOT=cache-cold2 bash tools/deck/remote_run.sh <name> tests/input/deck_play.txt --input_script_clock_from_first_poll=true --log_frame_stats=true --debug_log_frame_timing=200000
+B_ENV="RUN=run_native.sh DEST=knightscontract-native CACHE_ROOT=cache-cold2" bash tools/deck/bench_ab.sh <label> 2 "<A flags>" "<B flags>"   # A = Proton unless A_ENV is set the same way
+```
+
+**Open items, in order:**
+
+1. **What keeps play from a locked 60.**
+   - Found (dknfix1 / dkncold3 frame logs, "[frame cpu]" lines): about 80% of play frames are on time. There the
+     GPU command thread uses about 8 ms of CPU and waits about 8.5 ms for the game (`wait_reg_mem`).
+   - The rest take 33 ms. On those frames the command thread waits about 30 ms with **no commands** from the
+     game, and they have fewer draws (about 290 vs 730).
+   - So the **game's own CPU threads** miss the frame, not the SDK's command thread (unlike Forza 3's limit).
+   - Under Proton, the episode 2004 crowd fight (tests/input/deck_2004.txt) is much worse, 42-46 FPS. There the
+     game's main thread is about 93% busy.
+   - Next: stack-sample the game's threads in play. Built and in the current package, but **not run yet**:
+     src/kc_ptrace.cpp (`KNIGHTSCONTRACT_ALLOW_PTRACE=1` lets eu-stack attach), tools/deck/stacksample.sh (on the
+     Deck) and tools/stack_summary.py (on the PC).
+     ```
+     RUN=run_native.sh DEST=knightscontract-native CACHE_ROOT=cache-cold2 RUN_ENV=KNIGHTSCONTRACT_ALLOW_PTRACE=1 bash tools/deck/remote_run.sh dkstk1 tests/input/deck_2004.txt --input_script_clock_from_first_poll=true --log_frame_stats=true &
+     ssh $DECK 'cd knightscontract-native && bash tools/deck/stacksample.sh runs/dkstk1.stacks play 40 0.4'
+     scp $DECK:knightscontract-native/runs/dkstk1.stacks* work/runs/ && python tools/stack_summary.py work/runs/dkstk1.stacks 10 8
+     ```
+     (`$DECK` from tools/deck/deck.local.) Look for the busiest game threads (XThread names) and their guest
+     functions (`sub_8...`). Check whether one is a D3D fence spin, as in Forza 3: its render thread spun in
+     sub_824AAA68 / sub_824B4F78 (their NOTES "Steam Deck, native build").
+   - Also: dknfix1 (with `--debug_log_frame_timing`) played at 49.9 FPS against 59-60 in the A/B runs without
+     it. Check whether the per-frame log line costs frames on the Deck before trusting timings taken with it.
+2. **Two present stalls in the cold run** (dkncold3, 434 ms and 152 ms in play).
+   - Both are inside IssueSwap (`swap_us` 429 / 141 ms) with `pipelines=0`, so nothing was built.
+   - The presenter's own pipelines are made at start-up, and guest backpressure is off.
+   - SDK `8cdf7975` now logs "Slow swap: N ms" plus "VulkanPresenter: slow paint / guest output refresh waited / refresher took" lines.
+   - Next: one more cold run, then grep those lines:
+     ```
+     RUN=run_native.sh DEST=knightscontract-native CACHE_ROOT=cache-cold4 RUN_ENV=MESA_SHADER_CACHE_DISABLE=true bash tools/deck/remote_run.sh dkncold4 tests/input/deck_play.txt --input_script_clock_from_first_poll=true --log_frame_stats=true
+     grep -a "Slow swap\|VulkanPresenter: slow\|waited\|refresher took" work/runs/dkncold4.log
+     ```
+   - Suspects: the UI thread's X11 acquire/present holding a queue lock, or the compositor.
+3. **Lower watts at 60.**
+   - After item 1: if a game thread spins on a fence, test a yielding / sleeping spin. That is a change from
+     stock, so it needs a cvar and an A/B: FPS, % at 60, APU W.
+   - Pick up Forza 3's SDK fixes as they land in `_shared/SDK-FIXES.md`. For example, the `gpu_batch_type0_writes`
+     A/B was running at handoff. Matters less here: KC's command thread isn't the limit.
+4. **AppImage.** `RUNTIME=<file> bash tools/make_release_linux.sh` (in WSL) packs it. It needs the AppImage
+   type-2 runtime (github.com/AppImage/type2-runtime, "continuous", runtime-x86_64). Download approval was asked
+   and not answered: it needs the owner's OK.
+5. Not yet done anywhere: owner play checks (PLAN 9).
+
 Static recompilation with the owner's ReXGlue SDK fork (branch `knightscontract`, started from
 `fifastreet3`). Same shape as the FIFA Street 3 port. Stages are never mixed: A first, then B, then C.
 

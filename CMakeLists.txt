@@ -41,6 +41,7 @@ set(KC_SOURCES
     src/kc_perf_overlay.cpp
     src/kc_wide.cpp
     src/kc_stage.cpp
+    src/kc_ptrace.cpp
 )
 
 if(WIN32)
