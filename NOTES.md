@@ -1188,6 +1188,41 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     VRAM peak **1400 MB** (median 1328), shared 83 MB; process working set ~6.99 GB / private ~7.18 GB from
     6.6 s on (constant; much larger than Forza's 1.86 / 2.9 GB).
 
+50. **Episode 2004 / mission 103 GPU breakdown and upload cost (2026-12-20 14:04-14:40, PC per-draw traces
+    `kc_trace1`, `kc_trace2`, `kc_texskip1`, `kc_fast32`, `kc_103loads*`; `tools/trace_report.py`).**
+    - **Per-draw trace of a light play frame (PC, 2004):** GPU busy ~4.3 ms: **Main 2.06-2.30 ms (48%)**,
+      **TexUpCopy 1.06 ms (23%, 31 calls)**, RtTransfer 0.42, CopyDump 0.22-0.77 (42), CopyResolveFast32 0.13
+      (42), TexUpload 0.13 (31), SMUpload 0.12 (25), NoPS 0.09 (269 draws), PassEntry 0.06, Depth 0.03, Copy
+      0.001, ResolveGap 0.01. One traced moment had two heavy frames (span 17.6 / 15.7 ms, Main 13.9 / 13.1) next
+      to a 4.2 ms frame: the scene has bursty heavy moments (PC stays 60 with the odd drop).
+    - **The 31 per-frame texture uploads are resolved-to-RAM render targets re-fetched each frame** (steady-state
+      `[texture load]` log, `kc_103loads2`, 200 loads in 140 ms = ~24-31 a frame): 1280x720 depth
+      (`k_24_8_FLOAT`) **3-4 times a frame** (the same base re-loaded after re-resolves), 1280x720 RGBA8 x2-3,
+      1024x1024 depth shadow map, 640x360, 320x180 x3-4, 160x90 / 80x44 / 40x22 (bloom chain) x2 each: ~18 MB a
+      frame uploaded guest RAM -> host images. `texture_skip_unchanged_reloads` cannot skip these (they change
+      every frame; GPU-written); it only skips static DXT textures (kc_texskip1: 100+ skips in 70 s, mostly
+      1024x512 DXT1 x55 and 64x64/32x32 DXT4_5, the per-frame TexUpCopy count stayed 32): ported to the KC SDK
+      (`f8f79c25`, off by default), not a meaningful 2004 win.
+    - **`vulkan_direct_resolve_fast32=true` on KC (kc_fast32):** converts 34 of the 42 fast32 resolves to direct
+      compute (CopyDump calls 42 -> **8**, CopyDump 0.21-0.23 -> 0.05 ms, but CopyResolveFast32 0.13 -> 0.27 ms
+      as the direct dispatch lands there): GPU span 4.13-4.96 vs 4.34-5.14 ms on the same light frames: neutral.
+      The other 8 + 16 depth resolves are rejected (`rect-depth-format`). Not enabled.
+    - **Deck mission 103 (first burning-village fight) baseline, new build, `kc103_a1`/`kc103_a2`,**
+      `--kc_start_mission=103` (episode 1's start = mission 103; deck_103.txt = deck_2004.txt plus four B/START
+      presses after the play phase starts to close the Combo List page): **play 51.1 FPS both runs, 60-held 68%
+      / 66%, CPU 2739 / 2812 MHz, GPU 1082 / 1148 MHz busy 71% / 83%, APU 12.2 / 11.9 W**; CP waits: no commands
+      8.5 ms/frame (0.3x) = the GPU Commands thread waits for the game's threads: CPU-bound, not GPU-bound like
+      2004's 48-54 FPS at 14.6 W.
+    - **Fence spin-then-sleep (Top Spin 3 scheme) on KC: bad.** `kc_fence_wait_spin_us` + `kc_fence_wait_pause_us`
+      changed to spin 200 us then sleep N us (`kc103_b1`/`b2`, 100 us): **40.9 / 35.4 FPS, 60-held 47% / 19%,
+      worst frame 1.9 s / 1.8 s, APU 6.4-7.5 W, GPU 636 MHz** vs the 51.1 FPS baseline: the wait must not sleep
+      (the game's threads hold the pipeline together while spinning). Reverted `src/kc_fence_wait.cpp` to the
+      original per-call pause (default -1, off).
+    - **CPU-flag pack ported to the KC SDK (`5933ac55`, off by default):** `gpu_batch_type0_writes` and
+      `gpu_fast_state_register_writes` (same code as topspin3/forza3) in addition to the fetch-skip and
+      reuse/push-descriptor flags KC already had. Deck A/B (with `gpu_command_thread_cpu=0` pinning) running
+      (`kc103c_a1/b1/a2/b2`).
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.
