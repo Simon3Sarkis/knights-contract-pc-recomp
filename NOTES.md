@@ -1235,8 +1235,10 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
         `vulkan_reuse_unchanged_draw_bindings`, `vulkan_reuse_transient_texture_descriptors`,
         `vulkan_push_constants_descriptors`) are default ON on the KC SDK like Top Spin 3 / Forza 3 (same code,
         no regressions seen in any KC run); `gpu_command_thread_cpu` stays **-1 (off)** for KC (no evidence
-        for the pin here; d_b with the pin was slightly slower and TS3's pin was negative). Validation run at
-        defaults `kc103final`.
+        for the pin here; d_b with the pin was slightly slower and TS3's pin was negative). Defaults
+        validation `kc103final` (new librexgpu-xenosrd.so with the flags default on, deck_103 + mission 103):
+        **59.9 FPS, 98% of 2 s windows at 60, worst frame 28.1 ms, CPU 3101 MHz, GPU 1286 MHz 92% busy, APU
+        14.74 W, 0 errors.**
 
 ## Test loop
 
