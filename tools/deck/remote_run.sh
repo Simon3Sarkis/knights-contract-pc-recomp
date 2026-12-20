@@ -22,7 +22,7 @@ ssh "$DECK" "cd ~/$DEST && rm -rf userdata-$NAME snaps/$NAME && \
   systemd-run --user --unit=kc-$NAME --collect --working-directory=\$HOME/$DEST \
     -E DISPLAY=:0 -E XDG_RUNTIME_DIR=/run/user/\$(id -u) $SAVE_ENV ${CACHE_ROOT:+-E CACHE_ROOT=$CACHE_ROOT} ${RUN_ENV:+-E $RUN_ENV} \
     bash -c 'tools/deck/${RUN:-run.sh} $NAME $SCRIPT$EXTRA > runs/$NAME.out 2>&1' >/dev/null && \
-  for i in \$(seq 1 200); do systemctl --user is-active -q kc-$NAME || break; sleep 3; done; \
+  for i in \$(seq 1 ${WAIT_STEPS:-400}); do systemctl --user is-active -q kc-$NAME || break; sleep 3; done; \
   cat runs/$NAME.out"
 mkdir -p work/runs "work/snaps/$NAME"
 scp -q "$DECK:$DEST/runs/$NAME.log" "work/runs/$NAME.log" || true

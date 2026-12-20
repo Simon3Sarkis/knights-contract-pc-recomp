@@ -49,6 +49,10 @@ vulkan_offline_pipelines = true
 # the optimised one on a background thread, swapped in. Until the swap such a draw may miss its discard.
 # No effect on NVIDIA. Off = the optimised link at the draw (NOTES 32).
 vulkan_offline_lto_background = true
+# Draws with a user clip plane (episodes 2004 and 4001: water and mirrors) need their own vertex libraries:
+# without these the cold stage tour made 25 in play, up to 753 ms each (NOTES 41). 1 plane is all the game
+# uses; 0 = made at the draw.
+vulkan_offline_clip_plane_variants = 1
 kc_prepare_all_shaders = true
 kc_prepare_created_shaders = true
 

@@ -2,14 +2,15 @@
 # intro; then START + B pairs: START closes a tutorial popup (or opens the pause menu), B closes the pause menu
 # (or dodges in play). BACK opens the map, so it is not used. Walk, attacks, a look around; snaps; ~3.5 min.
 # The A after SQUIRE waits 5 s: at 3 s, run ep6001b went back to the main menu (run ep6001t, 5 s: play).
-0      log boot
+0      log phase: boot
 24000  press START 150
 +4000  press LEFT 150
 +1000  press A 150
 +15000 press A 150
 +22000 press A 150
 +5000  press A 150
-+12000 snap s012
++12000 log phase: episode
++0     snap s012
 +0     press START 150
 +15000 snap s027
 +0     press START 150

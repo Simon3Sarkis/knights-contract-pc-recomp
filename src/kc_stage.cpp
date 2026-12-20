@@ -8,8 +8,14 @@
 // numbered 1, 2, 3, ... (or from 0), each with a start mission. kc_start_mission (0 = off) then replaces episode 1's start
 // mission, so NEW GAME starts there. Testing only: the rest of episode 1's state (characters, items) stays.
 
+#include <rex/platform.h>
+#if REX_PLATFORM_WIN32
 #define NOMINMAX
 #include <windows.h>
+#else
+#include <fstream>
+#include <sstream>
+#endif
 
 #include <atomic>
 #include <chrono>
@@ -44,18 +50,51 @@ uint32_t LoadBe(const uint8_t* p) { return Be(*reinterpret_cast<const uint32_t*>
 
 std::vector<uint8_t*> g_starts;  // host addresses of episode 1's _startMissionNumber in every copy found
 std::chrono::steady_clock::time_point g_next_scan{};
+// Missions changed 103 -> kc_start_mission by the hook below. A successful start sets the mission twice (NEW
+// GAME, then the real start: NOTES 38); after that the episode tables aren't needed, and their scan of guest
+// memory every 5 s held the game thread 200 ms on the PC, 600 ms on the Deck (runs ct2004, dk2004nm).
+std::atomic<int> g_jumps{0};
 
-// Scans committed memory in [base, base + 4 GB) for the episode records.
-std::vector<uint8_t*> FindEpisodeTables(uint8_t* base) {
-  std::vector<uint8_t*> found;
-  uint8_t* p = base;
+// Readable regions overlapping [base, base + 4 GB): VirtualQuery on Windows, /proc/self/maps on Linux.
+std::vector<std::pair<uint8_t*, uint8_t*>> ReadableRegions(uint8_t* base) {
+  std::vector<std::pair<uint8_t*, uint8_t*>> regions;
   uint8_t* const end = base + 0x100000000ull;
+#if REX_PLATFORM_WIN32
+  uint8_t* p = base;
   while (p < end) {
     MEMORY_BASIC_INFORMATION mi{};
     if (!VirtualQuery(p, &mi, sizeof(mi))) break;
     uint8_t* const region = static_cast<uint8_t*>(mi.BaseAddress);
     uint8_t* const region_end = region + mi.RegionSize;
     if (mi.State == MEM_COMMIT && !(mi.Protect & (PAGE_NOACCESS | PAGE_GUARD)) && (mi.Protect & 0xEE)) {
+      regions.emplace_back(std::max(region, base), std::min(region_end, end));
+    }
+    p = region_end;
+  }
+#else
+  std::ifstream maps("/proc/self/maps");
+  std::string line;
+  while (std::getline(maps, line)) {
+    // "start-end perms offset dev inode path"
+    std::istringstream in(line);
+    std::string range, perms;
+    in >> range >> perms;
+    const size_t dash = range.find('-');
+    if (dash == std::string::npos || perms.empty() || perms[0] != 'r') continue;
+    uint8_t* const region = reinterpret_cast<uint8_t*>(std::stoull(range.substr(0, dash), nullptr, 16));
+    uint8_t* const region_end = reinterpret_cast<uint8_t*>(std::stoull(range.substr(dash + 1), nullptr, 16));
+    if (region_end <= base || region >= end) continue;
+    regions.emplace_back(std::max(region, base), std::min(region_end, end));
+  }
+#endif
+  return regions;
+}
+
+// Scans readable memory in [base, base + 4 GB) for the episode records.
+std::vector<uint8_t*> FindEpisodeTables(uint8_t* base) {
+  std::vector<uint8_t*> found;
+  for (const auto& [region, region_end] : ReadableRegions(base)) {
+    {
       // q = a record's _episodeNumber (+80): five records in a row numbered n, n+1, ... (n = 0 or 1), each
       // with a start mission (+84) between 1 and 99999. Returns episode 1's _startMissionNumber.
       for (uint8_t* q = region; q + 5 * 128 <= region_end; q += 4) {
@@ -72,7 +111,6 @@ std::vector<uint8_t*> FindEpisodeTables(uint8_t* base) {
         }
       }
     }
-    p = region_end;
   }
   return found;
 }
@@ -102,6 +140,7 @@ void StageTick(uint8_t* base) {
   const int32_t mission = REXCVAR_GET(kc_start_mission);
   const bool log = REXCVAR_GET(kc_log_episodes);
   if (!mission && !log) return;
+  if (g_jumps.load(std::memory_order_relaxed) >= 2 && !log) return;
   const auto now = std::chrono::steady_clock::now();
   if (g_starts.empty()) {
     if (now < g_next_scan) return;
@@ -142,6 +181,7 @@ REX_HOOK_RAW(sub_8221EC20) {
   if (mission && ctx.r4.u32 == 103) {
     REXLOG_INFO("kc mission: 103 -> {}", mission);
     ctx.r4.u32 = uint32_t(mission);
+    g_jumps.fetch_add(1, std::memory_order_relaxed);
   }
   __imp__sub_8221EC20(ctx, base);
 }
