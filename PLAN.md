@@ -84,21 +84,18 @@ The owner's order (2026-12-18), with status:
    36): cherry-picked, KC's theme / font / HUD areas, menus from the game's menu input, PC SETTINGS row;
    proven at 16:9, 16:10, 21:9 and 960x540 on the 4090. Xbox LIVE start box answered without showing
    (NOTES 34).
-7. **60 FPS (overnight item 5). Built behind switches, not offered yet.** (NOTES 35) Game time follows the real
-   clock; the game asks for every 2nd vblank in play (swap flags interval 2; 1 in some menus).
-   `kc_frame_rate=60` halves it: **play runs 60.0 FPS at 60 Hz**. In-engine cutscenes stay ~30 (paced by their
-   video, their own speed). The earlier "play held at 31-34 by task hand-offs" was cutscene windows (tried and
-   wrong). Proven so far (ps30/ps60, cam30/cam60): walking speed, the camera by hand, a camera left alone,
-   script timers (counted down by the frame-time ratio), tutorial hints at the same times. Open: the
-   auto-follow while walking sideways leads a little mid-turn at 60 and lands in the same place; control runs
-   (cam30b/c, cam60b/c) will say whether that is noise. Then attacks / a boss. PC SETTINGS > Performance >
-   Frame rate (30 / 60, live) is built (SDK Config::game_rows, behind `kc_offer_frame_rate`, off). Once
-   proven, the switch goes on; the default stays 30 (the console's) unless the owner says otherwise.
-8. **Wide pictures (overnight item 6, NOTES 37). Done except the HUD at the edges.** `aspect_ratio` 16:9
-   (default) / auto / 21:9 / 32:9: Hor+ 3D (the in-engine opening too), 2D layer in the 16:9 middle. Checked
-   at 21:9 and 32:9 on the 4090 (title, menus, PC SETTINGS, cutscenes, popup, play). Fill-to-sides and
-   HUD-to-sides off: KC draws text a glyph at a time and its footers are one wide field, so per-draw placement
-   split and stretched them. HUD at the edges needs per-movie placement (owner question in MORNING).
+7. **60 FPS (overnight item 5). Done: 60 by default, offered.** (NOTES 35) The game asks for every 2nd vblank in
+   play; `kc_frame_rate=60` (default) halves that: play runs 60.0 FPS at 60 Hz; in-engine cutscenes keep their own
+   ~30 (their video). Same speed as 30 (stopwatch runs): walking, script timers (counted by the frame-time
+   ratio), the camera by hand. The camera's turn-speed spring stepped per frame (sub_8239AF90), so it is scaled
+   per second (`kc_camera_time_fix`). Left, small: the tutorial hint / subtitle end 0.25-0.5 s sooner at 60; the
+   camera's coast after a flick a few % shorter. PC SETTINGS > Performance > Frame rate 30 / 60 (live; SDK
+   Config::game_rows; `kc_offer_frame_rate`).
+8. **Wide pictures (overnight item 6, NOTES 37 / 38). Done.** `aspect_ratio` 16:9 (default) / auto / 21:9 / 32:9:
+   Hor+ 3D (the in-engine opening too), menus and popups in the 16:9 middle, the play HUD's corner pieces at the
+   screen's corners (`wide_hud`, on): SDK `ui_wide_hud_regions` moves only draws wholly inside the gauges' and
+   icons' corners (from the movies' own bounds), so text and centred pieces stay put. KC's 2D shaders are `:s`
+   (screen rows in c0 / c1; the old `:t` read zeros, which is why every earlier try moved nothing or split).
    16:10 and 4:3 keep bars.
 8b. **Later stages by script (overnight item 7). The jump works** (NOTES 38): `kc_start_mission=<n>` turns
    NEW GAME's first mission (103) into mission n (`sub_8221EC20`); every episode's start mission is listed in
