@@ -7,7 +7,8 @@ Static recompilation with the owner's ReXGlue SDK fork (branch `knightscontract`
 
 - Disc: `F:\Xbox 360 Recomps\Knights Contract (Europe).iso`, PAL only, version 0.0.0.3. The game has no title update (owner, 2026-12-17): the base disc is the 1:1 target.
   Facts in `docs/ANALYSIS.md` and `config/supported-discs.json`.
-- Project: `F:\Xbox 360 Recomps\Knights Contract`, git local only (nothing pushed, no remote).
+- Project: `F:\Xbox 360 Recomps\Knights Contract`; pushed to github.com/Simon3Sarkis/knights-contract-pc-recomp
+  (`main`; SDK branch `knightscontract`). No releases or tags yet (owner's call).
 - Reference: Xenia Canary copy in `work/xenia` (Vulkan, accuracy settings), and console footage when needed.
 - GPU: every run, shader build, tour and measurement uses the RTX 4090, never the integrated Radeon 780M
   (owner's rule, 2026-12-19). The run tools check the log and stop a run on any other GPU (NOTES 30).
@@ -108,6 +109,18 @@ The owner's order (2026-12-18), with status:
    pay for that here. Off in KC (the SDK defaults); told the SDK session.
 8d. **Final check (2026-12-19): done.** One cold run with every default (`coldfinal`, NOTES 39): play 60 FPS,
    9 hitches in 14 min (worst 146 ms at boot), nothing built while playing, no errors.
+8e. **RecompLauncher ready (owner, 2026-12-19; _shared/RECOMPLAUNCHER-TASK.md). Done, not released.**
+   `packaging/recomplauncher.json` (one `game` input, ISO or folder, `check.ids` 4E4D0821; `start` with
+   `--kc_setup=false`; `config` = knightscontract.user.toml with `game_path` game_data_root; settings = the PC
+   SETTINGS rows; saves `{data}`; logs; actions; exit codes), checked by `tools/check_manifest.py` (the schema,
+   no packages). Code (opt-in, nothing changes without the variables): RECOMPLAUNCHER_DATA = saves, its
+   cache\ = shaders; RECOMPLAUNCHER set = the setup window installs in place, no shortcuts (SDK
+   `setup::Options::in_place`); RECOMPLAUNCHER_MODE=bigpicture = full screen; RECOMPLAUNCHER_PAD = the first
+   prompts. `tools/make_release.ps1` -> dist\knightscontract-v0.1.0-windows-x64.zip (23.8 MB, the manifest at
+   its top). `tools/test_recomplauncher.ps1` (run rltest, 4090): saves, cache and logs in {install}, the game
+   found from the settings file, nothing written outside. Not done: a run in the real launcher, the setup
+   window's in-place path (Easy Setup skipped) on screen, `dumps` (needs Redump values), `prepare`, the
+   catalog badge (no listing yet).
 9. **Owner play checks** when a person's eyes are needed.
 
 ## 5. Stage C: Steam Deck, locked 60

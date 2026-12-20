@@ -311,6 +311,10 @@ bool RunSetup(const fs::path& exe_dir, bool scripted, fs::path* game_path) {
     return outcome != setup::Outcome::kClosed;
   }
   if (scripted && !test) return true;
+  // RecompLauncher manages this copy (its Easy Setup passes --kc_setup=false and the game; this is a
+  // player who skipped it): install here, no other folder, no shortcuts (recomplauncher.json).
+  const char* recomp_launcher = std::getenv("RECOMPLAUNCHER");
+  const bool in_place = recomp_launcher && *recomp_launcher;
   const bool update = playable && marker > 0 && marker < kSetupVersion;
   if (playable && !update && !REXCVAR_GET(kc_setup_force) && !test) return true;
 
@@ -338,6 +342,13 @@ bool RunSetup(const fs::path& exe_dir, bool scripted, fs::path* game_path) {
       "Press Play to start it, now or later from the Start menu or the desktop. The disc image or game folder "
       "isn't needed any more. The options are in PC SETTINGS in the game's main menu and pause menu.";
   options.preset.discs.resize(1);
+  if (in_place) {
+    options.in_place = true;
+    options.preset.install_dir = exe_dir;
+    options.done_text =
+        "Press Play to start it, now or later from RecompLauncher. The disc image or game folder isn't needed any "
+        "more. The options are in PC SETTINGS in the game's main menu and pause menu.";
+  }
   if (update) {
     options.run_at_once = true;
     options.preset.install_dir = exe_dir;
@@ -345,7 +356,7 @@ bool RunSetup(const fs::path& exe_dir, bool scripted, fs::path* game_path) {
     options.preset.start_menu_shortcut = false;
     options.intro = "Updating the install for this version of the port.";
   } else {
-    if (marker > 0) options.preset.install_dir = exe_dir;  // repair where it is installed
+    if (marker > 0 || in_place) options.preset.install_dir = exe_dir;  // repair where it is installed
     options.preset.discs[0] = FindIsoNextTo(exe_dir);
   }
 

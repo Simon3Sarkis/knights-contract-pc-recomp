@@ -8,11 +8,14 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <cstdlib>
+#include <string_view>
 #include <string>
 #include <vector>
 
 #include <rex/cvar.h>
 #include <rex/filesystem.h>
+#include <rex/input/active_device.h>  // RECOMPLAUNCHER_PAD
 #include <rex/logging.h>
 #include <rex/rex_app.h>
 #include <rex/runtime.h>
@@ -49,6 +52,10 @@ class KnightsContractApp : public rex::ReXApp {
   // else a disc image next to the exe (kc_launcher.cpp). No playable game (the first start): the setup
   // window (kc_install.cpp) before the game's window; closed, or the installed copy started in this
   // one's place, this process ends here.
+  // Started by RecompLauncher (packaging/recomplauncher.json; nothing changes without its variables):
+  // RECOMPLAUNCHER_DATA holds the saves, its cache\ the shaders (it wins over portable.txt);
+  // RECOMPLAUNCHER_MODE=bigpicture starts full screen; RECOMPLAUNCHER_PAD sets the first prompts
+  // (OnPostSetup); with RECOMPLAUNCHER set the setup window installs in place (kc_install.cpp).
   void OnConfigurePaths(rex::PathConfig& paths) override {
     const auto exe_dir = rex::filesystem::GetExecutableFolder();
     std::error_code ec;
@@ -56,9 +63,18 @@ class KnightsContractApp : public rex::ReXApp {
       if (!rex::cvar::HasNonDefaultValue("user_data_root")) paths.user_data_root = exe_dir / "userdata";
       if (!rex::cvar::HasNonDefaultValue("cache_root")) paths.cache_root = paths.user_data_root / "cache";
     }
+    if (const char* data = std::getenv("RECOMPLAUNCHER_DATA"); data && *data) {
+      const std::filesystem::path data_dir = std::filesystem::u8path(data);
+      if (!rex::cvar::HasNonDefaultValue("user_data_root")) paths.user_data_root = data_dir;
+      if (!rex::cvar::HasNonDefaultValue("cache_root")) paths.cache_root = data_dir / "cache";
+    }
     if (!IsScriptedRun()) {
       paths.config_path = UserSettingsPath();
       rex::cvar::LoadConfig(paths.config_path);
+    }
+    if (const char* mode = std::getenv("RECOMPLAUNCHER_MODE");
+        mode && std::string_view(mode) == "bigpicture" && !kc::CommandLineMentions("fullscreen")) {
+      rex::cvar::SetFlagByName("fullscreen", "true");
     }
     resolution_note_ = kc::MatchDisplayResolution(UserSettingsPath(), IsScriptedRun());
     // Scripted runs (tests) drive the pad themselves: no keyboard / mouse device and no captured mouse
@@ -94,6 +110,13 @@ class KnightsContractApp : public rex::ReXApp {
 
   // The icon made from the game's files (the setup's shader run writes it) on the window and taskbar.
   void OnPostSetup() override {
+    // RecompLauncher's controller (xbox / playstation): the prompts start as that pad's; the first key
+    // press or mouse use switches them as always (kc_prompts auto, input_prompts auto).
+    if (const char* pad = std::getenv("RECOMPLAUNCHER_PAD"); pad && *pad) {
+      const std::string_view p(pad);
+      if (p == "playstation") rex::input::NoteInputUsed(rex::input::InputFamily::kPlayStation);
+      else if (p == "xbox") rex::input::NoteInputUsed(rex::input::InputFamily::kXbox);
+    }
     // Wide pictures (kc_wide.cpp): the GPU's settings exist once the graphics system is up; a wide picture
     // rebuilds the GPU context once, before the first frame, for its X render scale.
     if (kc::ApplyWideScreenSettings() && runtime() && runtime()->graphics_system()) {

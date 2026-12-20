@@ -19,8 +19,8 @@ European disc, version 0.0.0.3) into a native Windows program, built with a fork
 - **Mouse, keyboard and controllers:** an action-game layout (WASD, mouse camera, attacks on the mouse
   buttons) and the mouse in every menu. Xbox, PlayStation, Switch and Steam controllers, with prompts
   that match the device in use.
-- **60 FPS:** the console game runs at 30, which stays the default until 60 is shown to work right.
-- Later: ultra-wide screens and the Steam Deck.
+- **60 FPS:** the console game runs at 30; the port runs play at 60 by default, at the game's own speed.
+- **Wide screens** (21:9, 32:9); later the Steam Deck.
 
 ## Where it stands
 
@@ -38,6 +38,16 @@ European disc, version 0.0.0.3) into a native Windows program, built with a fork
 - Keyboard and mouse, the mouse in menus, and keyboard prompts are in.
 
 Details are in [PLAN.md](PLAN.md), [NOTES.md](NOTES.md) and [docs/PARITY.md](docs/PARITY.md).
+
+## RecompLauncher
+
+The port is ready for [RecompLauncher](https://recomplauncher.com): every release zip
+(`knightscontract-vX-windows-x64.zip`, made by `tools/make_release.ps1`) carries
+[`packaging/recomplauncher.json`](packaging/recomplauncher.json) at its top. The launcher checks your disc
+(title ID 4E4D0821), starts the game with it and shows PC SETTINGS' options on its Settings page. Started by
+the launcher, the game keeps saves and shaders in the launcher's data folder (`RECOMPLAUNCHER_DATA`), never
+copies itself or makes shortcuts, starts full screen in Big Picture and shows your controller's prompts
+first. Without the launcher nothing changes. Not in the launcher's catalog yet, and no release yet.
 
 ## Bring your own game
 

@@ -1,0 +1,468 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Knights Contract (PC port)",
+  "repo": "Simon3Sarkis/knights-contract-pc-recomp",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Game disc",
+      "help": "Your own Knights Contract for Xbox 360 (Europe): the disc image (.iso) or a folder with its files (Default.xex). It is only read.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "iso"
+          ]
+        },
+        {
+          "type": "folder"
+        }
+      ],
+      "check": {
+        "ids": [
+          "4E4D0821"
+        ]
+      }
+    }
+  ],
+  "start": {
+    "program": [
+      "knightscontract.exe"
+    ],
+    "args": [
+      "--kc_setup=false"
+    ]
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "toml",
+      "file": [
+        {
+          "path": "{install}/knightscontract.user.toml"
+        }
+      ],
+      "game_path": "game_data_root"
+    }
+  ],
+  "saves": [
+    "{data}"
+  ],
+  "folders": {
+    "saves": [
+      {
+        "path": "{data}"
+      }
+    ],
+    "logs": [
+      {
+        "path": "{install}/logs"
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "saves",
+      "label": "Saves",
+      "help": "Your Knights Contract profile and saves.",
+      "open": "saves"
+    },
+    {
+      "id": "cache",
+      "label": "Shader cache",
+      "help": "Shaders built for your graphics card. Clearing only helps if the picture looks wrong after an update.",
+      "clear": "saves/cache"
+    }
+  ],
+  "exit_codes": {
+    "0": "ok"
+  },
+  "system": {
+    "windows": {
+      "version": "10",
+      "graphics": {
+        "vulkan": "1.1"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "Display"
+    },
+    {
+      "id": "Graphics"
+    },
+    {
+      "id": "Performance"
+    },
+    {
+      "id": "Controls"
+    }
+  ],
+  "settings": [
+    {
+      "id": "screen_mode",
+      "label": "Screen mode",
+      "group": "Display",
+      "help": "Borderless covers the screen; exclusive also lets you pick the refresh rate (in PC SETTINGS).",
+      "choices": [
+        {
+          "label": "Borderless",
+          "set": {
+            "fullscreen": "true",
+            "fullscreen_mode": "\"borderless\""
+          }
+        },
+        {
+          "label": "Exclusive",
+          "set": {
+            "fullscreen": "true",
+            "fullscreen_mode": "\"exclusive\""
+          }
+        },
+        {
+          "label": "Windowed",
+          "set": {
+            "fullscreen": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "fullscreen": "true",
+        "fullscreen_mode": "\"borderless\""
+      }
+    },
+    {
+      "id": "vsync",
+      "label": "V-Sync",
+      "group": "Display",
+      "help": "On: no tearing, slightly more latency.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "vulkan_allow_present_mode_immediate": "true",
+            "vulkan_allow_present_mode_mailbox": "true"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "vulkan_allow_present_mode_immediate": "false",
+            "vulkan_allow_present_mode_mailbox": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "vulkan_allow_present_mode_immediate": "true",
+        "vulkan_allow_present_mode_mailbox": "true"
+      }
+    },
+    {
+      "id": "picture_shape",
+      "label": "Picture shape",
+      "group": "Display",
+      "help": "16:9 as on the console. Wider shapes show more of the world; menus stay in the middle, the play HUD goes to the corners.",
+      "choices": [
+        {
+          "label": "16:9",
+          "set": {
+            "aspect_ratio": "\"16:9\""
+          }
+        },
+        {
+          "label": "Your display's",
+          "set": {
+            "aspect_ratio": "\"auto\""
+          }
+        },
+        {
+          "label": "21:9",
+          "set": {
+            "aspect_ratio": "\"21:9\""
+          }
+        },
+        {
+          "label": "32:9",
+          "set": {
+            "aspect_ratio": "\"32:9\""
+          }
+        }
+      ],
+      "defaults": {
+        "aspect_ratio": "\"16:9\""
+      }
+    },
+    {
+      "id": "overlay",
+      "label": "Performance overlay",
+      "group": "Display",
+      "help": "Basic: frame rate. Advanced: also frame time, CPU, GPU, memory, temperatures and power.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "show_fps_counter": "false"
+          }
+        },
+        {
+          "label": "Basic",
+          "set": {
+            "show_fps_counter": "true",
+            "show_fps_counter_detail": "0"
+          }
+        },
+        {
+          "label": "Advanced",
+          "set": {
+            "show_fps_counter": "true",
+            "show_fps_counter_detail": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "show_fps_counter": "false",
+        "show_fps_counter_detail": "0"
+      }
+    },
+    {
+      "id": "resolution",
+      "label": "Resolution",
+      "group": "Graphics",
+      "help": "What the game draws at. 1280 x 720 as on the console. Until you pick one, the game matches your display.",
+      "choices": [
+        {
+          "label": "1280 x 720",
+          "set": {
+            "draw_resolution_scale_x": "1",
+            "draw_resolution_scale_y": "1"
+          }
+        },
+        {
+          "label": "2560 x 1440",
+          "set": {
+            "draw_resolution_scale_x": "2",
+            "draw_resolution_scale_y": "2"
+          }
+        },
+        {
+          "label": "3840 x 2160",
+          "set": {
+            "draw_resolution_scale_x": "3",
+            "draw_resolution_scale_y": "3"
+          }
+        },
+        {
+          "label": "5120 x 2880",
+          "set": {
+            "draw_resolution_scale_x": "4",
+            "draw_resolution_scale_y": "4"
+          }
+        }
+      ],
+      "defaults": {
+        "draw_resolution_scale_x": "1",
+        "draw_resolution_scale_y": "1"
+      }
+    },
+    {
+      "id": "anti_aliasing",
+      "label": "Anti-aliasing",
+      "group": "Graphics",
+      "help": "Smooths jagged edges; a little softer.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "swap_post_effect": "\"none\""
+          }
+        },
+        {
+          "label": "FXAA",
+          "set": {
+            "swap_post_effect": "\"fxaa\""
+          }
+        },
+        {
+          "label": "FXAA extreme",
+          "set": {
+            "swap_post_effect": "\"fxaa_extreme\""
+          }
+        }
+      ],
+      "defaults": {
+        "swap_post_effect": "\"none\""
+      }
+    },
+    {
+      "id": "texture_filtering",
+      "label": "Texture filtering",
+      "group": "Graphics",
+      "help": "Anisotropic filtering: sharper ground and walls at shallow angles.",
+      "choices": [
+        {
+          "label": "Game default",
+          "set": {
+            "anisotropic_override": "-1"
+          }
+        },
+        {
+          "label": "2x",
+          "set": {
+            "anisotropic_override": "2"
+          }
+        },
+        {
+          "label": "4x",
+          "set": {
+            "anisotropic_override": "3"
+          }
+        },
+        {
+          "label": "8x",
+          "set": {
+            "anisotropic_override": "4"
+          }
+        },
+        {
+          "label": "16x",
+          "set": {
+            "anisotropic_override": "5"
+          }
+        }
+      ],
+      "defaults": {
+        "anisotropic_override": "-1"
+      }
+    },
+    {
+      "id": "upscaling",
+      "label": "Upscaling",
+      "group": "Graphics",
+      "help": "How the picture is fitted to the screen: a plain stretch, AMD FSR 1 or AMD CAS.",
+      "choices": [
+        {
+          "label": "Bilinear",
+          "set": {
+            "present_effect": "\"bilinear\""
+          }
+        },
+        {
+          "label": "AMD FSR 1",
+          "set": {
+            "present_effect": "\"fsr\""
+          }
+        },
+        {
+          "label": "AMD CAS",
+          "set": {
+            "present_effect": "\"cas\""
+          }
+        }
+      ],
+      "defaults": {
+        "present_effect": "\"bilinear\""
+      }
+    },
+    {
+      "id": "frame_rate",
+      "label": "Frame rate",
+      "group": "Performance",
+      "help": "60 FPS, or 30 as on the console. The game keeps its speed; cutscenes keep their own 30.",
+      "choices": [
+        {
+          "label": "60 FPS",
+          "set": {
+            "kc_frame_rate": "60"
+          }
+        },
+        {
+          "label": "30 FPS",
+          "set": {
+            "kc_frame_rate": "30"
+          }
+        }
+      ],
+      "defaults": {
+        "kc_frame_rate": "60"
+      }
+    },
+    {
+      "id": "display_type",
+      "label": "Display type",
+      "group": "Performance",
+      "help": "Variable: for G-Sync, FreeSync and VRR displays.",
+      "choices": [
+        {
+          "label": "Fixed refresh",
+          "set": {
+            "present_variable_refresh": "false"
+          }
+        },
+        {
+          "label": "Variable refresh",
+          "set": {
+            "present_variable_refresh": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "present_variable_refresh": "false"
+      }
+    },
+    {
+      "id": "new_shaders",
+      "label": "New shaders",
+      "group": "Performance",
+      "help": "At once: built when first seen, a short hitch if it takes long. Background: no hitch, but the object can appear a moment late.",
+      "choices": [
+        {
+          "label": "At once",
+          "set": {
+            "async_shader_compilation": "false"
+          }
+        },
+        {
+          "label": "In background",
+          "set": {
+            "async_shader_compilation": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "async_shader_compilation": "true"
+      }
+    },
+    {
+      "id": "prompts",
+      "label": "Button prompts",
+      "group": "Controls",
+      "help": "Auto: the device you used last. Keyboard: the bound keys. Pad: the console's pictures.",
+      "choices": [
+        {
+          "label": "Auto",
+          "set": {
+            "kc_prompts": "\"auto\""
+          }
+        },
+        {
+          "label": "Keyboard",
+          "set": {
+            "kc_prompts": "\"keyboard\""
+          }
+        },
+        {
+          "label": "Controller",
+          "set": {
+            "kc_prompts": "\"pad\""
+          }
+        }
+      ],
+      "defaults": {
+        "kc_prompts": "\"auto\""
+      }
+    }
+  ]
+}
