@@ -438,14 +438,14 @@ REXCVAR_DEFINE_INT32(kc_present_interval, -1, "Knights Contract",
 
 // The frame rate the player picks: 30 = the console's (the game's own intervals: 2 in play), 60 = half the
 // game's interval (2 -> 1, 1 stays 1). In-engine cutscenes stay paced by their ~30 fps video (NOTES 35).
-REXCVAR_DEFINE_INT32(kc_frame_rate, 30, "Knights Contract",
+REXCVAR_DEFINE_INT32(kc_frame_rate, 60, "Knights Contract",
                      "Frame rate in play: 30 (the console's) or 60 (every vblank where the game asks for every "
                      "second one)")
     .range(30, 60)
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
-// The Frame rate row in PC SETTINGS > Performance (kc_app.h). Off until 60 is proven to keep the game's speed
-// (PLAN 7: walking, camera, timers, attacks, the stopwatch).
-REXCVAR_DEFINE_BOOL(kc_offer_frame_rate, false, "Knights Contract",
+// The Frame rate row in PC SETTINGS > Performance (kc_app.h). On since 60 was shown to keep the game's speed
+// (NOTES 35: walking, the camera with kc_camera_time_fix, script timers); 60 is the default (owner, 2026-12-19).
+REXCVAR_DEFINE_BOOL(kc_offer_frame_rate, true, "Knights Contract",
                     "PC SETTINGS offers the frame rate (30 / 60 FPS)")
     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
 

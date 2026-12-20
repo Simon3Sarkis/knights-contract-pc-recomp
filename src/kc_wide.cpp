@@ -32,8 +32,8 @@ REXCVAR_DEFINE_STRING(aspect_ratio, "16:9", "Knights Contract",
                       "Picture shape: 16:9 (the console's), auto (the display's), 21:9, 32:9, or any W:H "
                       "wider than 16:9. Wider screens see more to the sides; menus and HUD keep 16:9")
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
-REXCVAR_DEFINE_BOOL(wide_hud, false, "Knights Contract",
-                    "Wide pictures, testing: the play HUD's corner pieces at the screen's sides (true) or in the "
+REXCVAR_DEFINE_BOOL(wide_hud, true, "Knights Contract",
+                    "Wide pictures: the play HUD's corner pieces at the screen's sides (true) or in the "
                     "16:9 middle (false). The pieces wholly inside the HUD's corners move (SDK ui_wide_hud_regions, "
                     "NOTES 37); never while a menu or popup is up")
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
@@ -48,11 +48,12 @@ constexpr double kGameAspect = 16.0 / 9.0;
 
 // The game's 2D vertex shaders (ucode hashes), from the draw log of the title menu, OPTIONS and the brightness
 // screen (run drawlog2d, 2026-12-19: every draw of those frames is 2D). Scaleform's shape / text shaders keep
-// a row matrix in c0-c3 in twips (c0.x = 2 / (1280 x 20)): :t. D3207A36 draws the masks (stencil, no pixel
+// the screen rows in c0 / c1 (clip x = dot(c0, pos), c0.x = 2 / (1280 x 20) for twips, c0.w the offset; run
+// hudlog3): :s (the earlier :t read c3, which is 0, so every HUD piece seemed to sit at the centre). D3207A36 draws the masks (stencil, no pixel
 // shader), squeezed with the shapes they cut. Not listed: the rect-list copies and post passes (71F25153,
 // 0DAA10CA, 22E2D800, 1E6883FC, B6C9863F), drawn across the frame.
 constexpr const char* kUiVertexShaders =
-    "2D12E1F6FA78C277:t,D19182BE0951A742:t,103B6AAEE41C86E1:t,D3207A360ED87E80:t";
+    "2D12E1F6FA78C277:s,D19182BE0951A742:s,103B6AAEE41C86E1:s,D3207A360ED87E80:s";
 
 std::string UiVertexShaders() {
   const std::string& test = REXCVAR_GET(kc_debug_ui_vs);
@@ -124,7 +125,7 @@ bool ApplyWideScreenSettings() {
   // (indicator_combo) top left, the key / witchcraft icons bottom right. By each draw's own centre KC's
   // glyph-at-a-time text split; by each element's origin one gauge's bar and frame parted (NOTES 37).
   rex::cvar::SetFlagByName("ui_wide_hud_by_origin", "false");
-  rex::cvar::SetFlagByName("ui_wide_hud_regions", "L:0,0,0.42,0.37;L:0,0,0.25,0.76;R:0.74,0.62,1,1");
+  rex::cvar::SetFlagByName("ui_wide_hud_regions", "L:0,0,0.5,0.37;L:0,0,0.25,0.76;R:0.74,0.62,1,1");
   if (a <= 0.0) {
     rex::cvar::SetFlagByName("ui_squeeze_vs", "");
     rex::cvar::SetFlagByName("ui_wide_fill", "false");
