@@ -945,6 +945,20 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
         region (SDK ui_wide_hud_regions, KC: L 0,0-0.42,0.37 and 0,0-0.25,0.76, R 0.74,0.62-1,1; hudr219 /
         hudr329): the same, so the frame's and icons' draws reach outside those boxes. Next: their real boxes
         (debug_log_ui_extents, live now; the input script's set didn't take before: no .lifecycle), run hudlog2.
+      - hudlog2 (32:9) logged only 4 draws' boxes; the gauges' and icons' shaders (D19182BE, D3207A36) were "not
+        read": their positions are 16-bit integers (Scaleform's shapes and masks), SDK now reads k_16_16 too
+        (hudlog3). Their boxes in pixels were right, but the frame fractions were all near the middle: the clip
+        x row of KC's Scaleform shaders is c0 (x = dot(c0, pos), c0.x = 2 / (1280 x 20) twips, c0.w = offset),
+        c3 is 0. So KC's 2D shaders are `:s`, not `:t` (the `:t` read of c3.x / c(12) gave 0 for every piece: why
+        by origin and by region moved nothing or split the gauge). Region L top widened to 0.5 (the gauge's
+        tail reaches 0.45).
+      - With `:s` and the regions, hudr2_219 / hudr2_329 and hudd_329 (defaults): the whole gauge (frame, bar,
+        counter) sits at the top-left corner and the witchcraft icons at the bottom-right; the hint popup, the
+        pause menu and the Witchcraft page stay in the 16:9 middle; nothing split. `wide_hud` on by default.
+      - Episode 6001 back to the title (run ep6001b): the trace ep6001t (same build, same save) reached its
+        cutscene and play, both mission sets made (82238420, then 822284E8). The tour pressed A 3.2 s after
+        SQUIRE; the trace 5 s. The early A sent the menu back, so this was the script, not the game; stage_tour
+        now waits 5 s.
 
 39. **Hitches, cold and warm (owner's day list item 2, 2026-12-19, build of 15:01, 4090, both slots, nothing else
     running).** `coldday1` = tests/input/tour_play.txt (boot, menus, opening, cutscenes, first stage, 10 min seeded
@@ -961,6 +975,12 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       (33.3 ms), so the swap waits for the next slot (66.7, once 100 ms). About 4 per 10 minutes of play. So
       these are game-thread frame-time misses at the game's swap interval 2, not shader or GPU hitches.
       What made those frames late is not known yet (to look at with the 60 FPS work, NOTES 35).
+    - `coldos1` (build of 19:40, `kc_frame_rate=30` to compare with coldday1): the three SDK offline switches on
+      (`vulkan_offline_ps_inputs_from_vs`, `_param_gen_variants`, `_vertex_fetch_baked`). 26,061 frames, 40
+      hitches (boot 4, menu 3, opening 8, play 25), worst 1,513 ms (opening), 822 ms (play). 90 fragment shader
+      libraries made while playing (6.5 s in all, 24-199 ms each, all with the `00064000`/`00060000` key
+      variants) against 7 (0.04 ms) in coldday1. So for KC the switches add stalls: they stay off (KC's
+      defaults), told to the SDK session. Which switch makes the unprepared variants is not split out.
 
 ## Test loop
 

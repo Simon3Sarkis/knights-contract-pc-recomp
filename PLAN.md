@@ -99,14 +99,13 @@ The owner's order (2026-12-18), with status:
    16:10 and 4:3 keep bars.
 8b. **Later stages by script (overnight item 7). The jump works** (NOTES 38): `kc_start_mission=<n>` turns
    NEW GAME's first mission (103) into mission n (`sub_8221EC20`); every episode's start mission is listed in
-   NOTES 38. A tour of 8 episodes (2004 ... 6009, 1005) loaded each one without errors. The first tour script
-   opened the Witchcraft / map menus (BACK); it is being run again with a fixed script (ep*b).
-8c. **Offline-shader switches to try (SDK offline-shaders up to 449baf3c, after 60 FPS):** merge it, then a cold
-   run with all three on: `vulkan_offline_ps_inputs_from_vs`, `vulkan_offline_param_gen_variants`,
-   `vulkan_offline_vertex_fetch_baked`. On its KC test copy the SDK session measured (4090, 3x, SDK NOTES
-   7ac84ea6): main pass equal to stock or 1-2% under in title / menu, +2.5% in movie and cutscene (without the
-   switches the offline path was 3-7% over stock); pictures the same; 10,763 libraries at start instead of
-   5,223 (3.2 s on 24 threads); 14 made in play either way (at most 2.7 ms). Decide for KC from our own run.
+   NOTES 38. Tour ep*b (START + B pairs): 2004, 3002, 4001, 5002, 5012, 6009 and 1005 reached play with no errors; 6001
+   went back to the title only because the script pressed A too soon after SQUIRE (the 5 s trace ep6001t
+   reached play). All 8 checked.
+8c. **Offline-shader switches (SDK offline-shaders up to 449baf3c): tried, kept off.** Merged; one cold run with
+   all three on (`coldos1`, NOTES 39): 40 hitches against 17, worst 1.5 s; 90 fragment shader libraries made while
+   playing (6.5 s) against 7 (0.04 ms). The SDK session's numbers (main pass 1-2% under stock in menus) don't
+   pay for that here. Off in KC (the SDK defaults); told the SDK session.
 9. **Owner play checks** when a person's eyes are needed.
 
 ## 5. Stage C: Steam Deck, locked 60
