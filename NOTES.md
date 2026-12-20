@@ -1090,6 +1090,25 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     unused by default, same font. Nothing to fix. (keys_menu_169 / _219: prompts_kb.txt fell out of step with the
     newer menu flow and went into NEW GAME.)
 
+45. **Native Linux: heap corruption at the menu, from guest threads exiting (fixed in the SDK).**
+    First Deck runs of the native build: `Entrypoint XEX not found: .../game/default.xex` (the SDK's check
+    before loading compared the name exactly; the disc has `Default.xex` and Linux names have case: the
+    check now matches each part without case, as the game's own file device already did). Then dkncold2 /
+    dknseh1 aborted ~45 s in at the menu, `malloc(): unaligned tcache chunk detected` / `unsorted double
+    linked list corrupted`, after a burst of 40 to 80 `SEH exception caught in sub_8269EE38 / sub_82698250`
+    (never on Windows or Proton). A print of the fault in the signal handler (seh_posix, first 16) showed no
+    signal at all: those were not faults. sub_8269EE38 is the game's thread start (calls the thread's
+    function, then sub_82698250 -> ExTerminateThread); the menu starts and ends a thread every 4-13 ms. On
+    Linux XThread::Exit ends in `pthread_exit`, which unwinds the stack running destructors: `self` in
+    XThread::Exit drops the last reference and deletes the XThread, its ThreadState and so the guest's
+    PPCContext; the unwind then passes the generated SEH wrappers, whose Linux `SEH_CATCH_ALL` was
+    `catch (...)` and so caught the unwind too, and their catch blocks wrote r12 and restored r29-r31 into
+    the freed context. Windows' ExitThread doesn't unwind, and its `__except` filter takes only hardware
+    exceptions. Fix (SDK): `SEH_CATCH_ALL` on Linux catches only `SehException` (what the signal handler
+    throws), the same set as the Windows filter. dknfix1: the whole deck_play script, exit 0, no warnings.
+    Top Spin 3 and FIFA Street 3 have the same SDK code and generate the same wrappers (note in the
+    shared notes folder, kc-linux-seh-thread-exit.md; SDK e7417549).
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.
