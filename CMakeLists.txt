@@ -42,6 +42,7 @@ set(KC_SOURCES
     src/kc_wide.cpp
     src/kc_stage.cpp
     src/kc_ptrace.cpp
+    src/kc_fence_wait.cpp
 )
 
 if(WIN32)

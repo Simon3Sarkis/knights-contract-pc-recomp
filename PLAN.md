@@ -1,5 +1,34 @@
 # Knights Contract (Xbox 360, Europe) PC port: plan
 
+## DeepSeek session (2026-12-20 05:50-07:00): stacks, fence pause, cold swap log, copy-skip on 2004
+
+- **Item 1 (what keeps play from a locked 60):** stack-sampled the native Deck build in play (run `kstk3`,
+  40 samples, after rebuilding the package which lacked the ptrace switch): the `[HX] Main Thread` (24/40) and
+  the render thread XThread7B7FF6C0 (22/40) both spin in the graphics library's GPU-fence wait
+  (sub_82474638 <- sub_8247F968); all other guest threads sleep/idle. Same pattern as Forza 3. NOTES 47.
+- **Fence pause switch built (`src/kc_fence_wait.cpp`, `kc_fence_wait_pause_us`, default -1 off):**
+  - 50 us sleep per spin check (kcfk1): **unusable** - the run never got past the title screen (1.8 s stalls,
+    15 FPS windows, 7.5 W). The spin is also on the boot/loading path.
+  - 0 = yield (kcfk2): reached play, 50.5 vs 48.2 FPS, GPU 1538 vs 1490 MHz, 14.5 vs 14.6 W: neutral in one
+    pair. Left off.
+- **Episode 2004 (the burning-town crowd fight) is GPU-bound:** baseline 48-54 FPS, 0-60% of windows at 60,
+  GPU 99% at 1490-1600 MHz, ~14.6 W, main thread 102% / render thread 76% / GPU Commands 73%. `deck_play.txt`
+  normal play is still 58.9-59.5 FPS / 93-100% at 60 / ~14.2 W. GPU profile of 2004: Main 9.3 ms, RtTransfer
+  6.3, CopyDump 5.8, CopyResolveFast32 5.0, TexUpCopy 4.0, TexUpload 3.6, Copy 3.5, PassEntry 3.1, NoPS 2.6
+  (buckets overlap, span 19.4-20.5 ms). Host render-target path: no gain on 2004 (49.7 vs 50.5 FPS).
+- **Copy-skip cherry-picked onto SDK `knightscontract`** (Top Spin 3's 31cee483, d2cf6f83, 7ecb539e ->
+  baea1c75; conflict in render_target/cache.cpp resolved by taking the incoming blocks):
+  `rt_skip_overwritten_transfers` (default off) skips copies in KC (2,049 skipped in ~15 s) and cuts RtTransfer
+  buckets 4.3 -> 3.8 ms, but GPU span 15.7 -> 15.8 ms and FPS 54.1 -> 53.5 (1 pair, deck_2004): no gain, stays
+  off. (kcskip1 was a lighter scene stretch than kcfk1: 54.1 FPS at 12.2 W / GPU 1113 MHz vs 51.4 at 14.9 W.)
+- **Item 2 (present stalls on a cold run):** dkncold4 (cache-cold4, Mesa cache off): prep 182.7 s (5,727
+  libraries, 1,324 shaders), two known fragment-output libraries; **no "Slow swap" / slow presenter lines: the
+  434/152 ms stalls did not reproduce**; play 51.3 FPS / 69% at 60 / worst 45.4 ms, menu worst 229.7 ms. Still
+  unexplained; needs more cold runs (each ~12 min).
+- **Still open:** the 2004 GPU work cuts, cold present stalls, AppImage runtime (owner OK), owner play checks.
+  Fence toggle remains available (off) for future tuning; 2004's GPU profile points at the resolve/upload
+  round trips (CopyDump/CopyResolve/TexUpload/TexUpCopy), not at copies alone.
+
 ## Handoff (DeepSeek, 2026-12-20)
 
 Read F:\Xbox 360 Recomps\DEEPSEEK-HANDOFF.md and RECOMP_BRIEF.md first. Their rules hold here:

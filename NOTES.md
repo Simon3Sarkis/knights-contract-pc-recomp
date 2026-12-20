@@ -1121,6 +1121,63 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       429 / 141 ms, nothing built): one cold run, not seen in the four warm ones; not chased yet.
     - The RecompLauncher prepare step covers the 184 s on a player's first start (NOTES 42).
 
+47. **What the game's own threads do in play on the Deck: both spin on the GPU fence (2026-12-20 05:52-06:05,
+    DeepSeek session).**
+    - The ptrace switch (`src/kc_ptrace.cpp`, commit 90e72f3) was not in the Deck package yet (built 23:59): the
+      first sample attempt (kstk2, and kstk1 which had no stacksample.sh on the Deck) was all
+      "Operation not permitted". Rebuilt and pushed the native package with `tools/deck/push_native.sh`; kstk3
+      took 40 samples of all threads with eu-stack (run: native, deck_2004.txt without --kc_start_mission, so
+      episode 1's play).
+    - **[HX] Main Thread (the game's frame thread):** 24 of 40 samples in the graphics library's GPU-fence wait
+      `sub_82474638 <- sub_8247F968 <- sub_8247F968 <- sub_8247FA38 <- sub_82257D28 <- sub_8224D5F8 <-
+      sub_8226E610` (the spin of NOTES 35: 32 db16cyc + fence/tick checks each call); the other 16 spread over
+      the engine's update, render and task code (sub_826A52xx, sub_82881C10, sub_8232FE78, sub_82900908, ...).
+    - **Render thread (XThread7B7FF6C0):** 22 of 40 samples in the same fence wait through the present path
+      `sub_82474638 <- sub_8247F968 <- sub_8247F968 <- sub_824853C0 <- sub_824853C0 <- sub_82257A60`; the rest in
+      scene building / drawing (sub_822E6xxx, sub_822F4xxx, sub_8286xxxx, ...). One sample each in
+      KeDelayExecutionThread.
+    - **All other guest threads are idle:** XThread1FFD/2FFE/3FFF6C0 (sub_82694658 -> sub_82309518) sleep in
+      KeDelayExecutionThread (1 ms ticks); GPU VSync sleeps in rex::thread::Sleep; Kernel Dispatch, WSI threads,
+      SDL audio, XMA decoder, Vulkan pipeline threads, libusb: cond wait / poll / futex. (The thread named
+      "GPU Commands" in this sample was the presenter thread blocked in drmSyncobjTimelineWait.)
+    - So the late frames' "no commands" are the game's main/render threads, and most of their time is the
+      fence spin, not game work: exactly the Forza 3 pattern. Built the test switch `kc_fence_wait_pause_us`
+      (`src/kc_fence_wait.cpp`, default -1 = stock spin; 0 = yield; N = sleep N us per spin call, REX_HOOK_RAW on
+      sub_82474638), A/B on the Deck running (`kcfk1`, deck_2004 + --kc_start_mission=2004, pause 50 us).
+
+48. **Deck experiments after the stack sample (2026-12-20 06:05-06:35, DeepSeek session).**
+    - **Episode 2004 play baseline (kcfk1_a1, kchost1_a1, kcfk2_a1; deck_2004 + --kc_start_mission=2004,
+      SAVE=1 = after_create save, cache-cold2, native):** 51.4 / 50.5 / 48.2 FPS, 0-3% of 2 s windows at
+      60, APU 14.6-14.9 W, **GPU 99% busy at 1490-1600 MHz** (CPU 2.5-2.8 GHz), main thread 102%, render
+      thread 76%, GPU Commands 73%, workers ~30%: this crowd fight is GPU-bound at the top clock (NOTES 46's
+      59.5 FPS / 93-100% at 60 was deck_play.txt's first stage). So the 59.5 FPS figure does not cover the
+      heaviest episode; 2004 needs GPU-work cuts (not found yet), not command-thread cuts.
+    - **kc_fence_wait_pause_us=50 (kcfk1_b1): bad.** The run never passed the title screen (script inputs
+      missed: 1.8 s stalls every ~6 s, 15 FPS windows, APU 7.5 W, GPU 542 MHz): sleeping 50 us per spin
+      call cripples loading/boot and the title. Not usable.
+    - **kc_fence_wait_pause_us=0 (yield; kcfk2_b1):** reached play; 50.5 vs 48.2 FPS (A range 48.2-51.4
+      across runs), GPU 1538 vs 1490 MHz, APU 14.5 vs 14.6 W: neutral within scene noise (one pair). No
+      reason to turn it on; switch stays off (-1).
+    - **Host render-target path on 2004 (kchost1_b1, --render_target_path_vulkan=host
+      --vulkan_depth_unorm24_off=true):** 49.7 vs 50.5 FPS, GPU 1563 vs 1580 MHz, 14.5 vs 14.7 W: no gain
+      for Knights Contract (unlike Top Spin 3's +15 FPS); FSI stays the default. (Log confirms "Using
+      host/FBO render target path".)
+    - **Slow-swap cold run dkncold4** (cache-cold4, MESA_SHADER_CACHE_DISABLE=true, deck_play, 480 s script):
+      shader preparation took 182.7 s at start ("Prepared 5727 pipeline libraries for 1324 stored shaders on
+      6 threads"; 1417 shaders / 291 pipelines added from the game in 65 ms); two "fragment output library
+      made while playing" (0.03 / 0.04 ms, the known boot libraries). **The two present stalls did not
+      reproduce:** no "Slow swap" / "VulkanPresenter: slow ..." line at all; play 51.3 FPS, 69% of 2 s windows
+      at 60, worst frame 45.4 ms; menu worst 229.7 ms (loads). One cold run is still not a proof either way -
+      the 434 / 152 ms present stalls of dkncold3 remain unexplained (earlier run only).
+    - **GPU profile of episode 2004** (kchost1_a1, `--vulkan_gpu_timestamp_buckets=true`, play, FSI): span
+      19.4-20.5 ms (buckets overlap): Main 9.3 ms, RtTransfer 6.3, CopyDump 5.8, CopyResolveFast32 5.0,
+      TexUpCopy 4.0, TexUpload 3.6, Copy 3.5, PassEntry 3.1, NoPS 2.6, ResolveGap 2.4, SMUpload 1.6,
+      Depth 1.3. Host path (kchost1_b1): span 19.8-20.2 ms, same shape (RtTransfer 7.4, Main 9.9): no gain.
+    - **Copy-skip switch tried on 2004:** Top Spin 3's `rt_skip_overwritten_transfers` commits (31cee483,
+      d2cf6f83, 7ecb539e) cherry-picked onto SDK `knightscontract` (baea1c75; conflict in
+      render_target/cache.cpp resolved by taking the incoming cvar block and skip block). Deck A/B `kcskip1`
+      running (A default, B `--rt_skip_overwritten_transfers=true`, deck_2004 + --kc_start_mission=2004).
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.
