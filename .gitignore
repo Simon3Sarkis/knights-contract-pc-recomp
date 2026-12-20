@@ -8,3 +8,4 @@
 *.xex
 *.log
 /src/*.ico
+/tools/deck/deck.local
