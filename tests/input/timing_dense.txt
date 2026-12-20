@@ -1,0 +1,46 @@
+# 60 FPS timing (NOTES 35): from the first stage's popup close, snaps every 250 ms: 4 s left alone (when the
+# subtitle and the tutorial hint come and go), then the right stick 1 s and 3 s after it (the camera's drift).
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++22000 press A 150
++3000  press A 150
++15000 press START 150
++30000 snap d_popup
++0     press START 150
++250   snap a00
++250   snap a01
++250   snap a02
++250   snap a03
++250   snap a04
++250   snap a05
++250   snap a06
++250   snap a07
++250   snap a08
++250   snap a09
++250   snap a10
++250   snap a11
++250   snap a12
++250   snap a13
++250   snap a14
++250   snap a15
++0     stick R 1 0 1000
++250   snap b00
++250   snap b01
++250   snap b02
++250   snap b03
++250   snap b04
++250   snap b05
++250   snap b06
++250   snap b07
++250   snap b08
++250   snap b09
++250   snap b10
++250   snap b11
++250   snap b12
++250   snap b13
++250   snap b14
++250   snap b15
++0     quit

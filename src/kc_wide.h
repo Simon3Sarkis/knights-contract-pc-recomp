@@ -6,4 +6,6 @@ namespace kc {
 double WideAspect();
 // Sets the SDK's wide-picture settings for aspect_ratio; true when a wide picture is on.
 bool ApplyWideScreenSettings();
+// Once a frame (the game thread): the HUD pieces to the sides in play only (wide_hud).
+void WideHudTick();
 }  // namespace kc

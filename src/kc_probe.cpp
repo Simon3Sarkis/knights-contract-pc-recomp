@@ -38,6 +38,7 @@
 #include <rex/logging.h>
 
 #include "kc_stage.h"
+#include "kc_wide.h"
 
 #include "generated/default/knightscontract_init.h"
 
@@ -363,6 +364,7 @@ REX_HOOK_RAW(sub_8231CDF8) {
     g_main.store(ctx.r3.u32, std::memory_order_relaxed);
   }
   kc::StageTick(base);
+  kc::WideHudTick();
   Scope scope(kMeasuredDt, ctx.lr, 0, false);
   __imp__sub_8231CDF8(ctx, base);
 }
@@ -459,4 +461,27 @@ REX_HOOK_RAW(sub_82484D08) {
     ctx.r3.u32 = (ctx.r3.u32 & ~0xF00u) | ((game ? std::max<uint32_t>(1, game / 2) : 0) << 8);
   }
   __imp__sub_82484D08(ctx, base);
+}
+
+// The game camera's update (TaskCameraGame vtable slot 11, NOTES 35): its frame step (+12) and blend (+1860
+// time, +2080 t), logged twice a second with kc_probe_camera, to see whether the step follows the frame time.
+REXCVAR_DEFINE_BOOL(kc_probe_camera, false, "Knights Contract/Debug",
+                    "Testing (60 FPS): log the game camera's frame step and blend twice a second");
+REX_HOOK_RAW(sub_823946A8) {
+  if (REXCVAR_GET(kc_probe_camera)) {
+    static auto last = std::chrono::steady_clock::now();
+    const auto now = std::chrono::steady_clock::now();
+    if (now - last > std::chrono::milliseconds(500)) {
+      last = now;
+      auto f = [&](uint32_t off) {
+        const uint32_t v = REX_LOAD_U32(ctx.r3.u32 + off);
+        float x;
+        std::memcpy(&x, &v, 4);
+        return x;
+      };
+      REXLOG_INFO("kc camera task {:08X}: +12 {:.4f} +1860 {:.3f} +2080 {:.3f} +2240 {:.3f} +16 {:.4f} +8 {:08X}",
+                  ctx.r3.u32, f(12), f(1860), f(2080), f(2240), f(16), REX_LOAD_U32(ctx.r3.u32 + 8));
+    }
+  }
+  __imp__sub_823946A8(ctx, base);
 }

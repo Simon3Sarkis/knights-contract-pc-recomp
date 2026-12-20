@@ -153,6 +153,17 @@ REX_HOOK_RAW(sub_829DFBB0) {
   }
 }
 
+// HUD pieces to the sides only in play (wide_hud): menus and popups keep everything in the middle. Once a frame
+// (the projection build above runs only when a camera changes, so it can't decide this).
+void kc::WideHudTick() {
+  const bool hud_sides = g_camera_aspect > 0.0 && REXCVAR_GET(wide_hud) && !kc::MenuInputRecent();
+  if (hud_sides != g_hud_sides) {
+    g_hud_sides = hud_sides;
+    rex::cvar::SetFlagByName("ui_wide_hud", hud_sides ? "true" : "false");
+    REXLOG_INFO("kc wide: HUD to the sides {}", hud_sides ? "on (play)" : "off");
+  }
+}
+
 // hx::task::Camera's projection (matrix and frustum, +628..+640) from +612 aspect and +616 vertical field of
 // view. Cameras with a fixed 16:9 aspect get the wide one for the build and keep their own value.
 REX_HOOK_RAW(sub_829E1800) {
@@ -163,12 +174,6 @@ REX_HOOK_RAW(sub_829E1800) {
     ++g_logged;
     REXLOG_INFO("kc camera {:08X} auto {} aspect {:.4f} fov {:.2f} near {:.3f} far {:.1f}", cam, auto_aspect,
                 stock, LoadF(base, cam + 616), LoadF(base, cam + 620), LoadF(base, cam + 624));
-  }
-  // HUD pieces to the sides only in play (wide_hud, testing): menus and popups keep everything in the middle.
-  const bool hud_sides = g_camera_aspect > 0.0 && REXCVAR_GET(wide_hud) && !kc::MenuInputRecent();
-  if (hud_sides != g_hud_sides) {
-    g_hud_sides = hud_sides;
-    rex::cvar::SetFlagByName("ui_wide_hud", hud_sides ? "true" : "false");
   }
   const bool widen = g_camera_aspect > 0.0 && !auto_aspect && IsGameAspect(stock);
   if (widen) StoreF(base, cam + 612, float(g_camera_aspect));

@@ -1,0 +1,16 @@
+# HUD origins logged (debug_log_ui_extents in play, wide_hud, NOTES 37), from the after_create save with --kc_start_mission=2004 (the burning
+# town: player gauges top left, witchcraft icons bottom right, subtitles, hint boxes) at 21:9. As stage_tour's
+# start, then snaps in play, the pause menu, and a fight.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++22000 press A 150
++3000  press A 150
++12000 snap h012
++0     press START 150
++15000 snap h027
++0     set debug_log_ui_extents 400
++500   snap h028_logged
++0     quit

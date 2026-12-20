@@ -1,0 +1,13 @@
+# The game camera's frame step (kc_probe_camera, NOTES 35): camera_speed.txt's start to the popup, close it,
+# the right stick 1 s, 4 s still, quit.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++22000 press A 150
++3000  press A 150
++15000 press START 150
++30000 press START 150
++1500  stick R 1 0 1000
++5000  quit
