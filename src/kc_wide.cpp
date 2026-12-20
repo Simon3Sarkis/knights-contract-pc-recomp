@@ -34,9 +34,8 @@ REXCVAR_DEFINE_STRING(aspect_ratio, "16:9", "Knights Contract",
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
 REXCVAR_DEFINE_BOOL(wide_hud, false, "Knights Contract",
                     "Wide pictures, testing: the play HUD's corner pieces at the screen's sides (true) or in the "
-                    "16:9 middle (false). Off by default (testing): each Scaleform element goes by its origin "
-                    "(SDK ui_wide_hud_by_origin), so a text field's glyphs move together (NOTES 37); never while "
-                    "a menu or popup is up")
+                    "16:9 middle (false). The pieces wholly inside the HUD's corners move (SDK ui_wide_hud_regions, "
+                    "NOTES 37); never while a menu or popup is up")
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
 REXCVAR_DEFINE_STRING(kc_debug_ui_vs, "", "Knights Contract/Debug",
                       "Testing: the 2D layer's vertex shader list for wide pictures (as ui_squeeze_vs), in "
@@ -120,9 +119,12 @@ bool ApplyWideScreenSettings() {
   g_camera_aspect = a;
   g_hud_sides = false;
   rex::cvar::SetFlagByName("ui_wide_hud", "false");
-  // With wide_hud: an element keeps to the side by its matrix's origin, not each draw by its own centre (KC draws
-  // text a glyph at a time; by centre, words split).
-  rex::cvar::SetFlagByName("ui_wide_hud_by_origin", "true");
+  // With wide_hud: only draws wholly inside the HUD's corner pieces move, each to its side (NOTES 33's picture
+  // fractions, from the movies): the player's gauges and EXP (indicator_trap_gh) and the combo rank
+  // (indicator_combo) top left, the key / witchcraft icons bottom right. By each draw's own centre KC's
+  // glyph-at-a-time text split; by each element's origin one gauge's bar and frame parted (NOTES 37).
+  rex::cvar::SetFlagByName("ui_wide_hud_by_origin", "false");
+  rex::cvar::SetFlagByName("ui_wide_hud_regions", "L:0,0,0.42,0.37;L:0,0,0.25,0.76;R:0.74,0.62,1,1");
   if (a <= 0.0) {
     rex::cvar::SetFlagByName("ui_squeeze_vs", "");
     rex::cvar::SetFlagByName("ui_wide_fill", "false");

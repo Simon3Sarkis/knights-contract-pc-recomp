@@ -17,6 +17,7 @@
 #include <atomic>
 #include <chrono>
 #include <climits>
+#include <cmath>
 #include <cstdio>
 #include <cstdint>
 #include <cstring>
@@ -484,4 +485,39 @@ REX_HOOK_RAW(sub_823946A8) {
     }
   }
   __imp__sub_823946A8(ctx, base);
+}
+
+// The camera's turn-speed spring (sub_8239AF90: speed += (stick x rate - speed) x k, k = task + 1888 from the
+// camera parameters, sub_823934C8) steps a fixed fraction per frame: at 60 FPS the speed rises and dies away
+// twice as fast in time, so the camera stops turning sooner after the stick is let go (runs dense30 / dense60,
+// NOTES 35). With kc_frame_rate 60 the step is k' = 1 - (1 - k)^r for this frame's time ratio r (the engine's
+// _deltaTimeRatio, main + 0x150F8: frame time / (1/30)), the same fall per second as at 30.
+REXCVAR_DEFINE_BOOL(kc_camera_time_fix, true, "Knights Contract",
+                    "At 60 FPS the camera's turn speed rises and falls per second as at 30 (off: per frame, twice as "
+                    "fast)")
+    .lifecycle(rex::cvar::Lifecycle::kHotReload);
+REX_HOOK_RAW(sub_8239AF90) {
+  const uint32_t k_addr = ctx.r3.u32 + 1888;
+  uint32_t saved = 0;
+  bool scaled = false;
+  if (REXCVAR_GET(kc_camera_time_fix) && REXCVAR_GET(kc_frame_rate) >= 60) {
+    const uint32_t main = REX_LOAD_U32(0x82C324F4u);
+    if (main) {
+      const uint32_t rv = REX_LOAD_U32(main + 0x150F8u);
+      float ratio;
+      std::memcpy(&ratio, &rv, 4);
+      saved = REX_LOAD_U32(k_addr);
+      float k;
+      std::memcpy(&k, &saved, 4);
+      if (ratio > 0.05f && ratio < 4.0f && k > 0.0f && k < 1.0f) {
+        const float k2 = 1.0f - std::pow(1.0f - k, ratio);
+        uint32_t kv;
+        std::memcpy(&kv, &k2, 4);
+        REX_STORE_U32(k_addr, kv);
+        scaled = true;
+      }
+    }
+  }
+  __imp__sub_8239AF90(ctx, base);
+  if (scaled) REX_STORE_U32(k_addr, saved);
 }
