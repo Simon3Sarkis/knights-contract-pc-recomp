@@ -7,6 +7,8 @@
 // - LMB confirms (A), RMB goes back (B), Esc goes back or closes (B and BACK), the wheel moves up / down
 //   (the D-pad);
 // - LMB / RMB / Esc don't also give their play buttons (X / Y / BACK);
+// - the cursor is the game-style one (knights_contract_cursor.h, the SDK's menu_cursor), and a key press
+//   hides it until the mouse is used again (a pad hides it too, in the SDK);
 // - the X key gives X (PC SETTINGS: Apply; the play bind of X is LMB / J).
 // "A menu is open" = in the last 200 ms the game's menu code asked its UI input object for a button
 // (sub_821B2BB8 pressed / sub_821B2C28 repeat: the options screens, the pause menu; 30 calls a second
@@ -36,6 +38,7 @@
 
 #include "generated/default/knightscontract_init.h"
 #include "kc_prompts.h"
+#include "knights_contract_cursor.h"
 
 REXCVAR_DEFINE_BOOL(kc_menu_mouse, true, "Knights Contract",
                     "Keyboard / mouse play: in the game's menus the cursor is shown, LMB confirms, RMB and "
@@ -84,10 +87,35 @@ struct Input {
   uint32_t packet_bump = 0;
 } g_in;
 
+// The window whose cursor the listener shows and hides (UI thread only).
+rex::ui::Window* g_window = nullptr;
+bool g_key_hid_cursor = false;
+
+void HideCursorForKeys() {
+  using Visibility = rex::ui::Window::CursorVisibility;
+  // (kc_test_mouse calls the listener from the game's thread: not the window's business.)
+  if (!g_window || !g_window->app_context().IsInUIThread() || g_key_hid_cursor || !REXCVAR_GET(kc_menu_mouse) ||
+      !REXCVAR_GET(mnk_mode) || !MenuInputRecent() || rex::input::mnk::IsMouseCaptured() || g_window->GetCursorVisibility() == Visibility::kHidden) {
+    return;
+  }
+  g_key_hid_cursor = true;
+  g_window->SetCursorVisibility(Visibility::kHidden);
+}
+void ShowCursorForMouse() {
+  // In play the mouse is captured: the cursor comes back with the next menu's first move.
+  if (!g_window || !g_window->app_context().IsInUIThread() || !g_key_hid_cursor ||
+      rex::input::mnk::IsMouseCaptured()) {
+    return;
+  }
+  g_key_hid_cursor = false;
+  g_window->SetCursorVisibility(rex::ui::Window::CursorVisibility::kVisible);
+}
+
 class Listener : public rex::ui::WindowInputListener {
  public:
   void OnMouseDown(rex::ui::MouseEvent& e) override {
     NoteKbm(true);
+    ShowCursorForMouse();
     std::lock_guard lock(g_in.mutex);
     if (e.button() == rex::ui::MouseEvent::Button::kLeft) {
       g_in.lmb = true;
@@ -97,7 +125,10 @@ class Listener : public rex::ui::WindowInputListener {
       if (g_in.menu) g_in.queue.push_back(kB);
     }
   }
-  void OnMouseMove(rex::ui::MouseEvent&) override { NoteKbm(false); }
+  void OnMouseMove(rex::ui::MouseEvent&) override {
+    NoteKbm(false);
+    ShowCursorForMouse();
+  }
   void OnMouseUp(rex::ui::MouseEvent& e) override {
     NoteKbm(false);
     std::lock_guard lock(g_in.mutex);
@@ -106,12 +137,14 @@ class Listener : public rex::ui::WindowInputListener {
   }
   void OnMouseWheel(rex::ui::MouseEvent& e) override {
     NoteKbm(true);
+    ShowCursorForMouse();
     std::lock_guard lock(g_in.mutex);
     if (!g_in.menu || e.scroll_y() == 0) return;
     g_in.queue.push_back(e.scroll_y() > 0 ? kDpadUp : kDpadDown);
   }
   void OnKeyDown(rex::ui::KeyEvent& e) override {
     NoteKbm(true);
+    HideCursorForKeys();
     const auto vk = static_cast<uint16_t>(e.virtual_key());
     const bool repeat = vk < 256 && g_key_down[vk];
     if (vk < 256 && !g_key_down[vk]) {
@@ -184,7 +217,10 @@ uint16_t PadButtons() {
 }
 
 void AttachMenuMouse(rex::ui::Window* window) {
-  if (window) window->AddInputListener(&g_listener, 0);
+  if (!window) return;
+  g_window = window;
+  window->SetMenuCursor(MakeMenuCursor());
+  window->AddInputListener(&g_listener, 0);
 }
 
 }  // namespace kc

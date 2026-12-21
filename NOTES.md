@@ -1254,6 +1254,91 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       - `kc_120_host2004` (`host` only, 4K GPU cuts off): 4K combat snaps clean, `28.9` guest FPS (`avg 34.62 ms`, `gpu fence 22.57 ms`).
       - `kc_120_host2004_fast` (`host` + 5 Vulkan GPU cuts): **identical clean 4K combat snaps** (`h046/p03/s00`), **`44.3` guest FPS / `88.6` presented FPS (`avg 22.55 ms`, `gpu fence 14.19 ms`, `0` frames `>33 ms` — `-12.1 ms/frame` / `+53%` FPS on heaviest stage)**. Storage-image pipeline hit 32-bit resolves (`index 2`); `load_shader=36` (`storage_capable=true`) fell back due to no shader variant yet (future optimization lead for episode 2004).
 
+53. **2026-12-21 - real frame rates above 60, the game's per-frame steps, the pause menu mapped (code and reading
+    only: no game run, no Deck, no timing this round).**
+    - **What the owner asked:** the game itself at the display's rate, no slowdown, no made-up frames. So the
+      "120 (smoothed)" choice of NOTES 52 is gone from PC SETTINGS and the setup window. `frame_interpolation`
+      stays in the SDK as a switch, off.
+    - **Frame rate row: 30 / 60 / 90 / 120 / Display rate / Unlocked** (`kc_frame_rate` 30, 60, 90, 120, -1, 0;
+      any rate to 360 on the command line; default still 60). New file `src/kc_frame_rate.cpp`. How:
+      - The guest vblank runs at the chosen rate (new SDK cvar `guest_vblank_rate_hz`, live; 0 = the video mode's
+        60). The video mode the game reads stays 60 Hz. The game's swap interval 2 becomes 1 (`sub_82484D08`).
+      - Unlocked: interval 0, no limit (owner, 2026-12-21); `kc_unlocked_max_fps` sets one for who wants it.
+      - Above 61 or unlocked, the idle workers' 16 ms sleep is capped at 1 ms.
+      - **Not run yet.** Unknown: whether the game's threads and the GPU reach 90 / 120 in play. The only runs at
+        120 Hz so far (NOTES 35) kept interval 2, so they show 60. (The "31-34 FPS at 120 Hz" of run
+        worker120 were in-engine cutscenes, paced by their video.)
+    - **In-engine cutscenes stay at ~30**: each frame waits for its ~30 FPS video, as on the console.
+    - **Steps the game takes per frame.** The engine measures its frame (`sub_8231CDF8`) and most code moves by
+      it. Read and found right at any rate: gravity and jumps, walking apart from one term, background
+      nodes, movies, script timers, the effects system, the follow cameras. Fixed steps found, each now scaled
+      by the frame's time (nothing changes at `kc_frame_rate` 30). The spring was run at 60 (NOTES 35); the
+      rest are **not run yet, and are on at the default 60 too**:
+
+      | What | Where | Before, at 60 / 120 | Switch |
+      |---|---|---|---|
+      | **physics (ragdolls, debris)** | `sub_822A5D08` | 2x / 4x too fast | `kc_physics_time_fix` |
+      | walking speed | `sub_823D3940` | 2.6% / 3.9% too fast | `kc_step_time_fix` |
+      | aiming: turn speed and coast | `sub_823C4910` | 2x / 4x | same |
+      | dashes that speed up | `sub_824115A0` | 2x / 4x | same |
+      | thrown / jumping arcs | `sub_823CE830` | 2x / 4x | same |
+      | head turn and shiver | `sub_8242E578` | 2x / 4x | same |
+      | pose blends (0.03 a frame) | `sub_824240C8` | 2x / 4x | same |
+      | parts growing, parts changing | `sub_823E13D0`, `sub_82347DB0` | 2x / 4x | same |
+      | scrolling screen filter | `sub_82352588` | 2x / 4x | same |
+      | last frame's move used as a speed (body thrown, next action, "faster than" test, footprints) | `sub_823D3668`, `sub_823DF4E8`, `sub_823E4950`, `sub_823ED988` | 1/2 / 1/4 | same |
+      | camera turn spring | `sub_8239AF90` | 2x / 4x | `kc_camera_time_fix` |
+      | rail and circling cameras | `sub_8239A3C0`, `sub_823994C0` | 2x / 4x | same |
+
+      Left as they are, counted in frames but harmless: the camera's 2-frame settle after a cut, the 3-frame delay
+      before an effect is deleted, 10 frames after a menu closes, film grain, texture memory
+      housekeeping. One to notice: 45 frames after choosing Continue at game over (1.5 s at 30, 0.4 s at 120).
+      This list comes from scans of the code, so a step they missed can still show in play.
+    - **No slowdown below 60 (item 3):** between 60 FPS and the 0.1 s cap two things slowed the game. Physics
+      took at most 1/24 s a frame, so it ran slow below 24 FPS: now it gets the real time, in steps of at most
+      1/30 s. Walking lost up to 5% x (30 / FPS): now the console's 0.95 at any rate. Below 10 FPS the
+      whole game slows, as on the console.
+    - **DeepSeek's unfinished depth-float loads** (`texture_cache.cpp`, `vulkan_storage_image_depth_float_loads`):
+      the shader's 20e4-to-float maths is right at a read, including zero and very small values. Finished
+      (the switch now works live) and **off**: no run has compared its pictures. Line removed from the
+      runtime config.
+    - `tools/measure_pc.ps1`, `tools/meas_analyze.py` (DeepSeek's): sound at a read, never produced a result yet.
+    - **The game's pause menu** is mapped in `docs/PAUSE_MENU.md`: what opens it, what stops the game (mission
+      state 13, not the engine's pause flags), what each tab and row does, what a menu of ours would hide.
+    - **To run, in this order** (each from `after_create`, `--log_frame_stats=true`, RTX 4090):
+      1. `pc_frame_rate_120.txt`: the row shows all six choices, 120 applies live, the menu reads ~120 FPS.
+      2. `play_speed.txt` with `--kc_frame_rate=` 30, 60, 90, 120, -1, 0: FPS in play, worst frame; Heinrich at
+         the same place in p001-p005 at every rate.
+      3. `timing_dense.txt` and `camera_speed.txt` at 30 / 60 / 120: the camera stops at the same view.
+      4. At 30, 60 and 120, side by side: a ragdoll's fall, an aimed turn over 1 s, a dash's length, a thrown
+         arc, a head turn. Then at 120 with `--kc_physics_time_fix=false`, then `--kc_step_time_fix=false`: the
+         difference must be plain, else the fix is on the wrong thing.
+      5. The opening movie and an in-engine cutscene at 120 and unlocked: picture and sound together.
+      6. `deck_2004.txt` at 4K, 60: no slow motion when the rate drops.
+      7. `deck_2004.txt` with `--vulkan_storage_image_depth_float_loads=true` and `=false`: same pictures, and the
+         GPU time of each.
+
+54. **2026-12-21 - the game-style mouse cursor (not run yet).** SDK `menu_cursor.h` (a9788050 cherry-picked), KC's look
+    in `src/knights_contract_cursor.h` (cracked steel shard, ember edge, drawn from code). Seen only in the game's
+    menus with the mouse used last: in play the mouse is captured, a pad hides it (both the SDK's), and now a key
+    press hides it until the mouse moves (`kc_mouse.cpp`). Switches `menu_cursor`, `menu_cursor_scale` (config or
+    command line): the PC SETTINGS Display page already has its five rows, so the rows wait for the custom pause menu.
+    `frame_interpolation` is forced off at start (`kc_app.h`), so an old settings file can't bring it back.
+    To run: title, PC SETTINGS and pause menu with a real mouse at 1080p and 4K: right size, pressed look, no
+    cursor in play or with a pad, gone after an arrow key and back on a mouse move.
+
+55. **2026-12-21 - fewer texture-load copies at 1x, and the measuring queue (not run yet).**
+    - Episode 2004 samples ~31 resolved render targets a frame (NOTES 50); each went guest buffer -> scratch buffer ->
+      image. `vulkan_storage_image_texture_loads` writes the image directly, but only for scaled resolves, so the Deck
+      (1x) got nothing from it. New SDK switch `vulkan_storage_image_unscaled_loads` (off): the same load shaders at
+      scale 1, which is the plain tiled layout. Cost there now: TexUpCopy 4.0 + TexUpload 3.6 ms of a ~20 ms GPU frame
+      on the Deck (buckets overlap, NOTES 48), 1.06 + 0.13 of 4.3 ms on the PC at 1x.
+    - `tests/input/trace_2004.txt`: per-draw GPU timestamps at three moments, each with those loads off then on, so one
+      run compares them (pictures too). To run at 4K and at 1x; then `deck_2004.txt` on the Deck, off / on.
+    - `tools/runs.sh <list>` runs a list of runs through `_shared/game_run.ps1` and repeats one that gave way.
+      `tools/measure_pc.ps1` (GPU %, W, CPU cores; `-Affinity 0xFF` = 4 cores / 8 threads) +
+      `tools/meas_analyze.py`. First list: episode 2004 unlocked at 720p, 720p on 8 threads, 4K.
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.
@@ -1271,7 +1356,8 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
   ~32: no change in cutscenes or play; the game thread's main wait is a lock (NOTES 35).
 - Thinking the idle workers' 16 ms sleep held play near 30 above 30 Hz (NOTES 35): capped at 1 ms
   (`kc_worker_idle_sleep_ms=1`, run worker120, 12:04, 120 Hz) the workers slept 1 ms and play stayed 31-34 FPS;
-  the game thread still waited 1,735 ms per 2 s on the task threads' done events.
+  the game thread still waited 1,735 ms per 2 s on the task threads' done events. (Corrected in NOTES 35: those
+  windows were in-engine cutscenes, so the run says nothing about play. The cap is used above 60 now, NOTES 53.)
 - Taking the opening (RTM0001) for a video stretched at 21:9: it's a real-time movie drawn in-engine (NOTES 37).
 
 - Running `devenv.bat` by bare name from a background shell: not found. Use its full quoted path.

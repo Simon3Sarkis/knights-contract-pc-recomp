@@ -17,7 +17,6 @@
 #include <atomic>
 #include <chrono>
 #include <climits>
-#include <cmath>
 #include <cstdio>
 #include <cstdint>
 #include <cstring>
@@ -41,6 +40,7 @@
 #include <rex/hook.h>
 #include <rex/logging.h>
 
+#include "kc_frame_rate.h"
 #include "kc_stage.h"
 #include "kc_wide.h"
 
@@ -160,15 +160,16 @@ struct Scope {
 // The engine's two idle worker loops (sub_829EC770 and sub_829F6C00; their Sleep returns to 0x829EC7D0 and
 // 0x829F6C8C) sleep half a frame time (16 ms at the game's 30) whenever their queue is empty, so work handed to
 // them waits up to that long; above 30 FPS the game thread waits on them ~16 ms twice a frame (NOTES 35).
-// kc_worker_idle_sleep_ms caps that sleep (-1 = the game's).
+// kc_worker_idle_sleep_ms caps that sleep (-1 = the game's up to 60 FPS, 1 ms above: kc_frame_rate.cpp).
 REXCVAR_DEFINE_INT32(kc_worker_idle_sleep_ms, -1, "Knights Contract",
                      "Testing (60 FPS study): the engine's idle worker loops sleep at most this many ms when their "
-                     "queue is empty (-1 = the game's half frame time, 16 ms)")
+                     "queue is empty (-1 = the game's half frame time, 16 ms, up to 60 FPS; 1 ms above)")
     .range(-1, 100)
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
 
 REX_HOOK_RAW(sub_82694658) {
-  if (const int32_t cap = REXCVAR_GET(kc_worker_idle_sleep_ms);
+  const int32_t test_cap = REXCVAR_GET(kc_worker_idle_sleep_ms);
+  if (const int32_t cap = test_cap >= 0 ? test_cap : kc::IdleWorkerSleepCapMs();
       cap >= 0 && (ctx.lr == 0x829EC7D0 || ctx.lr == 0x829F6C8C) && int32_t(ctx.r3.u32) > cap) {
     ctx.r3.u32 = uint32_t(cap);
   }
@@ -373,6 +374,7 @@ REX_HOOK_RAW(sub_8231CDF8) {
     g_base = base;
     g_main.store(ctx.r3.u32, std::memory_order_relaxed);
   }
+  kc::FrameRateTick();
   kc::StageTick(base);
   kc::WideHudTick();
   Scope scope(kMeasuredDt, ctx.lr, 0, false);
@@ -435,51 +437,6 @@ REX_HOOK_RAW(sub_829EA458) {
   __imp__sub_829EA458(ctx, base);
 }
 
-// Queue a swap (sub_82484D08, r3 = flags: bits 8-11 the presentation interval in vblanks, low byte a "late"
-// threshold in percent). The swap is released at the vblank last-swap + interval (the vblank handler
-// sub_82484BE8), so interval 2 is the console's 30 FPS on a 60 Hz screen. kc_present_interval replaces the
-// interval (-1 = the game's).
-REXCVAR_DEFINE_INT32(kc_present_interval, -1, "Knights Contract",
-                     "Testing (60 FPS study): swaps wait this many vblanks after the last one (-1 = the game's, 2 "
-                     "in play: 30 FPS at 60 Hz)")
-    .range(-1, 4)
-    .lifecycle(rex::cvar::Lifecycle::kHotReload);
-
-// The frame rate the player picks: 30 = the console's (the game's own intervals: 2 in play), 60 = half the
-// game's interval (2 -> 1, 1 stays 1), 120 = 60 game FPS with SDK frame interpolation (in-between frame
-// per guest frame for 120 Hz+ displays). In-engine cutscenes stay paced by their ~30 fps video (NOTES 35).
-REXCVAR_DEFINE_INT32(kc_frame_rate, 60, "Knights Contract",
-                     "Frame rate in play: 30 (the console's), 60 (every vblank where the game asks for "
-                     "every second one), or 120 (60 game FPS with frame interpolation)")
-    .range(30, 120)
-    .lifecycle(rex::cvar::Lifecycle::kHotReload);
-// The Frame rate row in PC SETTINGS > Performance (kc_app.h). On since 60 was shown to keep the game's speed
-// (NOTES 35: walking, the camera with kc_camera_time_fix, script timers); 60 is the default (owner, 2026-12-19).
-REXCVAR_DEFINE_BOOL(kc_offer_frame_rate, true, "Knights Contract",
-                    "PC SETTINGS offers the frame rate (30 / 60 / 120 smoothed)")
-    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
-
-REX_HOOK_RAW(sub_82484D08) {
-  static std::atomic<uint32_t> last_logged{0xFFFFFFFFu};
-  if (REXCVAR_GET(kc_probe_frame) && last_logged.exchange(ctx.r3.u32) != ctx.r3.u32) {
-    REXLOG_INFO("kc probe swap flags {:08X} (interval {}) from {:08X}", ctx.r3.u32, (ctx.r3.u32 >> 8) & 0xF,
-                uint32_t(ctx.lr));
-  }
-  const int32_t rate = REXCVAR_GET(kc_frame_rate);
-  static std::atomic<int32_t> last_synced_rate{0};
-  const int32_t prev_rate = last_synced_rate.exchange(rate, std::memory_order_relaxed);
-  if ((prev_rate == 0 && rate >= 120) || (prev_rate != 0 && prev_rate != rate)) {
-    rex::cvar::SetFlagByName("frame_interpolation", rate >= 120 ? "true" : "false");
-  }
-  if (const int32_t interval = REXCVAR_GET(kc_present_interval); interval >= 0) {
-    ctx.r3.u32 = (ctx.r3.u32 & ~0xF00u) | (uint32_t(interval) << 8);
-  } else if (rate >= 60) {
-    const uint32_t game = (ctx.r3.u32 >> 8) & 0xF;
-    ctx.r3.u32 = (ctx.r3.u32 & ~0xF00u) | ((game ? std::max<uint32_t>(1, game / 2) : 0) << 8);
-  }
-  __imp__sub_82484D08(ctx, base);
-}
-
 // The game camera's update (TaskCameraGame vtable slot 11, NOTES 35): its frame step (+12) and blend (+1860
 // time, +2080 t), logged twice a second with kc_probe_camera, to see whether the step follows the frame time.
 REXCVAR_DEFINE_BOOL(kc_probe_camera, false, "Knights Contract/Debug",
@@ -501,39 +458,4 @@ REX_HOOK_RAW(sub_823946A8) {
     }
   }
   __imp__sub_823946A8(ctx, base);
-}
-
-// The camera's turn-speed spring (sub_8239AF90: speed += (stick x rate - speed) x k, k = task + 1888 from the
-// camera parameters, sub_823934C8) steps a fixed fraction per frame: at 60 FPS the speed rises and dies away
-// twice as fast in time, so the camera stops turning sooner after the stick is let go (runs dense30 / dense60,
-// NOTES 35). With kc_frame_rate 60 the step is k' = 1 - (1 - k)^r for this frame's time ratio r (the engine's
-// _deltaTimeRatio, main + 0x150F8: frame time / (1/30)), the same fall per second as at 30.
-REXCVAR_DEFINE_BOOL(kc_camera_time_fix, true, "Knights Contract",
-                    "At 60 FPS the camera's turn speed rises and falls per second as at 30 (off: per frame, twice as "
-                    "fast)")
-    .lifecycle(rex::cvar::Lifecycle::kHotReload);
-REX_HOOK_RAW(sub_8239AF90) {
-  const uint32_t k_addr = ctx.r3.u32 + 1888;
-  uint32_t saved = 0;
-  bool scaled = false;
-  if (REXCVAR_GET(kc_camera_time_fix) && REXCVAR_GET(kc_frame_rate) >= 60) {
-    const uint32_t main = REX_LOAD_U32(0x82C324F4u);
-    if (main) {
-      const uint32_t rv = REX_LOAD_U32(main + 0x150F8u);
-      float ratio;
-      std::memcpy(&ratio, &rv, 4);
-      saved = REX_LOAD_U32(k_addr);
-      float k;
-      std::memcpy(&k, &saved, 4);
-      if (ratio > 0.05f && ratio < 4.0f && k > 0.0f && k < 1.0f) {
-        const float k2 = 1.0f - std::pow(1.0f - k, ratio);
-        uint32_t kv;
-        std::memcpy(&kv, &k2, 4);
-        REX_STORE_U32(k_addr, kv);
-        scaled = true;
-      }
-    }
-  }
-  __imp__sub_8239AF90(ctx, base);
-  if (scaled) REX_STORE_U32(k_addr, saved);
 }

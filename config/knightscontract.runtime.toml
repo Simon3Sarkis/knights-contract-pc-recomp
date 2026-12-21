@@ -66,8 +66,9 @@ kc_prepare_created_shaders = true
 
 # Frame rate (NOTES 26, 35): the guest keeps the console's 60 Hz video mode (the SDK's refresh-rate row stays
 # hidden); the game asks for every second refresh in play (30 FPS). PC SETTINGS > Performance > Frame rate
-# (kc_frame_rate: 60 by default, every refresh; 30 as the console) chooses; in-engine cutscenes keep their
-# own 30 (their video sets the pace).
+# (kc_frame_rate: 60 by default; 30 as the console; 90, 120, -1 = the display's, 0 = unlocked: the vblank then
+# runs at that rate, the video mode stays 60, NOTES 53) chooses; in-engine cutscenes keep their own 30 (their
+# video sets the pace). frame_interpolation (made-up frames in between) stays off.
 game_frame_rate_choice = false
 
 # Keyboard and mouse (Stage B, NOTES 29): a PC action-game layout (Devil May Cry / Bayonetta PC style) on

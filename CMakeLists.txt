@@ -38,6 +38,7 @@ set(KC_SOURCES
     src/kc_mouse.cpp
     src/kc_prompts.cpp
     src/kc_probe.cpp
+    src/kc_frame_rate.cpp
     src/kc_perf_overlay.cpp
     src/kc_wide.cpp
     src/kc_stage.cpp

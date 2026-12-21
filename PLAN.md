@@ -20,7 +20,7 @@
 - **SDK `knightscontract` 5933ac55 (pushed):** texture_skip_unchanged_reloads + diagnostics (off),
   gpu_batch_type0_writes, gpu_fast_state_register_writes (off until the Deck A/B kc103c decides).
 - **Still open:** 2004 GPU cuts (uploads/resolves are the cost; needs a deeper resolve->fetch shortcut), KC above
-  60 FPS on PC (kc_frame_rate is 30/60 only), cold present stalls, AppImage runtime, owner play checks.
+  60 FPS on PC (written 2026-12-21, not run yet: NOTES 53), cold present stalls, AppImage runtime, owner play checks.
 
 ## DeepSeek session (2026-12-20 05:50-07:00): stacks, fence pause, cold swap log, copy-skip on 2004
 
@@ -221,6 +221,9 @@ The owner's order (2026-12-18), with status:
    per second (`kc_camera_time_fix`). Left, small: the tutorial hint / subtitle end 0.25-0.5 s sooner at 60; the
    camera's coast after a flick a few % shorter. PC SETTINGS > Performance > Frame rate 30 / 60 (live; SDK
    Config::game_rows; `kc_offer_frame_rate`).
+   **Above 60 (2026-12-21, NOTES 53): written, not run yet.** Real 90 / 120 / display rate / unlocked in the same
+   row, physics and the other per-frame steps scaled by time. Next: the seven runs listed at the end of NOTES 53.
+   **Custom pause menu:** the game's own is mapped (docs/PAUSE_MENU.md); waiting for the owner's design.
 8. **Wide pictures (overnight item 6, NOTES 37 / 38). Done.** `aspect_ratio` 16:9 (default) / auto / 21:9 / 32:9:
    Hor+ 3D (the in-engine opening too), menus and popups in the 16:9 middle, the play HUD's corner pieces at the
    screen's corners (`wide_hud`, on): SDK `ui_wide_hud_regions` moves only draws wholly inside the gauges' and

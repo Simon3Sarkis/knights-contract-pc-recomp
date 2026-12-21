@@ -124,6 +124,8 @@ class KnightsContractApp : public rex::ReXApp {
     if (kc::ApplyWideScreenSettings() && runtime() && runtime()->graphics_system()) {
       runtime()->graphics_system()->RequestContextReset();
     }
+    // Real frames only (owner, 2026-12-21): an old settings file can't bring the made-up in-between frames back.
+    rex::cvar::SetFlagByName("frame_interpolation", "false");
     if (auto* w = window()) {
       kc::ApplyGameIcon(w->GetNativeWindowHandle());
       kc::AttachMenuMouse(w);
@@ -166,17 +168,16 @@ class KnightsContractApp : public rex::ReXApp {
       // Picture shape: 16:9 as the console, or wider (kc_wide.cpp). No 16:10 / 4:3 choice: those keep 16:9 with bars.
       config.aspect_values = {"16:9", "auto", "21:9", "32:9"};
       config.aspect_label = "Picture shape";
-      // 60 FPS: every vblank where the game asks for every second one (kc_frame_rate, kc_probe.cpp).
-      // 120 (smoothed): 60 game FPS with an in-between frame per guest frame (frame_interpolation). Applies at once.
+      // Real frame rates, all of them the game's own frames (kc_frame_rate, kc_frame_rate.cpp). Applies at once.
       if (REXCVAR_GET(kc_offer_frame_rate)) {
         rex::ui::SettingsModel::Config::GameRow row;
         row.key = "kc_frame_rate";
         row.page = "Performance";
         row.label = "Frame rate";
-        row.help = "30 FPS as on the console, 60, or 120 (smoothed, 120 Hz+ display). Cutscenes keep their own 30.";
+        row.help = "30 FPS as on the console, or more. The game keeps its speed; cutscenes keep their own 30.";
         row.cvar = "kc_frame_rate";
-        row.values = {"30", "60", "120"};
-        row.labels = {"30 FPS", "60 FPS", "120 (smoothed)"};
+        row.values = {"30", "60", "90", "120", "-1", "0"};
+        row.labels = {"30 FPS", "60 FPS", "90 FPS", "120 FPS", "Display rate", "Unlocked"};
         row.restart = false;
         config.game_rows.push_back(std::move(row));
       }

@@ -1,0 +1,46 @@
+# The Frame rate row's real rates (kc_offer_frame_rate, kc_app.h), pad, from the after_create save: main menu ->
+# PC SETTINGS -> Performance; down to the last row (Frame rate, 60 FPS by default), Right -> 90 -> 120 ->
+# Display rate -> Unlocked, back to 120, X -> "Apply these settings?" Yes. Then the menu runs 10 s at 120.
+# The log must say "Options: kc_frame_rate = 120 applied now", "Frame rate: 120.00 (guest vblank 120.00 Hz)" and
+# "Guest vblank: 60.00 Hz -> 120.00 Hz". Run with --log_frame_stats=true: the last windows must read ~120 FPS.
+# frame_interpolation must stay off. Not run yet (written 2026-12-21, NOTES 53).
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++6000  press DOWN 150
++1200  press DOWN 150
++1200  press DOWN 150
++1500  press A 150
++4000  press DOWN 150
++1500  press DOWN 150
++1500  press A 150
++2500  snap f01_performance
++0     press DOWN 150
++1200  press DOWN 150
++1200  press DOWN 150
++1200  press DOWN 150
++1200  press DOWN 150
++1200  press DOWN 150
++1500  snap f02_60
++0     press RIGHT 150
++1500  snap f03_90
++0     press RIGHT 150
++1500  snap f04_120
++0     press RIGHT 150
++1500  snap f05_display
++0     press RIGHT 150
++1500  snap f06_unlocked
++0     press LEFT 150
++1200  press LEFT 150
++1500  snap f07_120
++0     log f: X (Apply)
++0     press X 150
++2000  snap f08_question
++0     press A 150
++2500  snap f09_applied
++0     press B 150
++2000  press START 150
++10000 snap f10_closed_120
++0     quit

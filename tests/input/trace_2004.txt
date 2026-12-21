@@ -1,0 +1,323 @@
+# Where the GPU time goes in episode 2004: deck_2004.txt's play with per-draw GPU timestamps of 2 frames about 20, 50 and
+# 80 s into it, each time with the depth-float and unscaled storage-image loads off and then on 3 s later.
+# Run with --kc_start_mission=2004 at 4K (draw_resolution_scale 3) and at 1x (the Deck's way); read with tools/trace_report.py <run>.
+0      log phase: boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++22000 press A 150
++5000  press A 150
++12000 snap h012
++0     press START 150
++15000 snap h027
++0     press START 150
++3000  press B 150
++2000  press B 150
++8000  snap h039
++0     press START 150
++3000  press B 150
++2000  press B 150
++3000  snap h046
++0     log phase: play
++3000  snap p03
++0     stick L 0 -1 1500
++1500   press X 100
++0     snap s00
++300   press Y 100
++600   press Y 100
++0     stick L 1 0 1500
++1500   press X 100
++250   press X 100
++250   press X 100
++250   press X 100
++300   press B 100
++0     stick L 1 0 1500
++1500   press X 100
++250   press X 100
++250   press X 100
++250   press X 100
++0     stick L 0.7 -0.7 800
++800   press X 100
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++0     stick L -1 0 2500
++2500   press X 100
++300   press Y 100
++600   press Y 100
++300   press RB 100
++250   press X 100
++250   press X 100
++250   press X 100
++250   press X 100
++250   press X 100
++250   press X 100
++300   press RB 100
++0     stick L 0 -1 1500
++1500   press X 100
++250   press X 100
++250   press X 100
++250   press X 100
++250   press X 100
++250   press X 100
++0     set vulkan_storage_image_depth_float_loads false
++0     set vulkan_storage_image_unscaled_loads false
++0     set vulkan_gpu_timestamp_per_draw true
++0     set vulkan_gpu_timestamp_trace_frames 2
++250   press X 100
++250   press X 100
++250   press X 100
++250   press X 100
++250   press X 100
++250   press X 100
++250   press X 100
++300   press Y 100
++600   press Y 100
++0     stick L -1 0 1500
++1500   press X 100
++0     set vulkan_storage_image_depth_float_loads true
++0     set vulkan_storage_image_unscaled_loads true
++0     stick L 1 0 2500
++2500   press X 100
++0     set vulkan_gpu_timestamp_trace_frames 2
++0     stick L -1 0 1500
++1500   press X 100
++300   press Y 100
++600   press Y 100
++250   press X 100
++250   press X 100
++250   press X 100
++0     stick L -0.7 -0.7 1500
++1500   press X 100
++0     stick L 0 -1 2500
++2500   press X 100
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++0     stick L 0.7 0.7 2500
++2500   press X 100
++250   press X 100
++250   press X 100
++250   press X 100
++0     stick L -0.7 -0.7 1500
++1500   press X 100
++300   press Y 100
++600   press Y 100
++0     stick L 0.7 -0.7 800
++800   press X 100
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++0     stick L -0.7 -0.7 1500
++1500   press X 100
++0     stick L 1 0 2500
++2500   press X 100
++250   press X 100
++250   press X 100
++250   press X 100
++300   press B 100
++0     stick L -0.7 0.7 2500
++2500   press X 100
++250   press X 100
++0     set vulkan_storage_image_depth_float_loads false
++0     set vulkan_storage_image_unscaled_loads false
++0     set vulkan_gpu_timestamp_per_draw true
++0     set vulkan_gpu_timestamp_trace_frames 2
++250   press X 100
++250   press X 100
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++0     stick L 1 0 1500
++1500   press X 100
++0     set vulkan_storage_image_depth_float_loads true
++0     set vulkan_storage_image_unscaled_loads true
++250   press X 100
++250   press X 100
++250   press X 100
++300   press Y 100
++600   press Y 100
++0     stick L 0.7 0.7 2500
++2500   press X 100
++0     set vulkan_gpu_timestamp_trace_frames 2
++250   press X 100
++250   press X 100
++250   press X 100
++300   press Y 100
++600   press Y 100
++250   press X 100
++250   press X 100
++250   press X 100
++300   press Y 100
++600   press Y 100
++300   press B 100
++0     stick L -0.7 -0.7 1500
++1500   press X 100
++0     stick L 1 0 1500
++1500   press X 100
++0     snap s01
++0     stick L 0.7 0.7 800
++800   press X 100
++300   press Y 100
++600   press Y 100
++250   press X 100
++250   press X 100
++250   press X 100
++300   press B 100
++250   press X 100
++250   press X 100
++250   press X 100
++0     stick L 0.7 -0.7 2500
++2500   press X 100
++0     stick L 0 -1 1500
++1500   press X 100
++300   press B 100
++0     stick L 0.7 -0.7 1500
++1500   press X 100
++300   press Y 100
++600   press Y 100
++250   press X 100
++250   press X 100
++250   press X 100
++0     stick L 1 0 800
++800   press X 100
++0     stick L -1 0 800
++800   press X 100
++250   press X 100
++250   press X 100
++250   press X 100
++250   press X 100
++250   press X 100
++250   press X 100
++0     stick L 0 1 800
++800   press X 100
++250   press X 100
++250   press X 100
++250   press X 100
++250   press X 100
++250   press X 100
++250   press X 100
++0     set vulkan_storage_image_depth_float_loads false
++0     set vulkan_storage_image_unscaled_loads false
++0     set vulkan_gpu_timestamp_per_draw true
++0     set vulkan_gpu_timestamp_trace_frames 2
++250   press X 100
++250   press X 100
++250   press X 100
++300   press RB 100
++300   press Y 100
++600   press Y 100
++250   press X 100
++250   press X 100
++250   press X 100
++300   press Y 100
++0     set vulkan_storage_image_depth_float_loads true
++0     set vulkan_storage_image_unscaled_loads true
++600   press Y 100
++300   press Y 100
++600   press Y 100
++0     stick L 0.7 -0.7 1500
++1500   press X 100
++0     set vulkan_gpu_timestamp_trace_frames 2
++250   press X 100
++250   press X 100
++250   press X 100
++0     stick L 0.7 -0.7 800
++800   press X 100
++0     stick L -1 0 1500
++1500   press X 100
++0     stick L -0.7 0.7 2500
++2500   press X 100
++0     stick L 0 1 2500
++2500   press X 100
++0     stick L 1 0 1500
++1500   press X 100
++300   press Y 100
++600   press Y 100
++0     stick L -1 0 2500
++2500   press X 100
++250   press X 100
++250   press X 100
++250   press X 100
++300   press Y 100
++600   press Y 100
++300   press RB 100
++300   press Y 100
++600   press Y 100
++250   press X 100
++250   press X 100
++250   press X 100
++0     stick L -0.7 -0.7 1500
++1500   press X 100
++250   press X 100
++250   press X 100
++250   press X 100
++0     stick L 0 -1 800
++800   press X 100
++300   press Y 100
++600   press Y 100
++300   press Y 100
++600   press Y 100
++250   press X 100
++250   press X 100
++250   press X 100
++300   press Y 100
++600   press Y 100
++250   press X 100
++250   press X 100
++250   press X 100
++0     stick L -0.7 0.7 800
++800   press X 100
++300   press Y 100
++600   press Y 100
++300   press B 100
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++0     stick L 1 0 2500
++2500   press X 100
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++120   press A 80
++250   press X 100
++250   press X 100
++250   press X 100
++300   press B 100
++250   press X 100
++250   press X 100
++250   press X 100
++0     stick L -0.7 0.7 2500
++0     snap d_end
++0     log phase: end
++0     quit
