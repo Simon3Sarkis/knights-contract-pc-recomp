@@ -446,16 +446,17 @@ REXCVAR_DEFINE_INT32(kc_present_interval, -1, "Knights Contract",
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
 
 // The frame rate the player picks: 30 = the console's (the game's own intervals: 2 in play), 60 = half the
-// game's interval (2 -> 1, 1 stays 1). In-engine cutscenes stay paced by their ~30 fps video (NOTES 35).
+// game's interval (2 -> 1, 1 stays 1), 120 = 60 game FPS with SDK frame interpolation (in-between frame
+// per guest frame for 120 Hz+ displays). In-engine cutscenes stay paced by their ~30 fps video (NOTES 35).
 REXCVAR_DEFINE_INT32(kc_frame_rate, 60, "Knights Contract",
-                     "Frame rate in play: 30 (the console's) or 60 (every vblank where the game asks for every "
-                     "second one)")
-    .range(30, 60)
+                     "Frame rate in play: 30 (the console's), 60 (every vblank where the game asks for "
+                     "every second one), or 120 (60 game FPS with frame interpolation)")
+    .range(30, 120)
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
 // The Frame rate row in PC SETTINGS > Performance (kc_app.h). On since 60 was shown to keep the game's speed
 // (NOTES 35: walking, the camera with kc_camera_time_fix, script timers); 60 is the default (owner, 2026-12-19).
 REXCVAR_DEFINE_BOOL(kc_offer_frame_rate, true, "Knights Contract",
-                    "PC SETTINGS offers the frame rate (30 / 60 FPS)")
+                    "PC SETTINGS offers the frame rate (30 / 60 / 120 smoothed)")
     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
 
 REX_HOOK_RAW(sub_82484D08) {
@@ -464,9 +465,15 @@ REX_HOOK_RAW(sub_82484D08) {
     REXLOG_INFO("kc probe swap flags {:08X} (interval {}) from {:08X}", ctx.r3.u32, (ctx.r3.u32 >> 8) & 0xF,
                 uint32_t(ctx.lr));
   }
+  const int32_t rate = REXCVAR_GET(kc_frame_rate);
+  static std::atomic<int32_t> last_synced_rate{0};
+  const int32_t prev_rate = last_synced_rate.exchange(rate, std::memory_order_relaxed);
+  if ((prev_rate == 0 && rate >= 120) || (prev_rate != 0 && prev_rate != rate)) {
+    rex::cvar::SetFlagByName("frame_interpolation", rate >= 120 ? "true" : "false");
+  }
   if (const int32_t interval = REXCVAR_GET(kc_present_interval); interval >= 0) {
     ctx.r3.u32 = (ctx.r3.u32 & ~0xF00u) | (uint32_t(interval) << 8);
-  } else if (REXCVAR_GET(kc_frame_rate) >= 60) {
+  } else if (rate >= 60) {
     const uint32_t game = (ctx.r3.u32 >> 8) & 0xF;
     ctx.r3.u32 = (ctx.r3.u32 & ~0xF00u) | ((game ? std::max<uint32_t>(1, game / 2) : 0) << 8);
   }

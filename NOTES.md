@@ -1246,6 +1246,14 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     - `config/knightscontract.runtime.toml`: `vblank_from_display = true` (real 60 Hz vblanks from the display).
     - Smoke check `kc_dec22_smoke` (`tests/input/boot_start.txt`, PC RTX 4090, DLL 28ba09b7 synced to `out/build/win-amd64-relwithdebinfo`): boots to title and through the intro prompts, 0 errors, snaps written. Not re-run on the Deck yet; defaults/Deck numbers above (`kc103final`: 59.9 FPS, 98% at 60, 14.74 W) unchanged by these edits.
 
+52. **2026-12-21 - 120 (smoothed) frame interpolation + host render targets + 4K Vulkan GPU cuts (RTX 4090):**
+    - **SDK (`knightscontract`):** ported Top Spin 3's complete `frame_interpolation` stack (exact-frame capture into held presenter output, deferred even-cadence present, frozen vertex/index draw data, rotation slerp + shadow-consistent bone-only blending, `guest_frame_stats_presented`, VRR 2x display lock in `graphics_system.cpp`), plus the `vulkan_storage_image_texture_loads` guard (`texture_key.tiled && pipeline_float_convert == VK_NULL_HANDLE`, deferred `AcquireScratchGpuBuffer`).
+    - **Main:** extended `kc_frame_rate` range to `30..120` (default stays `60`), added `"120 (smoothed)"` to `PC SETTINGS > Performance > Frame rate` (`src/kc_app.h`, `src/kc_probe.cpp`; hot-reloads `frame_interpolation` live). Enabled `render_target_path_vulkan = 'host'`, `vulkan_storage_image_texture_loads = true`, `rt_skip_overwritten_transfers = true`, `vulkan_deferred_resolve_clears = true`, `vulkan_scaled_resolve_write_barrier_overlap_only = true`, and `vulkan_submit_on_primary_buffer_end = false` in `config/knightscontract.runtime.toml`.
+    - **Verified on RTX 4090 at 4K (`3x3`, borderless fullscreen, `--kc_frame_rate=120`, episode 2004 heaviest combat `deck_2004.txt`):**
+      - `kc_120_verify1` / `kc_120_play2004`: `frame_interpolation` active (`96–99%` draw match, `0` jumped, exact frame captured, `0.3–1.0 ms` in-between replay at 4K; menu/steady paint cadence `8.57 ms` avg, `578/600` in `7.5–9 ms`).
+      - `kc_120_host2004` (`host` only, 4K GPU cuts off): 4K combat snaps clean, `28.9` guest FPS (`avg 34.62 ms`, `gpu fence 22.57 ms`).
+      - `kc_120_host2004_fast` (`host` + 5 Vulkan GPU cuts): **identical clean 4K combat snaps** (`h046/p03/s00`), **`44.3` guest FPS / `88.6` presented FPS (`avg 22.55 ms`, `gpu fence 14.19 ms`, `0` frames `>33 ms` — `-12.1 ms/frame` / `+53%` FPS on heaviest stage)**. Storage-image pipeline hit 32-bit resolves (`index 2`); `load_shader=36` (`storage_capable=true`) fell back due to no shader variant yet (future optimization lead for episode 2004).
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.
