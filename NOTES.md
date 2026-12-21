@@ -1240,6 +1240,12 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
         **59.9 FPS, 98% of 2 s windows at 60, worst frame 28.1 ms, CPU 3101 MHz, GPU 1286 MHz 92% busy, APU
         14.74 W, 0 errors.**
 
+51. **2026-12-21 - vertex residency fix, direct debug cvar, vblank lock (SDK `knightscontract` 28ba09b7, pushed):**
+    - `VulkanCommandProcessor::WriteRegister` / `WriteRegistersFromMem`: with `gpu_skip_unchanged_fetch_constant_writes` on, an unchanged fetch-constant write now still invalidates vertex buffer residency (write watches do not clear it; in-place dynamic vertex buffer updates were skipped at the same address). Same fix as Top Spin 3 NOTES 55.
+    - `texture/cache.cpp`: `vulkan_debug_log_team_profile_background_draws_remaining` declared and read with `REXCVAR_GET` instead of a registry lookup by name on every candidate team-profile binding.
+    - `config/knightscontract.runtime.toml`: `vblank_from_display = true` (real 60 Hz vblanks from the display).
+    - Smoke check `kc_dec22_smoke` (`tests/input/boot_start.txt`, PC RTX 4090, DLL 28ba09b7 synced to `out/build/win-amd64-relwithdebinfo`): boots to title and through the intro prompts, 0 errors, snaps written. Not re-run on the Deck yet; defaults/Deck numbers above (`kc103final`: 59.9 FPS, 98% at 60, 14.74 W) unchanged by these edits.
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.
