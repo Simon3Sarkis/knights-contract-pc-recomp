@@ -1465,6 +1465,9 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       it calms down; the GPU thread waits 5-9 ms a frame for the game's commands there, so the CPU side is the limit. One
       stretch of 20 s went down to 17-60 FPS with frames of up to 187 ms: not explained yet. late120_on is no result: the
       character died and it measured the title screen from the middle on.
+    - The same unlocked (unl720): **116.6 FPS drawn, 84-160**, worst frame 104.5 ms, GPU 46 % busy, 2.7 cores: the GPU thread waits
+      4-8 ms of each 6-12 ms frame for commands. So the CPU caps it, not a timer. Queued: where the game's threads spend it
+      (`cpu720`: kc_probe_frame, kc_probe_stacks, kc_probe_all_threads).
     - A run that isn't where it should be ends at once with 78 and "NOT IN ITS SCENE": any `waitpixel` / `pressuntil` that times out.
       Pixel 1114,583 = 138,123,138 (tolerance 30) is the spell orb of the gauges: there in every good 2004 picture looked at,
       missing in every run known to have missed play. The 2004 speed scripts look for it before "phase: end" too.
