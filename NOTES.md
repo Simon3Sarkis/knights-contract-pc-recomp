@@ -1458,7 +1458,10 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       18.5, loads 17.3, both 17.6. The windows of one setting differ by up to 3 ms, so loads against both says nothing.
     - Picture: `pic_ab.txt` + `tools/pic_ab.py` take the same paused scene with each on and off. Run dpic (Deck, 1x): three scenes
       identical to the pixel, redrawn each frame (the frame time changes with the switches). The Map page moves by itself; no
-      difference beyond that, and 31 ms a frame there falls to 19 with both. **Not run yet**: the same on the PC at 4K.
+      difference beyond that, and 31 ms a frame there falls to 19 with both. On the PC at 4K the same (run menus4k, 3840x2160):
+      identical to the pixel.
+    - PC at 4K, unlocked, in one fight (run unl4k, `ab_2004.txt`, 720p x 3): off 14.6 ms, stencil 13.1, loads 14.3, both 12.9 (29 windows of
+      2 s): **68 -> 77 FPS drawn**, GPU 99 % busy, so the graphics card is the limit there. The loads switch does nothing above 1x.
 
 65. **2026-12-22 - faster tests** (ORDER.md, 03:10).
     - Episode 2004 at 120 on the PC, 720p: run late120_off 96.2 FPS drawn over 2 min, 80-110 in the thick of the fight, 120 once
@@ -1472,9 +1475,10 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       Pixel 1114,583 = 138,123,138 (tolerance 30) is the spell orb of the gauges: there in every good 2004 picture looked at,
       missing in every run known to have missed play. The 2004 speed scripts look for it before "phase: end" too.
     - `kc_test_full_life` (off; test runs only): Heinrich's and Gretchen's life stay full, found through the game's script calls
-      (manager `*(0x82C32494)`, + 188 and + 192, life at + 2396). **Not run yet**: the next 2004 runs have it; the log says
-      "kc test: life kept full".
-    - `menus_2004.txt`: the menu, settings, mouse, keyboard and picture checks in one start, with a shorter way in. **Not run yet.**
+      (manager `*(0x82C32494)`, + 188 and + 192, life at + 2396). Works (unl4k): the fight lasted the whole two minutes. The log
+      says "kc test: life kept full".
+    - `menus_2004.txt`: the menu, settings, mouse, keyboard and picture checks in one start, with a shorter way in (works:
+      in the fight 67 s after the start). The rest is **not run yet**: on Windows the menu heard no pad without --input_backend=sdl.
     - `runs.sh`: "s" lines share the PC with another port's run (`-Share`).
 
 ## Test loop

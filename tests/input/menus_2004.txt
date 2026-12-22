@@ -1,6 +1,6 @@
 # Every untimed check of episode 2004 in one start (ORDER.md, 2026-12-22 03:10): the pause menu by pad, keyboard and mouse,
 # its settings, Map and Record, Quit to Desktop, and the pictures of the two GPU switches (tools/pic_ab.py <run>).
-# Flags: --kc_start_mission=2004 --kc_frame_rate=60 --hid_virtual_pad=xboxone --mnk_mode=true
+# Flags: --kc_start_mission=2004 --kc_frame_rate=60 --hid_virtual_pad=xboxone --mnk_mode=true (Windows: --input_backend=sdl too)
 # --present_capture_interval_ms=600000. PC: an s line of tools/runs.sh; Deck: RUN=run_nested.sh. "own: still running" in the
 # log = Quit to Desktop did not work. Episode Select and the title are in pause_own2.txt and pause_own.txt.
 0      log phase: boot
