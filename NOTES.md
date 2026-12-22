@@ -1466,7 +1466,7 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
 65. **2026-12-22 - faster tests** (ORDER.md, 03:10).
     - Episode 2004 at 120 on the PC, 720p: run late120_off 96.2 FPS drawn over 2 min, 80-110 in the thick of the fight, 120 once
       it calms down; the GPU thread waits 5-9 ms a frame for the game's commands there, so the CPU side is the limit. One
-      stretch of 20 s went down to 17-60 FPS with frames of up to 187 ms: not explained yet. late120_on is no result: the
+      stretch of 20 s went down to 17-60 FPS with frames of up to 187 ms: other programs on the PC (NOTES 67). late120_on is no result: the
       character died and it measured the title screen from the middle on.
     - The same unlocked (unl720): **116.6 FPS drawn, 84-160**, worst frame 104.5 ms, GPU 46 % busy, 2.7 cores: the GPU thread waits
       4-8 ms of each 6-12 ms frame for commands. So the CPU caps it, not a timer. Queued: where the game's threads spend it
@@ -1494,6 +1494,37 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       first (ddepth3) nothing changed.
     - **Not run yet:** the same script on the PC at 4K (`depth4k`, queued). If it passes, on in the shipped settings.
     - What is left of an 8 ms frame at 4K: drawing 3.0, texture loads 1.5, copies out of EDRAM 1.2 + 0.8, render target copies 1.2.
+
+67. **2026-12-22 - what limits episode 2004 on the CPU, and the biggest saving found so far** (nothing of it built yet).
+    - **The 20 s dip of late120_off was not the game.** From 02:56:54 to 02:57:25 the whole processor was busy (up to 100 %, 147 W
+      against 75), the game's own share fell from 2.5 cores to 1.3 and back. Which program is not known. `tools/meas_analyze.py`
+      now reports "OTHER PROGRAMS busy" (more than 6 cores beside the game) and the FPS without those seconds. unl720 and unl4k
+      had company too (up to 8 and 14 cores): repeat unl720 before quoting it as the CPU limit.
+    - **Menu checks on the Deck, one start (run dmenus): all pass** - settings applied, defaults, discarded; keyboard and mouse; Map
+      and Record; Quit to Desktop with No and with Yes (exit 0). Pictures the same with all three GPU switches on and off.
+      `locked_run.sh` now takes the game's own quit for a good end (dmenus still says rc=1). Windows still to come (menus4kb).
+    - **CPU on the Deck** (runs ddepth3, ddepth5, dperf; unlocked): the game's main thread uses 100-106 % of a core all through the
+      fight; GPU thread 60 %, render thread about 40 %, four more 28-32 % each. So the main thread is full there.
+    - Profile (dperf, 60 s of the fight, `RUN_ENV=PERF=1`; SteamOS has perf, user code of our own process only, no setting changed):
+      no hot spot. The biggest function of the main thread is sub_822E94C8, about 5 % of that thread; most are far below. dperf says
+      78 because the fight was over when the last check came; the profile ended a minute earlier. The report by thread and with
+      callers was fixed afterwards: **not run yet** (`dperf2`, perf_2004.txt; stopped for the pause).
+    - **Cause to try first: every guest register goes through memory.** The recompiler's options that keep them in C++ locals
+      (`non_volatile_as_local`, `non_argument_as_local`, `cr_as_local`, `ctr_as_local`, `xer_as_local`, `reserved_as_local`) are all off, here
+      and in the four sibling ports. How much it saves is not measured. `skip_lr` stays off: our hooks read ctx.lr.
+    - `tools/check_locals.py` reads the generated code and lists the functions that rely on a register passed through ctx
+      (38,444 functions, 2 minutes, one core). What has to be right before it can be switched on:
+      - sub_8269B060 / 8269B0B0 / 8269B270 / 8269B2BC / 8269CFA0 / 8269D238 are the register save / restore helpers, but scanned entries
+        without a name hide that, and the option finds them by name (`__save...` / `__rest...`). Name them in
+        config/knightscontract_scanned.toml: savegprlr_14, restgprlr_14, savefpr_14, restfpr_14, savevmx_14, restvmx_14. (The last two and
+        the fpr pair are read from their callers and position, not checked instruction by instruction.)
+      - The two non_* options only together: the helpers take r12 / r11 from the caller.
+      - About 230 small functions read r12 as their frame (exception funclets): r12 must stay in ctx for them (codegen `r()`:
+        not local when `fn.sharesRegisters()`), and it has to be checked that all of them are marked so.
+      - sub_8269BF94 (stack probe, r12), sub_8257AC08 (r11), sub_8267B490 (ctr), sub_826A11C8 (r11) and nine callees with f0 (sub_82851738,
+        sub_829E9B28 ...): look at each; then sub_82A2F6C0 / sub_82A2FA08 (v32-v63) and about 25 video functions around sub_82A4xxxx-82A5xxxx and
+        sub_8277ED20 that use v14-v31 without saving them (sub_82A57A08 gets v23 / v25 / v29 / v31 back from sub_82A57880).
+      - cr0 in the list is only mfcr saving a register nobody reads: harmless.
 
 ## Test loop
 

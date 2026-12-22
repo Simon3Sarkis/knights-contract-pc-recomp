@@ -4,8 +4,13 @@ Usage: meas_analyze.py <run> [<run> ...]
 (and the game's own frame stats over the same window). Reads work/meas/<run>.csv and work/runs/<run>.log, finds the input script's play phase from the log's
 `input_script: ... phase: play` / `phase: end` markers (local-time timestamps), and averages the sampler
 rows in that window. CPU cores = delta TotalProcessorTime / delta wall time (32 logical CPUs).
+OTHER PROGRAMS: seconds in which the rest of the PC used more than BUSY cores (whole CPU less the game's own). A run with
+them is no clean result (late120_off, 2026-12-22: 17-60 FPS for 20 s, and it was not the game); the FPS without them follow.
 """
 import csv, statistics, os, sys, re, datetime
+
+BUSY = 6.0  # cores; the desktop, the sampler and the driver stay under it
+CPUS = 32
 
 def parse_log_time(s):
     m = re.match(r'\[(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})\.(\d{3})\]', s)
@@ -27,13 +32,16 @@ def phase_bounds(path):
         pass
     return start, end
 
-def frame_stats(path, start, end):
+def frame_stats(path, start, end, skip=()):
     fps, worst = [], []
     try:
         for line in open(path, encoding='utf-8', errors='replace'):
             k = re.search(r'\[frame stats\] ([\d.]+) fps, avg [\d.]+ ms, worst ([\d.]+)', line)
             t = parse_log_time(line) if k else None
             if t and start and t >= start + 2 and (end is None or t <= end):
+                # a line covers the 2 s before it
+                if any(t - 2.5 <= b <= t + 0.5 for b in skip):
+                    continue
                 fps.append(float(k[1])); worst.append(float(k[2]))
     except OSError:
         pass
@@ -48,7 +56,7 @@ for run in sys.argv[1:]:
     start, end = phase_bounds(log_path)
     if start is None:
         print(run, 'no play phase in log; using last 60 s'); start = None
-    data = []
+    data, busy = [], []
     prev = None
     for r in rows:
         t = int(r[0]); wall = int(r[1])
@@ -66,6 +74,8 @@ for run in sys.argv[1:]:
         if prev and 0 < (wall - prev[0]) < 5000:
             cores = (cpu - prev[1]) / ((wall - prev[0]) / 1000.0)
         prev = (wall, cpu)
+        if cores is not None and f(7) is not None and f(7) / 100 * CPUS - cores > BUSY:
+            busy.append((wall / 1000, f(7) / 100 * CPUS - cores))
         data.append(dict(gpu=f(3), pw=f(4), vram=f(5), clk=f(6), sysc=f(7), pkg=f(8), cores=cores))
     if not data:
         print(run, 'no samples'); continue
@@ -80,3 +90,11 @@ for run in sys.argv[1:]:
     if fps:
         print('%-18s fps mean %.1f median %.1f min %.1f max %.1f | worst frame %.1f ms' % (
             '', statistics.mean(fps), statistics.median(fps), min(fps), max(fps), max(worst)))
+    if busy:
+        hm = lambda t: datetime.datetime.fromtimestamp(t).strftime('%H:%M:%S')
+        print('%-18s OTHER PROGRAMS busy in %d of %d samples, %s to %s, up to %.0f cores' % (
+            '', len(busy), len(data), hm(busy[0][0]), hm(busy[-1][0]), max(b[1] for b in busy)))
+        fps, worst = frame_stats(log_path, start, end, [b[0] for b in busy])
+        if fps:
+            print('%-18s without them: fps mean %.1f min %.1f max %.1f | worst frame %.1f ms | %d windows' % (
+                '', statistics.mean(fps), min(fps), max(fps), max(worst), len(fps)))

@@ -28,5 +28,8 @@ rc=$?; tail -8 "$OUT"
 grep -q "^OVERLAP" "$OUT" && rc=76
 grep -q "^TIMEOUT" "$OUT" && rc=77
 grep -q "^NOT IN ITS SCENE" "$OUT" && rc=78  # a screen the script waits for never came
-[ $rc -eq 0 ] && ! grep -q "input_script:.*: quit" "work/runs/$NAME.log" 2>/dev/null && rc=1  # never got to its end
+# Never got to its end, unless the end was the game's own Quit to Desktop ("own: Quit to Desktop, Yes") and it closed cleanly.
+if [ $rc -eq 0 ] && ! grep -q "input_script:.*: quit" "work/runs/$NAME.log" 2>/dev/null; then
+  grep -q "^exit 0" "$OUT" && grep "input_script:" "work/runs/$NAME.log" | tail -3 | grep -q "own: Quit to Desktop, Yes" || rc=1
+fi
 echo "$(date +%T) RUN $NAME rc=$rc"; exit $rc

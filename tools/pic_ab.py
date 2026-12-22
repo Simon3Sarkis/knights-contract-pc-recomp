@@ -5,7 +5,7 @@ import sys
 from PIL import Image, ImageChops
 
 run = sys.argv[1]
-for base in sorted(glob.glob(f'work/snaps/{run}/*_0*.png')):
+for base in sorted(glob.glob(f'work/snaps/{run}/*_0off.png') + glob.glob(f'work/snaps/{run}/*_0on.png')):
     a = Image.open(base).convert('RGB')
     for p in sorted(glob.glob(base[:base.rindex('_0')] + '_*')):
         h = ImageChops.difference(a, Image.open(p).convert('RGB')).convert('L').histogram()

@@ -1,5 +1,24 @@
 # Knights Contract (Xbox 360, Europe) PC port: plan
 
+## Resume here (paused 2026-12-22 05:55 on the owner's word; nothing is queued or running)
+
+Start only when the coordinator says the pause is over; read `_shared/ORDER.md` first. Everything is on `main`; no unbuilt source code.
+Queue again, in this order (lists are in work/lists, not in git; builds in work/bins/life0316):
+1. PC, timed, alone: `bash tools/runs.sh work/lists/p1.txt` = `cpu720` (CPU profile of 2004) and `depth4k` (depth switch at 4K:
+   speed, then pictures). If depth4k passes: `vulkan_storage_image_depth_float_loads = true` in config/knightscontract.runtime.toml.
+2. PC, shared: `bash tools/runs.sh work/lists/s3.txt` = `menus4kb` (pause menu, keys, mouse, Quit to Desktop on Windows).
+3. Deck: `RUN_ENV=PERF=1 bash work/lists/deck_list.sh work/lists/deck_perf.txt` = `dperf2` (CPU profile by thread and with callers; delete
+   work/runs/dperf2.remote.txt first, it is from the stopped start).
+4. PC, timed: `unl720` once more; the last one had other programs beside it.
+
+Unfinished work, most valuable first:
+1. **Guest registers in locals** (NOTES 67): the most promising CPU saving, probably for all five ports. Steps: name the helpers in the
+   scanned toml, keep r12 in ctx for funclets (SDK codegen), clear the list of `tools/check_locals.py`, generate into a second folder,
+   build, compare speed and pictures. Not started beyond the check.
+2. Unlocked as the PC default: still a check of fight and cutscene speed against 60.
+3. 4 cores / 8 threads test; Deck 2004 at a locked 60 (55 -> 58 FPS unlocked with the depth switch).
+4. Small: after Map / Record the pause menu's focus goes back to Resume.
+
 ## Update (2026-12-20 14:55, DeepSeek later session): PC baselines, 2004/103 traces, skip/fast32/fence/sleep, CPU flags
 
 - **PC (RTX 4090):** episode 2004 runs **60.0 FPS** (98% at 60, worst 52 ms) and uses **1400 MB dedicated VRAM**
