@@ -1,0 +1,113 @@
+# The port's own pause menu by keyboard and mouse at 1280x800 (window input: tools/deck/post_input.sh, from the snaps
+# called do_...). RUN=run_nested.sh, SIZE 1280x800, flags as pause_own2.txt. In 1/1000 of the window, with the menu's
+# scale of 0.8 there: Resume 156,251, Map 156,317, Record 156,383, PC Settings 156,449.
+0      log phase: boot
+# The way in waits for the screens (the title comes 3 s later with a start mission; a START at a fixed time missed it):
+# START until the auto-save message shows, A closes it, then NEW GAME and SQUIRE once the main menu is there.
+18000  pressuntil START 4000 846 480 107 107 105 25 90000
++1000  press LEFT 150
++500   press A 150
++0     waitpixel 593 288 255 255 255 25 30000
++2000  press A 150
++5000  press A 150
++12000 snap h012
++0     press START 150
++15000 snap h027
++0     press START 150
++3000  press B 150
++2000  press B 150
++8000  snap h039
++0     press START 150
++3000  press B 150
++2000  press B 150
++3000  snap h046
++0     snap do_01_key_Escape
++1500   log .
++0     log pic k01 esc_open
++0     set present_capture_burst 1
++500   log .
++0     snap do_02_key_Escape
++2000   log .
++0     snap k_closed
++0     snap do_03_key_Escape
++1500   log .
++0     snap do_04_key_Down
++400   log .
++0     snap do_05_key_Down
++400   log .
++0     snap do_06_key_Down
++400   log .
++0     snap do_07_key_Return
++1000   log .
++0     log pic k02 settings_display
++0     set present_capture_burst 1
++500   log .
++0     snap do_08_key_E
++800   log .
++0     snap do_09_key_Down
++300   log .
++0     snap do_10_key_Down
++300   log .
++0     snap do_11_key_Down
++300   log .
++0     snap do_12_key_Down
++300   log .
++0     snap do_13_key_Left
++600   log .
++0     log pic k03 sharpening_changed
++0     set present_capture_burst 1
++500   log .
++0     snap do_14_key_Escape
++800   log .
++0     log pic k04 question
++0     set present_capture_burst 1
++500   log .
++0     snap do_15_key_Return
++1000   log .
++0     log pic k05 applied
++0     set present_capture_burst 1
++500   log .
++0     snap do_16_file
++500   log .
++0     snap do_17_move_156_317
++600   log .
++0     log pic k06 mouse_on_map
++0     set present_capture_burst 1
++500   log .
++0     snap do_18_move_156_383
++600   log .
++0     log pic k07 mouse_on_record
++0     set present_capture_burst 1
++500   log .
++0     snap do_19_move_900_950
++600   log .
++0     log pic k08 mouse_beside
++0     set present_capture_burst 1
++500   log .
++0     snap do_20_click_900_950
++800   log .
++0     log pic k09 click_beside
++0     set present_capture_burst 1
++500   log .
++0     snap do_21_click_156_449
++1000   log .
++0     log pic k10 click_settings
++0     set present_capture_burst 1
++500   log .
++0     snap do_22_rclick_156_449
++1000   log .
++0     log pic k11 right_click_back
++0     set present_capture_burst 1
++500   log .
++0     snap do_23_click_156_317
++3000   log .
++0     snap k_map
++0     snap do_24_rclick_500_500
++2000   log .
++0     log pic k12 after_map
++0     set present_capture_burst 1
++500   log .
++0     snap do_25_click_156_251
++2000   log .
++0     snap k_resumed
++0     quit

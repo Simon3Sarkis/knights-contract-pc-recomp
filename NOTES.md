@@ -1352,6 +1352,9 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     - Run dpause3 (Deck, native, 60, window 1920x1080): opens in 2-3 pictures without a frame of the stock menu, the world
       stands still, gauges and hints gone, B resumes without a flash, Map and Record open and B comes back, LB / RB switches the
       settings pages, No and Yes on Quit to Title Screen. After Map or Record the focus is on Resume again.
+    - Runs dpause_b and dpause_c (Deck, episode 2004): the Map and Record pages as before, a setting changed and applied, one
+      discarded, Defaults asks too, the combo list (START) untouched, Quit to Episode Select, Quit to Desktop with No and Yes (the
+      game ends by itself, exit 0). **Not run yet**: keyboard and mouse at 1280x800 (`pause_keys.txt`, RUN=run_nested.sh), Windows.
 
 57. **2026-12-21 - what episode 2004's GPU time is, read again from `kc_trace1` / `kc_trace2` (PC, 1x, 4.3 ms light frame).**
     - **The HUD copies its depth buffer 10 times a frame.** Direct3D 9 clears a 1280-wide 1x surface as a 640-wide 4x one
@@ -1443,6 +1446,16 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
 63. **2026-12-22 - Episode 2004 on the Deck, native, 720p internal, 1920x1080 window, 60 chosen: 51.3 and 52.0 FPS drawn** (d2004_on2, d2004_off2,
     the same settings in effect; 2 min of play, 5 % of the 2 s windows under 43, 13.0 W). The GPU thread waits 1-2 ms a frame
     for the game's commands and hardly for the vblank: the GPU is the limit there.
+
+64. **2026-12-22 - `vulkan_aliased_stencil_clears` and `vulkan_storage_image_unscaled_loads` on: episode 2004 on the Deck 50.6 -> 56.5 FPS**
+    (native, 720p, 60 chosen; frames drawn, 2 min of play; the GPU is the limit).
+    - Whole runs, FPS: both off 51.3, 52.0, 48.6; stencil 54.7 (55.4 in dc_sten2, but that one died and went back to the title:
+      not a result); loads 51.6, 51.6; both 56.5, 56.4 (dc_both2 ends in a game over). Watts the same, about 13.
+    - In one fight, unlocked, changed every 5 s (`ab_2004.txt`, `tools/ab_2004.py`, dab1 + dab2, 61 windows of 2 s): off 19.6 ms, stencil
+      18.5, loads 17.3, both 17.6. The windows of one setting differ by up to 3 ms, so loads against both says nothing.
+    - Picture: `pic_ab.txt` + `tools/pic_ab.py` take the same paused scene with each on and off. Run dpic (Deck, 1x): three scenes
+      identical to the pixel, redrawn each frame (the frame time changes with the switches). The Map page moves by itself; no
+      difference beyond that, and 31 ms a frame there falls to 19 with both. **Not run yet**: the same on the PC at 4K.
 
 ## Test loop
 

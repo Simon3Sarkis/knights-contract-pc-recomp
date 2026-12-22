@@ -20,6 +20,11 @@ render_target_path_vulkan = 'host'
 vulkan_storage_image_texture_loads = true
 rt_skip_overwritten_transfers = true
 vulkan_deferred_resolve_clears = true
+# Flash masks clear the stencil through a surface with another sample count: a plain clear instead of copying the whole
+# depth buffer there and back. And render targets sampled at 1x are written straight into their texture. Steam Deck,
+# episode 2004: 50.6 -> 56.5 FPS, the Map page 32 -> 52; standing pictures identical to the pixel (NOTES 64).
+vulkan_aliased_stencil_clears = true
+vulkan_storage_image_unscaled_loads = true
 vulkan_scaled_resolve_write_barrier_overlap_only = true
 vulkan_submit_on_primary_buffer_end = false
 

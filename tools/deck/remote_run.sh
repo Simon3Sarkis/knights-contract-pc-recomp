@@ -40,7 +40,7 @@ done
 [ "${CHECK_ONLY:-}" = "1" ] && { echo "the Deck is free"; exit 0; }
 # The run scripts and the monitor as they are here: the package on the Deck may be older, and every test run must
 # have vibration off (--hid_rumble_enabled=false in run.sh, run_native.sh and prepare.sh).
-scp -q tools/deck/{monitor,run,run_native,prepare}.sh "$DECK:$DEST/tools/deck/"
+scp -q tools/deck/{monitor,run,run_native,run_nested,post_input,prepare}.sh "$DECK:$DEST/tools/deck/"
 [ "$SCRIPT" = - ] || scp -q "$SCRIPT" "$DECK:$DEST/$(dirname "$SCRIPT")/"
 # Leftover wineserver/winedevice/xalia from the previous run in our own prefix keep ~50% of a core busy
 # and skew benchmarks: kill only processes whose environment names our prefix (knightscontract-proton).

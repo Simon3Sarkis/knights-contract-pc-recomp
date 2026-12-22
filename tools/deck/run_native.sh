@@ -35,6 +35,8 @@ echo "run $NAME (native): $(date +%T)"
 rm -f "runs/$NAME.mon.txt"
 # NO_MONITOR=1: skip the thread monitor (its /proc reads every few s can stall the game).
 [ -z "${NO_MONITOR:-}" ] && bash tools/deck/monitor.sh "runs/$NAME.mon.txt" 4 &
+# Keys, clicks and window sizes from the script (snaps called do_...): only on a display of its own (run_nested.sh).
+[ -n "$SCRIPT" ] && grep -q "snap do_" "$SCRIPT" && bash tools/deck/post_input.sh "$NAME" > "runs/$NAME.post.txt" 2>&1 &
 START=$(date +%s)
 LIMIT=(); [ -n "$SCRIPT" ] && LIMIT=(timeout -k 10 "${TIME_LIMIT:-1200}")
 "${LIMIT[@]}" "$PKG/knightscontract" "${ARGS[@]}" "$@" > "runs/$NAME.stdout.txt" 2>&1
