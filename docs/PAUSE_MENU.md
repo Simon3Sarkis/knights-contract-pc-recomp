@@ -105,8 +105,5 @@ menu stays, with our PC SETTINGS page. With the header there, nothing else has t
 | `sub_823681E8` (draws the Flash movies, a call a layer), ours up | left out: no gauges, hints or subtitles behind our menu (`kc_pause_hide_hud`) |
 | every game frame (`sub_8231CDF8`) | `RunActions()`; no update of the game's menu for 0.25 s and 5 frames: it is gone, ours closes |
 
-**First run to check** (`tests/input/pause_own.txt`, needs the SDK part): no stock frame at opening, closing or coming
-back from a page (o01, o03, o10); the picture behind stands still; no black flash from the stock 0.2 s fade on Resume
-(else set tab 8 instead of 7); Map and Record look as before; the third tab's icon still shows there and does nothing;
-both quits reach their scene; the combo list (START) is untouched; mouse and keyboard; `kc_pause_menu = false` gives
-the old menu.
+**Checked** on the Deck, 2026-12-22 (NOTES 56): `pause_own.txt`, `pause_own2.txt`, `pause_quit.txt`, `pause_keys.txt` in
+`tests/input`. Not run yet: Windows, and `kc_pause_menu = false` (the game's own menu again).

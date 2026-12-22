@@ -1354,7 +1354,10 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       settings pages, No and Yes on Quit to Title Screen. After Map or Record the focus is on Resume again.
     - Runs dpause_b and dpause_c (Deck, episode 2004): the Map and Record pages as before, a setting changed and applied, one
       discarded, Defaults asks too, the combo list (START) untouched, Quit to Episode Select, Quit to Desktop with No and Yes (the
-      game ends by itself, exit 0). **Not run yet**: keyboard and mouse at 1280x800 (`pause_keys.txt`, RUN=run_nested.sh), Windows.
+      game ends by itself, exit 0). 
+    - Run dpause_k2 (Deck, own 1280x800 display, scripted keys and mouse events): Esc opens and closes, arrows, Enter, Q / E, Apply;
+      pointing moves the focus, a click picks, a click beside does nothing, right click goes back, also from the Map page.
+      dpause_k had the keyboard off (`mnk_mode` is false in scripted runs). **Not run yet**: Windows (`pause_own2.txt`, queued).
 
 57. **2026-12-21 - what episode 2004's GPU time is, read again from `kc_trace1` / `kc_trace2` (PC, 1x, 4.3 ms light frame).**
     - **The HUD copies its depth buffer 10 times a frame.** Direct3D 9 clears a 1280-wide 1x surface as a 640-wide 4x one

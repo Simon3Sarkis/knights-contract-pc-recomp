@@ -224,7 +224,7 @@ The owner's order (2026-12-18), with status:
    **Above 60 (2026-12-21, NOTES 53): written, not run yet.** Real 90 / 120 / display rate / unlocked in the same
    row, physics and the other per-frame steps scaled by time. Next: the seven runs listed at the end of NOTES 53.
    **Custom pause menu:** the game's own is mapped (docs/PAUSE_MENU.md) and the hooks for the
-   shared component are written (`src/kc_pause.cpp`, NOTES 56); it comes on when the SDK part is taken in, then its first run.
+   shared component are written (`src/kc_pause.cpp`, NOTES 56); **in since 2026-12-22 and checked on the Deck** (NOTES 56); Windows still to run.
 8. **Wide pictures (overnight item 6, NOTES 37 / 38). Done.** `aspect_ratio` 16:9 (default) / auto / 21:9 / 32:9:
    Hor+ 3D (the in-engine opening too), menus and popups in the 16:9 middle, the play HUD's corner pieces at the
    screen's corners (`wide_hud`, on): SDK `ui_wide_hud_regions` moves only draws wholly inside the gauges' and
