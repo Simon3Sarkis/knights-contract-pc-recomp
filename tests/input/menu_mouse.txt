@@ -1,5 +1,5 @@
 # Mouse and Esc in the game's menus (kc_menu_mouse, NOTES 29), from the after_create save. Run with
-# --mnk_mode=true --kc_log_menu_input=true. Events come through `set kc_test_mouse ...` (given to the
+# --mnk_mode=true --kc_log_menu_input=true --kc_menu_hover=false (LMB = A anywhere; menu_rows.txt has the rows). Events come through `set kc_test_mouse ...` (given to the
 # same listener the window feeds). Title menu: wheel down twice to OPTIONS, LMB opens it, wheel down to
 # SYSTEM, LMB opens that page, RMB back, Esc back to the title, wheel up to the top.
 0      log boot

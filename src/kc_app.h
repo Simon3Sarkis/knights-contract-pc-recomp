@@ -129,7 +129,14 @@ class KnightsContractApp : public rex::ReXApp {
     rex::cvar::SetFlagByName("frame_interpolation", "false");
     if (auto* w = window()) {
       kc::ApplyGameIcon(w->GetNativeWindowHandle());
-      kc::AttachMenuMouse(w);
+      kc::AttachMenuMouse(w, [this](float& x, float& y, float& width, float& height) {
+        auto* graphics = runtime() ? runtime()->graphics_system() : nullptr;
+        auto* presenter = graphics ? graphics->presenter() : nullptr;
+        if (!presenter) return false;
+        const auto rect = presenter->GetLastGuestOutputPaintRect();
+        x = float(rect.x), y = float(rect.y), width = float(rect.width), height = float(rect.height);
+        return rect.width && rect.height;
+      });
     }
   }
 

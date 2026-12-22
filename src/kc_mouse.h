@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 
 namespace rex::ui {
 class Window;
@@ -10,8 +11,13 @@ class Window;
 
 namespace kc {
 
+// The game's picture in the window (pixels, as the mouse events'). False while there is none.
+using PictureRect = std::function<bool(float& x, float& y, float& width, float& height)>;
 // Starts listening to the game window's mouse and keys (call once the window exists).
-void AttachMenuMouse(rex::ui::Window* window);
+void AttachMenuMouse(rex::ui::Window* window, PictureRect picture);
+
+// One press for the menus through the pad state (XINPUT_GAMEPAD bits), after those already waiting.
+void QueueMenuPress(uint16_t buttons);
 
 // A menu asked the game's UI input object for a button (the menu hooks call this).
 void NoteMenuInputPoll();

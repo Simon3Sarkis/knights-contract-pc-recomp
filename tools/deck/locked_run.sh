@@ -1,0 +1,21 @@
+#!/bin/bash
+# One native Deck run under _shared/locks/deck.lock (shared by all the ports): waits for the lock (3 hours at most,
+# then 75), runs remote_run.sh with the native package and the fresh save, and gives the lock back at the end.
+#   tools/deck/locked_run.sh <name> <tests/input/x.txt> <minutes> [--flags...]   (in the background)
+# A run with OVERLAP lines (someone else's game started on the Deck meanwhile) ends with 76: not a result.
+cd "$(dirname "$0")/../.." || exit 2
+LOCK="$(pwd)/../_shared/locks/deck.lock"; NAME="$1"; SCRIPT="$2"; MIN="$3"; shift 3
+T0=$(date +%s); last=""
+until ( set -o noclobber; echo "Knights Contract $NAME, pid $$ $(date +%d_%H:%M), $MIN min" > "$LOCK" ) 2>/dev/null; do
+  now="$(cat "$LOCK" 2>/dev/null)"; [ "$now" != "$last" ] && echo "$(date +%T) waiting: $now"; last="$now"
+  [ $(( $(date +%s) - T0 )) -gt 10800 ] && { echo "gave up waiting"; exit 75; }
+  sleep $((10 + RANDOM % 10))
+done
+trap 'rm -f "$LOCK"' EXIT INT TERM
+echo "$(date +%T) start $NAME"
+OUT="work/runs/$NAME.remote.txt"; mkdir -p work/runs
+SAVE="${SAVE:-1}" RUN=run_native.sh DEST=knightscontract-native WAIT_STEPS=$((MIN * 20)) \
+  bash tools/deck/remote_run.sh "$NAME" "$SCRIPT" "$@" > "$OUT" 2>&1
+rc=$?; tail -8 "$OUT"
+grep -q "^OVERLAP" "$OUT" && rc=76
+echo "$(date +%T) RUN $NAME rc=$rc"; exit $rc

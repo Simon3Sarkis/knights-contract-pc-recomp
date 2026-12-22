@@ -1,0 +1,64 @@
+# The mouse on the rows of the pause menu and of Episode Select (menu_rows.txt has the title and the options), from
+# the after_create save, as pc_pause.txt up to the pause menu. Run with --mnk_mode=true --kc_log_menu_input=true
+# (and the port's own pause menu off, once it is in: this is the game's). SYSTEM: both rows, the question's rows,
+# Yes -> Episode Select: rows, the episode list, EXTRA, the grimoire, the gallery with a tab, the costumes, back.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++22000 press A 150
++3000  press A 150
++290000 snap h00_popup
++0     press START 150
++4000  press BACK 150
++3000  press RB 150
++2500  snap h01_record
++0     set kc_test_mouse move,300,332
++1500  snap h02_point_third
++0     set kc_test_mouse click,440,228
++2500  snap h03_other_tab
++0     press RB 150
++2500  snap h04_system
++0     set kc_test_mouse move,640,308
++1500  snap h05_point_title_screen
++0     set kc_test_mouse move,640,250
++1500  snap h06_point_episode_select
++0     set kc_test_mouse click,640,250
++2500  snap h07_question
++0     set kc_test_mouse move,640,515
++1500  snap h08_point_yes
++0     set kc_test_mouse click,640,515
++25000 snap h09_hub
++0     set kc_test_mouse move,360,518
++1500  snap h10_point_extra
++0     set kc_test_mouse move,340,200
++1500  snap h11_point_episodes
++0     set kc_test_mouse click,340,200
++3000  snap h12_list
++0     set kc_test_mouse move,360,308
++1500  snap h13_point_second
++0     set kc_test_mouse rmb
++3000  set kc_test_mouse click,360,518
++4000  snap h14_extra
++0     set kc_test_mouse move,360,420
++1500  snap h15_point_costumes
++0     set kc_test_mouse click,360,306
++4000  snap h16_grimoire
++0     set kc_test_mouse move,300,405
++1500  snap h17_point_fifth
++0     set kc_test_mouse rmb
++3000  set kc_test_mouse click,360,363
++4000  snap h18_gallery
++0     set kc_test_mouse move,300,339
++1500  snap h19_point_third
++0     set kc_test_mouse click,760,188
++2500  snap h20_third_tab
++0     set kc_test_mouse rmb
++3000  set kc_test_mouse click,360,420
++4000  snap h21_costumes
++0     set kc_test_mouse move,1030,314
++1500  snap h22_point_gretchen
++0     set kc_test_mouse rmb
++3000  snap h23_back
++0     quit

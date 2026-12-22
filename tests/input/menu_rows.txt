@@ -1,0 +1,83 @@
+# The mouse on the menu rows (kc_menu_hover, src/kc_menu_rows.cpp), from the after_create save. Run with
+# --mnk_mode=true --kc_log_menu_input=true. `move` and `click` give a pointer place on the menus' own 1280 x 720
+# stage to the same listener the window feeds. The log's "kc rows:" lines say which row the focus went to.
+# Title: OPTIONS by pointing (help line too), then a d-pad step with the mouse resting (the focus must stay where
+# the pad put it), a click beside the rows (nothing), a click on OPTIONS. Options: pages by pointing, a value's
+# arrows, a value's label (focus only), Default's question by pointing. Then PC SETTINGS, the difficulty list, LOAD.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++6000  snap r01_title
++0     set kc_test_mouse move,560,353
++1500  snap r02_point_options
++0     press DOWN 150
++1500  snap r03_pad_down_mouse_rests
++0     set kc_test_mouse click,1100,600
++2500  snap r04_click_beside
++0     set kc_test_mouse click,560,353
++4000  snap r05_options
++0     set kc_test_mouse move,460,354
++1500  snap r06_point_system
++0     set kc_test_mouse move,460,291
++1500  snap r07_point_sound
++0     set kc_test_mouse click,460,291
++3000  snap r08_sound_page
++0     set kc_test_mouse move,400,367
++1500  snap r09_point_effects
++0     set kc_test_mouse click,615,367
++2000  snap r10_effects_left_arrow
++0     set kc_test_mouse click,400,288
++2000  snap r11_label_bgm_focus_only
++0     set kc_test_mouse click,450,443
++3000  snap r12_default_question
++0     set kc_test_mouse move,660,386
++1500  snap r13_point_yes
++0     set kc_test_mouse move,660,428
++1500  snap r14_point_no
++0     set kc_test_mouse click,660,428
++3000  set kc_test_mouse rmb
++3000  set kc_test_mouse click,460,354
++3000  snap r15_system_page
++0     set kc_test_mouse move,500,370
++1500  snap r16_point_subtitles
++0     set kc_test_mouse click,965,370
++2000  snap r17_subtitles_right_arrow
++0     set kc_test_mouse rmb
++3000  set kc_test_mouse click,460,416
++3000  snap r18_pad_page
++0     set kc_test_mouse move,300,440
++1500  snap r19_point_auto_combo
++0     set kc_test_mouse click,405,373
++2000  snap r20_vibration_right_arrow
++0     set kc_test_mouse rmb
++3000  set kc_test_mouse rmb
++4000  snap r21_back_at_title
++0     set kc_test_mouse click,600,420
++4000  snap r22_pc_settings
++0     set kc_test_mouse click,460,291
++3000  snap r23_display_page
++0     set kc_test_mouse move,500,414
++1500  snap r24_point_fps
++0     set kc_test_mouse click,965,414
++2000  snap r25_fps_right_arrow
++0     set kc_test_mouse click,1150,650
++1500  set kc_test_mouse rmb
++2500  snap r26_leave_question
++0     set kc_test_mouse click,660,428
++3000  set kc_test_mouse rmb
++4000  set kc_test_mouse move,430,143
++1500  snap r27_point_new_game
++0     set kc_test_mouse click,430,143
++4000  snap r28_difficulty
++0     set kc_test_mouse move,800,342
++1500  snap r29_point_hard
++0     set kc_test_mouse move,850,200
++1500  snap r30_point_first
++0     set kc_test_mouse rmb
++3000  set kc_test_mouse click,540,286
++6000  snap r31_load
++0     set kc_test_mouse click,1200,100
++2000  snap r32_load_click_beside
++0     quit

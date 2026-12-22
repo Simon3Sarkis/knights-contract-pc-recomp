@@ -1370,6 +1370,26 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     remote_run.sh sends it along each time. Checked: `CHECK_ONLY=1` waits while Forza 3 runs. The rest of a run not yet used.
     Watts measured before this were single whole-watt readings: don't compare them with new ones.
 
+59. **2026-12-21 - Pointing at a menu row takes the focus (`kc_menu_hover`, src/kc_menu_rows.cpp). Not run yet.** Until now
+    a click was A for the focused row wherever the pointer was. The movies have no mouse code, but nothing is guessed
+    from the picture: `tools/gfx_bounds.py` gives each row's place on the movies' 1280 x 720 stage, and the focus is
+    in the screen's object (offsets in the file) or, for the title, the Yes / No box and the continue screen, in a
+    movie variable (`menuCursor`, `menuNewgameCursor`, `i_select`; read with sub_8236B050, up to a frame old).
+    - Moves are the game's own: the options screen plays the row's label, the lists put the focus on the row
+      beside the wanted one and get one d-pad step, the title gets its cursor set and then a LEFT (a key it does
+      nothing with), which should bring the help line up to date.
+    - A resting mouse never moves the focus; a click beside the rows does nothing; a click on a value's label only
+      focuses, on an arrow it changes the value (in the game's own pages A, arrow, A).
+    - Rows known: title, difficulty, Yes / No, continue, options and PC SETTINGS, pause RECORD and SYSTEM, Episode
+      Select with its list, EXTRA (grimoire, galleries and their tabs, costumes), save / load (one slot at a time:
+      its panel is a row, the wheel turns the slots). Not known, a click stays A there: witchcraft, equipment and
+      combo pages, map, brightness picture.
+    - To run: `menu_rows.txt` and `menu_rows_hub.txt` with `--mnk_mode=true --kc_log_menu_input=true` (the "kc rows:"
+      lines), and `menu_mouse.txt` with `--kc_menu_hover=false` for the old way. A real mouse: owner check.
+    - Tools of the same evening: `tools/freeze_build.sh <name>` copies a build to work/bins and `bin=work/bins/<name>` in
+      a runs.sh list uses it, so queued runs don't block a build; `tools/wsl_build.sh` (Linux build and Deck package under
+      build.lock); `tools/deck/locked_run.sh` (one native Deck run per deck.lock).
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.

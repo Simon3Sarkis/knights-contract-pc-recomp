@@ -6,23 +6,24 @@
 # Pictures come from `snap` lines in the script (the game's own output); the game's log
 # is copied to work\runs\<Name>.log.
 param([Parameter(Mandatory = $true)][string]$Script, [string]$Name = '',
-      [int]$Timeout = 300, [string]$Save = '', [string[]]$GameArgs = @(), [string]$Cache = '')
+      [int]$Timeout = 300, [string]$Save = '', [string[]]$GameArgs = @(), [string]$Cache = '', [string]$BinDir = '')
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$bin = Join-Path $root 'out\build\win-amd64-relwithdebinfo'
+$bin = if ($BinDir) { (Resolve-Path $BinDir).Path } else { Join-Path $root 'out\build\win-amd64-relwithdebinfo' }
 $scriptPath = (Resolve-Path $Script).Path
 if (-not $Name) { $Name = [IO.Path]::GetFileNameWithoutExtension($scriptPath) + '_' + (Get-Date -Format 'HHmmss') }
 
 # Same staging as iterate.ps1: runtime DLLs, config, game junction.
 # A DLL that is already current is left alone: another run of this game may have it open.
-Get-ChildItem (Join-Path $root 'third_party\rexglue-sdk\out\win-amd64') -Filter *.dll | ForEach-Object {
+# -BinDir: a copy of a build (tools/freeze_build.sh), run as it is, so a build can go on meanwhile.
+if (-not $BinDir) { Get-ChildItem (Join-Path $root 'third_party\rexglue-sdk\out\win-amd64') -Filter *.dll | ForEach-Object {
   $dest = Join-Path $bin $_.Name
   if (-not (Test-Path $dest) -or (Get-Item $dest).LastWriteTime -ne $_.LastWriteTime -or (Get-Item $dest).Length -ne $_.Length) {
     Copy-Item $_.FullName $dest -Force
   }
-}
-Copy-Item (Join-Path $root 'config\knightscontract.runtime.toml') (Join-Path $bin 'knightscontract.toml') -Force
+} }
+if (-not $BinDir) { Copy-Item (Join-Path $root 'config\knightscontract.runtime.toml') (Join-Path $bin 'knightscontract.toml') -Force }
 if (-not (Test-Path (Join-Path $bin 'game'))) { cmd /c mklink /J "$(Join-Path $bin 'game')" "$(Join-Path $root 'game')" | Out-Null }
 
 $userData = Join-Path $root "work\userdata\$Name"

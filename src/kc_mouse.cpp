@@ -4,7 +4,8 @@
 // play the mouse turns the camera (captured, no cursor), LMB / RMB are the weak / strong attacks and Esc
 // opens the pause menu. In the game's menus those would be wrong, so while a menu is open:
 // - the cursor is free and shown (the SDK's mouse look is off);
-// - LMB confirms (A), RMB goes back (B), Esc goes back or closes (B and BACK), the wheel moves up / down
+// - pointing at a row highlights it and LMB picks the row under the pointer (kc_menu_rows.cpp; on the few
+//   screens it doesn't know, LMB is A); RMB goes back (B), Esc goes back or closes (B and BACK), the wheel moves up / down
 //   (the D-pad);
 // - LMB / RMB / Esc don't also give their play buttons (X / Y / BACK);
 // - the cursor is the game-style one (knights_contract_cursor.h, the SDK's menu_cursor), and a key press
@@ -37,6 +38,7 @@
 #include <rex/ui/window_listener.h>
 
 #include "generated/default/knightscontract_init.h"
+#include "kc_menu_rows.h"
 #include "kc_pause.h"
 #include "kc_prompts.h"
 #include "knights_contract_cursor.h"
@@ -48,7 +50,8 @@ REXCVAR_DEFINE_BOOL(kc_log_menu_input, false, "Knights Contract/Debug",
                     "Log menu / play changes and the presses the mouse and Esc give in menus");
 REXCVAR_DEFINE_STRING(kc_test_mouse, "", "Knights Contract/Debug",
                       "Test runs (input script `set kc_test_mouse lmb`): acts as if lmb / rmb / esc / key_x / "
-                      "wheel_up / wheel_down happened in the window, then clears itself");
+                      "wheel_up / wheel_down happened in the window, then clears itself; `move,X,Y` / "
+                      "`click,X,Y` in the menus' 1280 x 720 coordinates");
 REXCVAR_DECLARE(bool, mnk_mode);
 
 namespace kc {
@@ -91,6 +94,17 @@ struct Input {
 // The window whose cursor the listener shows and hides (UI thread only).
 rex::ui::Window* g_window = nullptr;
 bool g_key_hid_cursor = false;
+PictureRect g_picture;
+
+// Window pixels to the menus' 1280 x 720 stage: the picture's full height, 16:9 in its middle (kc_wide.cpp).
+bool MenuPoint(const rex::ui::MouseEvent& e, float& x, float& y) {
+  float px = 0, py = 0, pw = 0, ph = 0;
+  if (!g_picture || !g_picture(px, py, pw, ph) || ph <= 0) return false;
+  const float scale = 720.0f / ph;
+  x = 640.0f + (float(e.x()) - (px + pw / 2)) * scale;
+  y = (float(e.y()) - py) * scale;
+  return true;
+}
 
 void HideCursorForKeys() {
   using Visibility = rex::ui::Window::CursorVisibility;
@@ -120,15 +134,22 @@ class Listener : public rex::ui::WindowInputListener {
     std::lock_guard lock(g_in.mutex);
     if (e.button() == rex::ui::MouseEvent::Button::kLeft) {
       g_in.lmb = true;
-      if (g_in.menu) g_in.queue.push_back(kA);
+      if (!g_in.menu) return;
+      if (!MenuRowsUp()) {
+        g_in.queue.push_back(kA);
+      } else if (float x = 0, y = 0; MenuPoint(e, x, y)) {
+        NoteMenuClick(x, y);
+      }
     } else if (e.button() == rex::ui::MouseEvent::Button::kRight) {
       g_in.rmb = true;
       if (g_in.menu) g_in.queue.push_back(kB);
     }
   }
-  void OnMouseMove(rex::ui::MouseEvent&) override {
+  void OnMouseMove(rex::ui::MouseEvent& e) override {
     NoteKbm(false);
     ShowCursorForMouse();
+    // In play the mouse is captured: its moves turn the camera.
+    if (float x = 0, y = 0; !rex::input::mnk::IsMouseCaptured() && MenuPoint(e, x, y)) NotePointer(x, y);
   }
   void OnMouseUp(rex::ui::MouseEvent& e) override {
     NoteKbm(false);
@@ -182,6 +203,15 @@ Listener g_listener;
 // The pad buttons the game was last given (any slot), menu presses included.
 std::atomic<uint16_t> g_pad_buttons[4];
 
+// "<verb>X,Y" of kc_test_mouse.
+bool TestPoint(const std::string& what, const char* verb, float& x, float& y) {
+  if (what.rfind(verb, 0) != 0) return false;
+  char* rest = nullptr;
+  x = std::strtof(what.c_str() + std::char_traits<char>::length(verb), &rest);
+  y = *rest == ',' ? std::strtof(rest + 1, nullptr) : 0.0f;
+  return true;
+}
+
 // kc_test_mouse: one event, given to the listener as the window would.
 void TakeTestEvent() {
   const std::string what = REXCVAR_GET(kc_test_mouse);
@@ -203,6 +233,18 @@ void TakeTestEvent() {
                         false, false, false, false, false);
     g_listener.OnKeyDown(e);
     g_listener.OnKeyUp(e);
+  } else if (float x = 0, y = 0; TestPoint(what, "move,", x, y)) {
+    NoteKbm(true);
+    NotePointer(x, y);
+  } else if (TestPoint(what, "click,", x, y)) {
+    NoteKbm(true);
+    NotePointer(x, y);
+    if (MenuRowsUp()) {
+      NoteMenuClick(x, y);
+    } else {
+      std::lock_guard lock(g_in.mutex);
+      if (g_in.menu) g_in.queue.push_back(kA);
+    }
   }
 }
 
@@ -217,8 +259,14 @@ uint16_t PadButtons() {
                   g_pad_buttons[2].load(std::memory_order_relaxed) | g_pad_buttons[3].load(std::memory_order_relaxed));
 }
 
-void AttachMenuMouse(rex::ui::Window* window) {
+void QueueMenuPress(uint16_t buttons) {
+  std::lock_guard lock(g_in.mutex);
+  if (g_in.menu) g_in.queue.push_back(buttons);
+}
+
+void AttachMenuMouse(rex::ui::Window* window, PictureRect picture) {
   if (!window) return;
+  g_picture = std::move(picture);
   g_window = window;
   window->SetMenuCursor(MakeMenuCursor());
   window->AddInputListener(&g_listener, 0);

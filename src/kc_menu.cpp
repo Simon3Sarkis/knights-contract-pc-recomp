@@ -48,6 +48,7 @@
 #include "generated/default/knightscontract_init.h"
 #include "kc_install.h"
 #include "kc_menu.h"
+#include "kc_menu_rows.h"
 #include "kc_mouse.h"
 #include "kc_pause.h"
 #include "kc_prompts.h"
@@ -508,6 +509,7 @@ REX_HOOK_RAW(sub_82164098) {
 
 // Sets a text in a movie. kc_pc_menu: the fifth and sixth title rows read PC SETTINGS and EXIT GAME.
 REX_HOOK_RAW(sub_8236AF38) {
+  if (GuestPtrOk(ctx.r5.u32)) kc::NoteMovieText(ctx.r4.u32, GuestStr(ctx.r5.u32, base));
   if (REXCVAR_GET(kc_log_menus)) {
     const std::string n = GuestStr(ctx.r5.u32, base), t = GuestStr(ctx.r6.u32, base);
     std::lock_guard<std::mutex> lock(g_menu_mutex);
@@ -574,11 +576,13 @@ REX_HOOK_RAW(sub_82364E00) {
 // The options screen's update. In PC mode: Left/Right/A on a PC row are kept from the game (the input
 // hooks below) and change the setting here, after the game's own update.
 REX_HOOK_RAW(sub_8217C2B8) {
+  const uint32_t task = ctx.r3.u32;
   if (!g_pc.active) {
+    kc::OptionRows(ctx, base, task, false, 0);
     __imp__sub_8217C2B8(ctx, base);
+    kc::EndMenuRowKeys();
     return;
   }
-  const uint32_t task = ctx.r3.u32;
   g_pc.task = task;
   const bool x = kc::PadButtons() & kXinputX;
   const bool x_pressed = x && !g_pc.x_was;
@@ -610,9 +614,11 @@ REX_HOOK_RAW(sub_8217C2B8) {
     g_pc.pending = g_settings && g_settings->HasPendingChanges();
   }
   g_pc.pressed = g_pc.repeat = 0;
+  kc::OptionRows(ctx, base, task, g_pc.page >= 0, int(g_pc.rows.size()));
   t_in_option_update = true;
   __imp__sub_8217C2B8(ctx, base);
   t_in_option_update = false;
+  kc::EndMenuRowKeys();
 
   const int slot = SlotOfState(REX_LOAD_U32(task + kOptionState));
   if (g_pc.page >= 0 && slot >= 0) {
@@ -690,14 +696,14 @@ REX_HOOK_RAW(sub_821B2BB8) {
   kc::NoteMenuInputPoll();
   kc::CountMenuCall(false);
   __imp__sub_821B2BB8(ctx, base);
-  ctx.r3.u64 = kc::PauseKeys(KeepPcKeys(ctx.r3.u32, true, base), base);
+  ctx.r3.u64 = kc::PauseKeys(KeepPcKeys(ctx.r3.u32 | kc::MenuRowKeys(true), true, base), base);
 }
 
 REX_HOOK_RAW(sub_821B2C28) {
   kc::NoteMenuInputPoll();
   kc::CountMenuCall(true);
   __imp__sub_821B2C28(ctx, base);
-  ctx.r3.u64 = kc::PauseKeys(KeepPcKeys(ctx.r3.u32, false, base), base);
+  ctx.r3.u64 = kc::PauseKeys(KeepPcKeys(ctx.r3.u32 | kc::MenuRowKeys(false), false, base), base);
 }
 
 // The options screen's frame labels. In PC mode: the three top rows open the SYSTEM page's layout,
@@ -790,6 +796,10 @@ REX_HOOK_RAW(sub_8218B2E0) {
   const uint32_t title = ctx.r3.u32;
   kc::NoteMenuInputPoll();  // the title's rows move inside its movie: no UI input calls to see (NOTES 29)
   __imp__sub_8218B2E0(ctx, base);
+  {
+    PPCContext rows = ctx;
+    kc::TitleRows(rows, base, title);
+  }
   if (!g_exit_title || title != g_exit_title) return;
   const int answer = YesNoAnswer(ctx, base);
   if (answer < 0) return;  // still asking
@@ -873,7 +883,7 @@ REX_HOOK_RAW(sub_821886B0) {
   __imp__sub_821886B0(ctx, base);
 }
 
-REX_HOOK_RAW(sub_82189F70) {
+void SystemTab(PPCContext& ctx, uint8_t* base) {
   if (!REXCVAR_GET(kc_pc_menu)) {
     __imp__sub_82189F70(ctx, base);
     return;
@@ -936,6 +946,12 @@ REX_HOOK_RAW(sub_82189F70) {
     return;
   }
   __imp__sub_82189F70(ctx, base);
+}
+
+REX_HOOK_RAW(sub_82189F70) {
+  kc::PauseSystemRows(ctx, base, ctx.r3.u32);
+  SystemTab(ctx, base);
+  kc::EndMenuRowKeys();
 }
 
 namespace kc {

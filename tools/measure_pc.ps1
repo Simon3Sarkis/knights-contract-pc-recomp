@@ -6,21 +6,21 @@
 #        -GameArgs "--kc_start_mission=2004 --kc_frame_rate=0 --log_frame_stats=true" [-Affinity 0xFF]
 param([Parameter(Mandatory)][string]$Script,
       [Parameter(Mandatory)][string]$Name, [string]$Save = '', [string[]]$GameArgs = @(),
-      [int]$Timeout = 600, [string]$Cache = '', [long]$Affinity = 0)
+      [int]$Timeout = 600, [string]$Cache = '', [long]$Affinity = 0, [string]$BinDir = '')
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$bin = Join-Path $root 'out\build\win-amd64-relwithdebinfo'
+$bin = if ($BinDir) { (Resolve-Path $BinDir).Path } else { Join-Path $root 'out\build\win-amd64-relwithdebinfo' }
 $scriptPath = (Resolve-Path $Script).Path
 
 & {
   # Same staging as run_script.ps1 (runtime DLLs, config, game junction).
-  Get-ChildItem (Join-Path $root 'third_party\rexglue-sdk\out\win-amd64') -Filter *.dll | ForEach-Object {
+  if (-not $BinDir) { Get-ChildItem (Join-Path $root 'third_party\rexglue-sdk\out\win-amd64') -Filter *.dll | ForEach-Object {
     $dest = Join-Path $bin $_.Name
     if (-not (Test-Path $dest) -or (Get-Item $dest).LastWriteTime -ne $_.LastWriteTime -or
         (Get-Item $dest).Length -ne $_.Length) { Copy-Item $_.FullName $dest -Force }
-  }
-  Copy-Item (Join-Path $root 'config\knightscontract.runtime.toml') (Join-Path $bin 'knightscontract.toml') -Force
+  } }
+  if (-not $BinDir) { Copy-Item (Join-Path $root 'config\knightscontract.runtime.toml') (Join-Path $bin 'knightscontract.toml') -Force }
   if (-not (Test-Path (Join-Path $bin 'game'))) { cmd /c mklink /J "$(Join-Path $bin 'game')" "$(Join-Path $root 'game')" | Out-Null }
 
   $userData = Join-Path $root "work\userdata\$Name"
