@@ -9,7 +9,9 @@
 +4000  press LEFT 150
 +1000  press A 150
 +15000 press A 150
-+6000  snap r01_title
+# The menu may be up before the A above (the Deck), which then opened the difficulty list: B leaves it.
++8000  press B 150
++3000  snap r01_title
 +0     set kc_test_mouse move,560,353
 +1500  snap r02_point_options
 +0     press DOWN 150

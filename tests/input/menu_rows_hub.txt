@@ -34,6 +34,10 @@
 +1500  snap h10_point_extra
 +0     set kc_test_mouse move,340,200
 +1500  snap h11_point_episodes
++0     set kc_test_mouse click,501,227
++1500  snap h11b_right_arrow
++0     set kc_test_mouse click,211,227
++1500  snap h11c_left_arrow
 +0     set kc_test_mouse click,340,200
 +3000  snap h12_list
 +0     set kc_test_mouse move,360,308

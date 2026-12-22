@@ -92,6 +92,7 @@ struct Claim {
 };
 Claim g_claims[kLevels];
 constexpr int64_t kClaimMs = 150;
+int64_t g_options_top_ms = -1000000;  // the options' first page last updated (under g_mutex)
 
 bool On() {
   return REXCVAR_GET(kc_menu_hover) && REXCVAR_GET(kc_menu_mouse) && REXCVAR_GET(mnk_mode) && !PauseMenuUp();
@@ -321,6 +322,13 @@ bool MenuRowsUp() {
   return false;
 }
 
+bool MenuBackIsStart() {
+  if (!On()) return false;
+  std::lock_guard lock(g_mutex);
+  const int64_t now = NowMs();
+  return now - g_options_top_ms < kClaimMs && now - g_claims[kPopup].ms >= kClaimMs;
+}
+
 uint32_t MenuRowKeys(bool pressed) {
   // The screens take directions from the repeating keys and A from the new ones.
   return pressed ? g_keys : (g_keys & ~kA);
@@ -443,6 +451,10 @@ void OptionRows(PPCContext& ctx, uint8_t* base, uint32_t task, bool pc_page, int
     return;
   }
   if (page < 0) return;
+  if (page == 0) {
+    std::lock_guard lock(g_mutex);
+    g_options_top_ms = NowMs();
+  }
   std::vector<Row> rows;
   for (int i = 0; i < pages[page].count; ++i) {
     const OptionRow& r = pages[page].rows[i];
@@ -575,7 +587,7 @@ void EpisodeRows(PPCContext& ctx, uint8_t* base, uint32_t task) {
     ExtraRows(ctx, base, task);
   } else if (state == 0) {
     const uint32_t saves = REX_LOAD_U32(0x82C324AC);  // the save manager: +328, no saving
-    std::vector<Row> rows{{.box = {198, 168, 488, 389}},  // the difficulty and its episodes
+    std::vector<Row> rows{{.box = {198, 168, 516, 389}, .arrow_l = 211, .arrow_r = 501, .arrow_y = 227},  // the difficulty and its episodes
                           {.box = {234, 434, 488, 466}}, {.box = {234, 469, 488, 500}}, {.box = {234, 503, 488, 534}},
                           {.box = {234, 537, 488, 568}, .enabled = !saves || !REX_LOAD_U32(saves + 328)},
                           {.box = {234, 571, 488, 604}}};
@@ -586,6 +598,7 @@ void EpisodeRows(PPCContext& ctx, uint8_t* base, uint32_t task) {
       g_keys = order.row > from ? kDown : kUp;
     }
     if (order.kind == Order::kPick) g_keys = kA;
+    if (order.kind == Order::kArrow) g_keys = order.arrow < 0 ? kLeft : kRight;
   } else if (state == 1 && !asking) {
     const int row = int(REX_LOAD_U32(task + 636)), index = int(REX_LOAD_U32(task + 628));
     // How far this difficulty has been played (the list's own test).

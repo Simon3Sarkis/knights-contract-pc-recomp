@@ -14,6 +14,8 @@ void NotePointer(float x, float y);
 void NoteMenuClick(float x, float y);
 // A screen whose rows are known is on top: a left click belongs to its rows, it is not a plain A.
 bool MenuRowsUp();
+// The options' first page is on top: only START closes it, so the right mouse button and Esc give that there.
+bool MenuBackIsStart();
 
 // --- Game thread --------------------------------------------------------------------------------------
 // Every game frame (sub_8231CDF8): the Yes / No box and the continue screen.

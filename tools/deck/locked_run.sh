@@ -10,7 +10,7 @@ T0=$(date +%s); last=""
 until ( set -o noclobber; echo "Knights Contract $NAME, pid $$ $(date +%d_%H:%M), $MIN min" > "$LOCK" ) 2>/dev/null; do
   now="$(cat "$LOCK" 2>/dev/null)"; [ "$now" != "$last" ] && echo "$(date +%T) waiting: $now"; last="$now"
   [ $(( $(date +%s) - T0 )) -gt 10800 ] && { echo "gave up waiting"; exit 75; }
-  sleep $((10 + RANDOM % 10))
+  sleep 2
 done
 trap 'rm -f "$LOCK"' EXIT INT TERM
 echo "$(date +%T) start $NAME"

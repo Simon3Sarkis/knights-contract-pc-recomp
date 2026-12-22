@@ -71,7 +71,16 @@ void ApplyGameIcon(void*) {}
 std::string MatchDisplayResolution(const fs::path&, bool) { return {}; }
 int DisplayScale(uint32_t*, uint32_t*) { return 0; }
 bool ApplyDisplayResolution() { return false; }
-bool CommandLineMentions(const char*) { return false; }
+bool CommandLineMentions(const char* text) {
+  // The arguments one after another, each ended by a zero.
+  std::string line;
+  if (FILE* f = fopen("/proc/self/cmdline", "rb")) {
+    char part[4096];
+    for (size_t n; (n = fread(part, 1, sizeof(part), f)) > 0;) line.append(part, n);
+    fclose(f);
+  }
+  return line.find(text) != std::string::npos;
+}
 
 #else
 

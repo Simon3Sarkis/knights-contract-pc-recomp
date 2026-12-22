@@ -1370,7 +1370,7 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     remote_run.sh sends it along each time. Checked: `CHECK_ONLY=1` waits while Forza 3 runs. The rest of a run not yet used.
     Watts measured before this were single whole-watt readings: don't compare them with new ones.
 
-59. **2026-12-21 - Pointing at a menu row takes the focus (`kc_menu_hover`, src/kc_menu_rows.cpp). Not run yet.** Until now
+59. **2026-12-21 - Pointing at a menu row takes the focus (`kc_menu_hover`, src/kc_menu_rows.cpp).** Until now
     a click was A for the focused row wherever the pointer was. The movies have no mouse code, but nothing is guessed
     from the picture: `tools/gfx_bounds.py` gives each row's place on the movies' 1280 x 720 stage, and the focus is
     in the screen's object (offsets in the file) or, for the title, the Yes / No box and the continue screen, in a
@@ -1384,8 +1384,16 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       Select with its list, EXTRA (grimoire, galleries and their tabs, costumes), save / load (one slot at a time:
       its panel is a row, the wheel turns the slots). Not known, a click stays A there: witchcraft, equipment and
       combo pages, map, brightness picture.
-    - To run: `menu_rows.txt` and `menu_rows_hub.txt` with `--mnk_mode=true --kc_log_menu_input=true` (the "kc rows:"
-      lines), and `menu_mouse.txt` with `--kc_menu_hover=false` for the old way. A real mouse: owner check.
+    - Checked natively on the Deck with test events (`--mnk_mode=true --kc_log_menu_input=true`, the "kc rows:" lines and
+      the pictures): `menu_rows.txt` (drows_title_2: title, options with their pages, arrows, the Yes / No box),
+      `menu_rows2.txt` (drows_part2: PC SETTINGS, Display page, its question, difficulty list, LOAD GAME) and
+      `menu_rows_hub.txt` (drows_hub_2, drows_hub_3: Data and System tabs, Episode Select, EXTRA, gallery, costumes).
+    - The first runs showed: (1) the options' first page closes only with START, so the right button and Esc did nothing
+      there; they now give START on it (`MenuBackIsStart`). (2) Episode Select's difficulty arrows weren't clickable; they
+      are now. (3) On Linux scripted runs had no mouse at all: `CommandLineMentions` was a stub there, so `--mnk_mode=true`
+      was switched off again; it reads /proc/self/cmdline now (drows_title and drows_hub, the first tries, say nothing).
+    - No run yet: the continue screen, picking a save slot by click, `menu_mouse.txt` with `--kc_menu_hover=false` (the old
+      way), these last fixes on Windows. A real mouse: owner check.
     - Tools of the same evening: `tools/freeze_build.sh <name>` copies a build to work/bins and `bin=work/bins/<name>` in
       a runs.sh list uses it, so queued runs don't block a build; `tools/wsl_build.sh` (Linux build and Deck package under
       build.lock); `tools/deck/locked_run.sh` (one native Deck run per deck.lock).
@@ -1403,6 +1411,17 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       fidgets: averages over 32 frames against units a frame) and the tilt's way back to its default (`sub_82395F38`, +2372:
       a fixed share a frame, twice as fast at 60). Read in the code, built; **not run yet**: `camera_speed.txt` unlocked, 60
       and 240 again.
+
+61. **2026-12-22 - Walking speed at 30 / 60 / 120 / unlocked, and frames lost at 120.** `play_speed.txt`: dplay_30, dplay_60
+    (Deck, native), play_120, play_unl (PC, 1280x720, RTX 4090). After 2 and 4 s of walking Heinrich is at the same place at
+    all four; the fight after it goes its own way each time, so later pictures can't be compared
+    (work/snaps/play_cmp_30_60_120.png, play_cmp_unl.png).
+    - FPS drawn from the first step on: Deck 30.0 and 60.0 (worst frame 34.4 and 18.8 ms); PC 120: 100.5 on average, 90-120;
+      unlocked: 162, 146-193 (worst 25 ms), the GPU thread waiting for the game's commands 3.6-4.8 ms of each frame.
+    - So 120 loses frames the PC can make. Likely cause: `sub_82484D08` shows a late swap at once only early in a vblank
+      (the threshold in the swap flags' low byte), else at the next, so a 9 ms frame takes 16.7 ms. `kc_late_swap_now` (on)
+      makes it "at once" above 30 FPS. **Not run yet**: `deck_2004.txt` at 120 on the PC and at 60 on the Deck, each with
+      it on and off.
 
 ## Test loop
 

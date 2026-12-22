@@ -57,7 +57,7 @@ REXCVAR_DECLARE(bool, mnk_mode);
 namespace kc {
 namespace {
 
-constexpr uint16_t kDpadUp = 0x0001, kDpadDown = 0x0002, kBack = 0x0020;
+constexpr uint16_t kDpadUp = 0x0001, kDpadDown = 0x0002, kBack = 0x0020, kStart = 0x0010;
 constexpr uint16_t kA = 0x1000, kB = 0x2000, kX = 0x4000, kY = 0x8000;
 // A press lasts this long (two frames at 30 FPS and a little), and the same button rests as long
 // before its next press, so the game sees each one.
@@ -142,7 +142,7 @@ class Listener : public rex::ui::WindowInputListener {
       }
     } else if (e.button() == rex::ui::MouseEvent::Button::kRight) {
       g_in.rmb = true;
-      if (g_in.menu) g_in.queue.push_back(kB);
+      if (g_in.menu) g_in.queue.push_back(MenuBackIsStart() ? kStart : kB);
     }
   }
   void OnMouseMove(rex::ui::MouseEvent& e) override {
@@ -182,7 +182,7 @@ class Listener : public rex::ui::WindowInputListener {
     std::lock_guard lock(g_in.mutex);
     // B and BACK together: some menus go back with B (options), others close with BACK (the pause
     // menu's MAP tab: "Close" is BACK there, pmouse1). Either way Esc leaves, as its prompt says.
-    if (!g_in.esc && g_in.menu) g_in.queue.push_back(kB | kBack);
+    if (!g_in.esc && g_in.menu) g_in.queue.push_back(MenuBackIsStart() ? kStart : uint16_t(kB | kBack));
     g_in.esc = true;
   }
   void OnKeyUp(rex::ui::KeyEvent& e) override {
