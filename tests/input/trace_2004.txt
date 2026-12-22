@@ -1,5 +1,6 @@
 # Where the GPU time goes in episode 2004: deck_2004.txt's play with per-draw GPU timestamps of 2 frames about 20, 50 and
-# 80 s into it, each time with the depth-float and unscaled storage-image loads off and then on 3 s later.
+# 80 s into it, each time with the depth-float and unscaled storage-image loads and the aliased stencil clears off and then on 3 s later.
+# At the end: a log of what the render target copies are for (log_rt_transfers).
 # Run with --kc_start_mission=2004 at 4K (draw_resolution_scale 3) and at 1x (the Deck's way); read with tools/trace_report.py <run>.
 0      log phase: boot
 24000  press START 150
@@ -68,6 +69,7 @@
 +250   press X 100
 +0     set vulkan_storage_image_depth_float_loads false
 +0     set vulkan_storage_image_unscaled_loads false
++0     set vulkan_aliased_stencil_clears false
 +0     set vulkan_gpu_timestamp_per_draw true
 +0     set vulkan_gpu_timestamp_trace_frames 2
 +250   press X 100
@@ -83,6 +85,7 @@
 +1500   press X 100
 +0     set vulkan_storage_image_depth_float_loads true
 +0     set vulkan_storage_image_unscaled_loads true
++0     set vulkan_aliased_stencil_clears true
 +0     stick L 1 0 2500
 +2500   press X 100
 +0     set vulkan_gpu_timestamp_trace_frames 2
@@ -137,6 +140,7 @@
 +250   press X 100
 +0     set vulkan_storage_image_depth_float_loads false
 +0     set vulkan_storage_image_unscaled_loads false
++0     set vulkan_aliased_stencil_clears false
 +0     set vulkan_gpu_timestamp_per_draw true
 +0     set vulkan_gpu_timestamp_trace_frames 2
 +250   press X 100
@@ -153,6 +157,7 @@
 +1500   press X 100
 +0     set vulkan_storage_image_depth_float_loads true
 +0     set vulkan_storage_image_unscaled_loads true
++0     set vulkan_aliased_stencil_clears true
 +250   press X 100
 +250   press X 100
 +250   press X 100
@@ -220,6 +225,7 @@
 +250   press X 100
 +0     set vulkan_storage_image_depth_float_loads false
 +0     set vulkan_storage_image_unscaled_loads false
++0     set vulkan_aliased_stencil_clears false
 +0     set vulkan_gpu_timestamp_per_draw true
 +0     set vulkan_gpu_timestamp_trace_frames 2
 +250   press X 100
@@ -234,6 +240,7 @@
 +300   press Y 100
 +0     set vulkan_storage_image_depth_float_loads true
 +0     set vulkan_storage_image_unscaled_loads true
++0     set vulkan_aliased_stencil_clears true
 +600   press Y 100
 +300   press Y 100
 +600   press Y 100
@@ -318,6 +325,7 @@
 +250   press X 100
 +250   press X 100
 +0     stick L -0.7 0.7 2500
-+0     snap d_end
++0     set log_rt_transfers 400
++1500  snap d_end
 +0     log phase: end
 +0     quit

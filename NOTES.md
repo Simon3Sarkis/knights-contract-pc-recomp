@@ -1346,6 +1346,23 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     Taking the component in: our `SettingsModel` has `GameRow` (the Frame rate row) and `PathConfig::log_root`, the
     shared branch has neither, so cherry-pick onto ours, never the other way round.
 
+57. **2026-12-21 - what episode 2004's GPU time is, read again from `kc_trace1` / `kc_trace2` (PC, 1x, 4.3 ms light frame).**
+    - **The HUD copies its depth buffer 10 times a frame.** Direct3D 9 clears a 1280-wide 1x surface as a 640-wide 4x one
+      (`SURFACE_INFO` 0A020280 against the drawing's 14000500, `drawlogplay`), and the Flash HUD clears the stencil that
+      way for each mask (vs 1E6883FCCDE1F688, `DEPTHCONTROL` 8701: stencil only). On the host render target path that is another render target:
+      one full-screen copy there, the clear, one back. About 15 us each at 1x, 148 of the frame's 415 us of copies
+      (34 in all); they grow with the pixels, so at 4K about 9 times as much. Menus with masks do the same.
+      New SDK switch `vulkan_aliased_stencil_clears` (off, **not run yet**): such a clear is done as a plain clear in the
+      render target that holds the memory. The full colour + depth clears go the same way and still cost the copy back
+      (`rt_skip_overwritten_transfers` saves the first one); next if this one works.
+    - **The texture copies are slow for what they are:** a 1280x720 RGBA8 image takes 5-7 us to untile (TexUpload) and
+      67-77 us to copy from the scratch buffer to the image (TexUpCopy, ~50 GB/s on a 4090). 14 of the 31 are that
+      size: 1.06 of 4.3 ms. So writing the image directly (NOTES 55) is the biggest single saving known at 1x.
+    - Post-processing's full-screen draws are cheap (5-25 us each); the 3D is 2.05 ms for ~930 draws, and no
+      shader pair takes more than 330 us of it (4CD129 / D6A88B), so there is no single thing to fix there.
+    - To run: `trace_2004.txt` at 1x and 4K (switches off / on at three moments; the end logs what each copy is for),
+      pictures of the HUD and of a menu with masks with the switch on and off.
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.
