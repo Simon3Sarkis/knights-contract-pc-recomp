@@ -1390,6 +1390,20 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       a runs.sh list uses it, so queued runs don't block a build; `tools/wsl_build.sh` (Linux build and Deck package under
       build.lock); `tools/deck/locked_run.sh` (one native Deck run per deck.lock).
 
+60. **2026-12-21 - Camera speed at 120 and unlocked: the follow stopped above ~160 FPS.** `camera_speed.txt`, 1280x720, RTX
+    4090, FPS drawn in play: cam_30_4 30.0, cam_60_2 60.0, cam_120_4 120.0 (worst frame 13 ms), cam_unl 205-286 (CPU limit: the
+    GPU thread waits for commands 1.6-3.4 ms of each 3.5-4.9 ms frame). Pictures: work/snaps/cam_cmp_30_60_120.png and
+    cam_cmp_60_120_unl.png.
+    - Turning by hand: the same views at the same moments at all four. Walking sideways: the same at 30, 60 and 120, but
+      unlocked the camera hardly turned after Heinrich, so the walk after it went elsewhere.
+    - Cause: `sub_82398488` turns the camera by the way the target moved this frame (+2240), only from 3 units a frame. That
+      is 90 a second at 30 FPS, 360 at 120, 840 at 280: more than a walk. The code list of NOTES 53 had the follow cameras
+      as right at any rate; wrong.
+    - Fixed with `kc_camera_time_fix`, along with two more in the same camera: `sub_82398640` (holding still while the target
+      fidgets: averages over 32 frames against units a frame) and the tilt's way back to its default (`sub_82395F38`, +2372:
+      a fixed share a frame, twice as fast at 60). Read in the code, built; **not run yet**: `camera_speed.txt` unlocked, 60
+      and 240 again.
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.

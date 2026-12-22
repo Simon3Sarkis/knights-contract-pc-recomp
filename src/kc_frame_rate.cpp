@@ -14,6 +14,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
+#include <iterator>
 #include <thread>
 
 #include <rex/cvar.h>
@@ -234,6 +235,70 @@ REX_HOOK_RAW(sub_8239AF90) {
   }
   Scaled spring(base, k_addr, (1.0f - std::pow(1.0f - k, r)) / k);
   __imp__sub_8239AF90(ctx, base);
+}
+
+// The camera's own follow while Heinrich walks (NOTES 60; run cam_unl). The camera's task keeps how far its target
+// moved this frame (+2240) and turns after it by that much, but only from 3 units a frame: 90 a second at 30 FPS,
+// 840 at 280, more than a walk, so the follow stopped there. It gets the way of a 1/30 s frame instead, and
+// the turn it answers (in proportion to the way) is taken back to this frame's share.
+REX_HOOK_RAW(sub_82398488) {
+  const float r = REXCVAR_GET(kc_camera_time_fix) ? FrameRatio(base) : 1.0f;
+  if (r == 1.0f) {
+    __imp__sub_82398488(ctx, base);
+    return;
+  }
+  Scaled way(base, ctx.r3.u32 + 2240, 1.0f / r);
+  __imp__sub_82398488(ctx, base);
+  ctx.f1.f64 *= r;
+}
+
+// The same camera holds still when its target only fidgets: it keeps the last 32 frames' way and change of direction
+// and compares their averages with 0.98, 2 and 10 units a frame. Those 32 frames stay about a second long: the way
+// is that of a 1/30 s frame, and an entry stays only once 1/30 s has gone by (until then it is the newest, provisional).
+REX_HOOK_RAW(sub_82398640) {
+  const uint32_t task = ctx.r4.u32;
+  const float r = REXCVAR_GET(kc_camera_time_fix) ? FrameRatio(base) : 1.0f;
+  if (r == 1.0f || !REX_LOAD_U32(task + 2160)) {
+    __imp__sub_82398640(ctx, base);
+    return;
+  }
+  struct Pending {
+    uint32_t task = 0;
+    float ratio = 0, way = 0;
+  };
+  static thread_local Pending pending;
+  if (pending.task != task) pending = {.task = task};
+  pending.ratio += r;
+  pending.way += LoadF(base, task + 2240);
+  const bool keep = pending.ratio >= 0.95f;
+  const uint32_t at = REX_LOAD_U32(task + 3008) & 31;
+  const uint32_t fields[] = {task + 2736, task + 2740, task + 2744,  // the last entry's direction
+                             task + 2752 + 4 * at, task + 2880 + 4 * at, task + 3008, task + 3044};
+  uint32_t before[std::size(fields)];
+  for (size_t i = 0; i < std::size(fields); ++i) before[i] = REX_LOAD_U32(fields[i]);
+  const uint32_t held = REX_LOAD_U32(task + 3012), way = REX_LOAD_U32(task + 2240);
+  StoreF(base, task + 2240, pending.way / pending.ratio);
+  __imp__sub_82398640(ctx, base);
+  REX_STORE_U32(task + 2240, way);
+  if (keep) {
+    pending.ratio = pending.way = 0;
+  } else if (REX_LOAD_U32(task + 3012) == held) {  // else it has just begun or ended a hold, and set its list anew
+    for (size_t i = 0; i < std::size(fields); ++i) REX_STORE_U32(fields[i], before[i]);
+  }
+}
+
+// The camera's angles. Its tilt goes back to the default (+2372, from sub_823946A8) by +1676 x 0.06 of the way a
+// frame: the same fall per second as at 30.
+REX_HOOK_RAW(sub_82395F38) {
+  const float r = REXCVAR_GET(kc_camera_time_fix) ? FrameRatio(base) : 1.0f;
+  const uint32_t task = ctx.r3.u32;
+  const float k = LoadF(base, task + 1676) * 0.06f;
+  if (r == 1.0f || !(k > 0.0f && k < 1.0f)) {
+    __imp__sub_82395F38(ctx, base);
+    return;
+  }
+  Scaled back(base, task + 2372, (1.0f - std::pow(1.0f - k, r)) / k);
+  __imp__sub_82395F38(ctx, base);
 }
 
 // The rail camera's value task + 2000 goes to its target + 2004 by x 0.9 or x 1.1 a frame.

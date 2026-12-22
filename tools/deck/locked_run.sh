@@ -2,6 +2,7 @@
 # One native Deck run under _shared/locks/deck.lock (shared by all the ports): waits for the lock (3 hours at most,
 # then 75), runs remote_run.sh with the native package and the fresh save, and gives the lock back at the end.
 #   tools/deck/locked_run.sh <name> <tests/input/x.txt> <minutes> [--flags...]   (in the background)
+#   PUSH=1 copies the package (dist/knightscontract-deck-linux) to the Deck first, under the same lock.
 # A run with OVERLAP lines (someone else's game started on the Deck meanwhile) ends with 76: not a result.
 cd "$(dirname "$0")/../.." || exit 2
 LOCK="$(pwd)/../_shared/locks/deck.lock"; NAME="$1"; SCRIPT="$2"; MIN="$3"; shift 3
@@ -13,6 +14,10 @@ until ( set -o noclobber; echo "Knights Contract $NAME, pid $$ $(date +%d_%H:%M)
 done
 trap 'rm -f "$LOCK"' EXIT INT TERM
 echo "$(date +%T) start $NAME"
+if [ "${PUSH:-}" = 1 ]; then
+  CHECK_ONLY=1 bash tools/deck/remote_run.sh check none || exit $?
+  bash tools/deck/push_native.sh > work/runs/push.txt 2>&1 || { echo "push failed"; tail -3 work/runs/push.txt; exit 1; }
+fi
 OUT="work/runs/$NAME.remote.txt"; mkdir -p work/runs
 SAVE="${SAVE:-1}" RUN=run_native.sh DEST=knightscontract-native WAIT_STEPS=$((MIN * 20)) \
   bash tools/deck/remote_run.sh "$NAME" "$SCRIPT" "$@" > "$OUT" 2>&1
