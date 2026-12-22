@@ -3,17 +3,22 @@
 # Display rate -> Unlocked, back to 120, X -> "Apply these settings?" Yes. Then the menu runs 10 s at 120.
 # The log must say "Options: kc_frame_rate = 120 applied now", "Frame rate: 120.00 (guest vblank 120.00 Hz)" and
 # "Guest vblank: 60.00 Hz -> 120.00 Hz". Run with --log_frame_stats=true: the last windows must read ~120 FPS.
-# frame_interpolation must stay off. Not run yet (written 2026-12-21, NOTES 53).
+# frame_interpolation must stay off.
 0      log boot
 24000  press START 150
 +4000  press LEFT 150
 +1000  press A 150
 +15000 press A 150
-+6000  press DOWN 150
+# The menu may be up before the A above, which then opened NEW GAME's difficulty list: B leaves it.
++8000  press B 150
++3000  snap f00_menu
++0     press DOWN 150
 +1200  press DOWN 150
 +1200  press DOWN 150
-+1500  press A 150
-+4000  press DOWN 150
++1200  snap f00_pc_settings
++300   press A 150
++4000  snap f00_opened
++0     press DOWN 150
 +1500  press DOWN 150
 +1500  press A 150
 +2500  snap f01_performance

@@ -1339,6 +1339,13 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       `tools/measure_pc.ps1` (GPU %, W, CPU cores; `-Affinity 0xFF` = 4 cores / 8 threads) +
       `tools/meas_analyze.py`. First list: episode 2004 unlocked at 720p, 720p on 8 threads, 4K.
 
+56. **2026-12-21 - the port's own pause menu: the hooks (not run yet).** `src/kc_pause.cpp`, on the shared SDK component
+    (`_shared/sdk-pause`), which is not in our SDK yet: until its header is there the file compiles to nothing and the
+    game's menu stays. Checked: it compiles against both (single files; the app part's `ConnectPauseMenu` call not).
+    How it works and the first run's list: docs/PAUSE_MENU.md, last section. Test: `tests/input/pause_own.txt`.
+    Taking the component in: our `SettingsModel` has `GameRow` (the Frame rate row) and `PathConfig::log_root`, the
+    shared branch has neither, so cherry-pick onto ours, never the other way round.
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.

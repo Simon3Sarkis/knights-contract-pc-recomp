@@ -28,6 +28,7 @@
 #include "kc_mouse.h"
 #include "kc_launcher.h"
 #include "kc_menu.h"
+#include "kc_pause.h"
 #include "kc_shader_prep.h"
 #include "kc_wide.h"
 
@@ -196,8 +197,26 @@ class KnightsContractApp : public rex::ReXApp {
         if (gpu && rex::cvar::GetFlagByName("draw_resolution_scale_x_factor") != factor) gpu->RequestContextReset();
       };
       kc::SetSettingsModel(std::make_unique<rex::ui::SettingsModel>(window(), std::move(config)));
+      MakePauseMenu();
     });
   }
+
+  // The port's own pause menu (kc_pause_menu, kc_pause.cpp), with the settings above as its PC Settings.
+  void MakePauseMenu() {
+    kc::PauseMenuSetup setup;
+    setup.drawer = imgui_drawer();
+    setup.window = window();
+    setup.settings = kc::GetSettingsModel();
+    if (!IsScriptedRun()) setup.settings_path = UserSettingsPath();
+    setup.defaults_path = rex::filesystem::GetExecutableFolder() / "knightscontract.toml";
+#if KC_HAS_PAUSE_MENU
+    setup.connect = [this](rex::ui::PauseMenuConfig& config) { ConnectPauseMenu(config); };
+#endif
+    kc::CreatePauseMenu(std::move(setup));
+  }
+
+  // Before the drawer and the window go.
+  void OnShutdown() override { kc::DestroyPauseMenu(); }
 
  private:
   static bool IsScriptedRun() { return !rex::cvar::Query<std::string>("input_script").empty(); }

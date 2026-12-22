@@ -37,6 +37,7 @@
 #include <rex/ui/window_listener.h>
 
 #include "generated/default/knightscontract_init.h"
+#include "kc_pause.h"
 #include "kc_prompts.h"
 #include "knights_contract_cursor.h"
 
@@ -289,6 +290,8 @@ REX_HOOK_RAW(sub_827D4188) {
     kc::g_in.queue.clear();
     if (REXCVAR_GET(kc_log_menu_input)) REXLOG_INFO("kc mouse: {}", menu ? "menu (cursor shown)" : "play");
   }
+  // The port's own pause menu takes the mouse and keys itself: nothing may wait for the game's next menu.
+  if (kc::PauseMenuUp()) kc::g_in.queue.clear();
   if (!menu || ctx.r3.u32 != 0) return;  // play, or no pad state this call
   if (kc::g_in.current && now >= kc::g_in.current_until) {
     kc::g_in.current = 0;

@@ -1,0 +1,68 @@
+# The port's own pause menu (kc_pause_menu, src/kc_pause.cpp, NOTES 56), from the after_create save: the first
+# stage as first_stage.txt, then BACK: our menu, Resume by B, Map and Record (the game's pages) and back, PC
+# Settings, No and Yes on Quit to Title Screen. Close snaps after each press catch a frame of the stock menu.
+0      log boot
+24000  press START 150
++4000  press LEFT 150
++1000  press A 150
++15000 press A 150
++22000 press A 150
++3000  press A 150
++290000 snap o00_popup
++0     press START 150
++4000  log own: pause
++0     press BACK 150
++40    snap o01_open_a
++60    snap o01_open_b
++100   snap o01_open_c
++1500  snap o02_menu
++0     log own: B resumes
++0     press B 150
++60    snap o03_close_a
++100   snap o03_close_b
++300   snap o03_close_c
++1500  snap o04_play
++0     press BACK 150
++1500  press DOWN 150
++600   snap o05_map_row
++0     log own: Map
++0     press A 150
++2500  snap o06_map
++0     press LB 150
++1200  snap o07_map_lb_does_nothing
++0     press RB 150
++2000  snap o08_record
++0     press RB 150
++1200  snap o09_record_rb_does_nothing
++0     press B 150
++100   snap o10_back_a
++1500  snap o10_back_b
++0     press DOWN 150
++500   press DOWN 150
++500   log own: Record row
++0     press A 150
++2500  snap o11_record_row
++0     press BACK 150
++1500  snap o12_back
++0     press DOWN 150
++400   press DOWN 150
++400   press DOWN 150
++400   press A 150
++1500  snap o13_settings
++0     press B 150
++1000  press DOWN 150
++400   press DOWN 150
++600   snap o14_title_row
++0     press A 150
++1000  snap o15_question
++0     press A 150
++1000  snap o16_after_no
++0     press A 150
++800   press LEFT 150
++500   snap o17_yes
++0     log own: Quit to Title Screen, Yes
++0     press A 150
++100   snap o18_leave_a
++400   snap o18_leave_b
++15000 snap o19_title
++0     quit

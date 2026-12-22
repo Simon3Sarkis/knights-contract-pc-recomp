@@ -41,6 +41,7 @@
 #include <rex/logging.h>
 
 #include "kc_frame_rate.h"
+#include "kc_pause.h"
 #include "kc_stage.h"
 #include "kc_wide.h"
 
@@ -377,6 +378,7 @@ REX_HOOK_RAW(sub_8231CDF8) {
   kc::FrameRateTick();
   kc::StageTick(base);
   kc::WideHudTick();
+  kc::PauseTick();
   Scope scope(kMeasuredDt, ctx.lr, 0, false);
   __imp__sub_8231CDF8(ctx, base);
 }

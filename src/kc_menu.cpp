@@ -49,6 +49,7 @@
 #include "kc_install.h"
 #include "kc_menu.h"
 #include "kc_mouse.h"
+#include "kc_pause.h"
 #include "kc_prompts.h"
 
 REXCVAR_DEFINE_BOOL(kc_dump_replace_texts, false, "Knights Contract/Debug",
@@ -689,14 +690,14 @@ REX_HOOK_RAW(sub_821B2BB8) {
   kc::NoteMenuInputPoll();
   kc::CountMenuCall(false);
   __imp__sub_821B2BB8(ctx, base);
-  ctx.r3.u64 = KeepPcKeys(ctx.r3.u32, true, base);
+  ctx.r3.u64 = kc::PauseKeys(KeepPcKeys(ctx.r3.u32, true, base), base);
 }
 
 REX_HOOK_RAW(sub_821B2C28) {
   kc::NoteMenuInputPoll();
   kc::CountMenuCall(true);
   __imp__sub_821B2C28(ctx, base);
-  ctx.r3.u64 = KeepPcKeys(ctx.r3.u32, false, base);
+  ctx.r3.u64 = kc::PauseKeys(KeepPcKeys(ctx.r3.u32, false, base), base);
 }
 
 // The options screen's frame labels. In PC mode: the three top rows open the SYSTEM page's layout,
@@ -853,6 +854,7 @@ uint32_t UiInput(PPCContext& ctx, uint8_t* base, void (*fn)(PPCContext&, uint8_t
 // The pause menu's update: waits while PC SETTINGS is open over it; back on the first page when it
 // leaves the SYSTEM tab.
 REX_HOOK_RAW(sub_821886B0) {
+  if (kc::PauseUpdate(ctx, base)) return;  // the port's own pause menu is up (kc_pause.cpp)
   const uint32_t task = ctx.r3.u32;
   if (REXCVAR_GET(kc_pc_menu)) {
     if (g_pause.options != 0xFFFFFFFF) {
@@ -938,6 +940,14 @@ REX_HOOK_RAW(sub_82189F70) {
 
 namespace kc {
 void SetQuitAction(std::function<void()> quit) { g_quit = std::move(quit); }
+void RequestQuit() {
+  if (g_quit) g_quit();
+}
+
+rex::ui::SettingsModel* GetSettingsModel() {
+  std::lock_guard<std::mutex> lock(g_settings_mutex);
+  return g_settings.get();
+}
 
 void SetSettingsModel(std::unique_ptr<rex::ui::SettingsModel> model) {
   std::lock_guard<std::mutex> lock(g_settings_mutex);

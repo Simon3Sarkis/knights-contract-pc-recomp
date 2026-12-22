@@ -1,7 +1,7 @@
 # The game's own pause menu: how it works, and what a replacement has to do
 
-Read from the code on 2026-12-21 for the owner's custom pause menu. No new menu is written yet. Nothing here
-was checked in a run, except what NOTES 24 already showed (runs `pcp4`-`pcp7`: the tabs, the SYSTEM rows, our
+Read from the code on 2026-12-21 for the owner's custom pause menu, which is `src/kc_pause.cpp` (last section;
+not run yet: the SDK part is missing on purpose). Nothing here was checked in a run, except what NOTES 24 already showed (runs `pcp4`-`pcp7`: the tabs, the SYSTEM rows, our
 second page).
 
 ## Entering
@@ -74,8 +74,9 @@ The 10 frames are counted, not timed: 0.33 s at 30 FPS, 0.08 s at 120. Harmless,
 - **Keep the game's own entry and exit.** Let UI 1 and state 13 happen as they do. The game then stops, fades
   and changes scene by its own code.
 - **Hide the game's movies** while ours is drawn: the tabs' frame and the page (and never open the map picture).
-  `sub_823630B0(movie, 0)` is the game's own visible switch. The base update `sub_82365108` sets it again every
-  frame from task + 88, so that field has to be 0 for the frame movie; the page needs the call itself.
+  `sub_823630B0(movie, 0)` is the game's own visible switch, and `sub_823681E8` skips a movie whose switch is off.
+  Each movie has a task of its own (`sub_82363138(handle)`), whose base update `sub_82365108` sets the switch again
+  every frame from task + 88. So both tasks need + 88 = 0, and the call for the frame at hand.
 - **Take the input:** don't call `sub_821886B0` while ours is up (as PC SETTINGS already does), only
   `sub_82365108`, so the tabs neither move nor make their sounds.
 - **Each row then sets what the game's row sets:** Resume: + 104 = 0, tab = 7. Quit to Episode Select: + 104 = 2.
@@ -85,5 +86,26 @@ The 10 frames are counted, not timed: 0.33 s at 30 FPS, 0.08 s at 120. Harmless,
 - **The combo list (START) is a separate screen** (UI 11, same state 13). It can stay, or become a row.
 - Sounds: `sub_822C4550(id)`: 0 move, 1 accept, 2 back, 9 open, 10 close, 11 change tab.
 
-To check in the first run with a menu of ours: the movies really are invisible with task + 88 at 0; the game's
-closing still works with them hidden; the picture behind stands still.
+## The port's menu (`src/kc_pause.cpp`, switch `kc_pause_menu`)
+
+Only the hooks are in; without the SDK's `rex/ui/overlay/pause_menu.h` the file compiles to nothing and the game's
+menu stays, with our PC SETTINGS page. With the header there, nothing else has to change.
+
+| When | What |
+|---|---|
+| UI 1 is made (`sub_821A9D88` returns its movie) | the movie is hidden before it can be drawn once; our menu opens |
+| UI 40 is made | hidden too |
+| `sub_821886B0`, ours up | doesn't run; both movies are hidden again; only the base update `sub_82365108` |
+| Resume (also Esc, B, START) | + 104 = 0, tab = 7: the game closes its menu itself, hidden |
+| Quit to Title / Episode Select | + 104 = 1 / 2, + 360 = 1, tab = 7, after our question |
+| Map, Record | tab 2 / 3 with the labels LB / RB play (`sub_map` + `subsys_map_Rin`, `sub_record` + `subsys_rec_Lin`, and `sub_82187B58` for Record), movies visible: the game's own page |
+| B or BACK on such a page | the map picture is freed (`sub_82362C90`), movies hidden, our menu again |
+| LB on MAP, RB on RECORD | kept from the game: they lead to the SYSTEM tab, whose rows are ours now |
+| PC Settings, Quit to Desktop | the SDK menu's settings page; the window's own close |
+| every game frame (`sub_8231CDF8`) | `RunActions()`; no update of the game's menu for 0.25 s and 5 frames: it is gone, ours closes |
+
+**First run to check** (`tests/input/pause_own.txt`, needs the SDK part): no stock frame at opening, closing or coming
+back from a page (o01, o03, o10); the picture behind stands still; no black flash from the stock 0.2 s fade on Resume
+(else set tab 8 instead of 7); Map and Record look as before; the third tab's icon still shows there and does nothing;
+both quits reach their scene; the combo list (START) is untouched; mouse and keyboard; `kc_pause_menu = false` gives
+the old menu.
