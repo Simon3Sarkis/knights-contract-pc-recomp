@@ -1,6 +1,6 @@
 """Reads runs of tests/input/ab_2004.txt: the mean GPU-thread frame time for each setting of the two switches.
 Only the frame stats windows that lie wholly inside one 5 s stretch count, without the first 300 ms after a change.
-python tools/ab_2004.py run1 run2 ..."""
+python tools/ab_2004.py [--names off,on] run1 run2 ..."""
 import datetime
 import re
 import statistics
@@ -15,8 +15,12 @@ def stamp(line):
     return datetime.datetime.fromisoformat(m[1]).timestamp() if m else None
 
 
+args = sys.argv[1:]
+if args[0] == '--names':  # what 0, 1, ... stand for
+    NAMES = args[1].split(',')
+    args = args[2:]
 total = [[] for _ in NAMES]
-for run in sys.argv[1:]:
+for run in args:
     got = [[] for _ in NAMES]
     state = since = None
     for line in open(f'work/runs/{run}.log', encoding='utf-8', errors='replace'):

@@ -1,0 +1,425 @@
+# vulkan_storage_image_depth_float_loads in one run: speed first (deck_2004.txt's play, the switch changed every 5 s, 0 off, 1 on:
+# tools/ab_2004.py --names off,on <run>), then the same paused picture at three places with it on and off, on first (some
+# scenery fades out a few seconds into a pause by itself) (tools/pic_ab.py <run>).
+# Flags: --kc_start_mission=2004 --kc_frame_rate=0 --log_frame_stats=true --kc_test_full_life=true --hid_virtual_pad=xboxone,
+# on Windows --input_backend=sdl too (the pad closes the port's pause menu).
+0      log phase: boot
+# The way in (shorter than fixed times, and it stops the run if a screen never comes, exit 78): START until the auto-save
+# message shows, A closes it, NEW GAME and SQUIRE from the main menu, START through the movies until the spell orb of the
+# gauges is there; B closes the Witchcraft page a START too many opens (a dodge in play), and the orb has to be back.
+# (START only from 18 s on: tapped during the logos, the main menu ignored A later in 2 of 3 Deck runs, ddepth2 / ddepth4.)
+18000  pressuntil START 4000 846 480 107 107 105 25 90000
++1000  press LEFT 150
++500   press A 150
++0     waitpixel 593 288 255 255 255 25 30000
++2000  press A 150
++3000  snap way_difficulty
++2000  press A 150
++4000  snap way_loading
++0     pressuntil START 3000 1114 583 138 123 138 30 60000
++1500  press B 150
++2500  waitpixel 1114 583 138 123 138 30 20000
++500   snap way_in
++2000   log phase: play
++3000   snap p03
++0      stick L 0 -1 1500
++0      set vulkan_storage_image_depth_float_loads false
++0      log .
++0      log ab: 0
++1500   press X 100
++0      snap s00
++300    press Y 100
++600    press Y 100
++0      stick L 1 0 1500
++1500   press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press B 100
++0      stick L 1 0 1500
++50     set vulkan_storage_image_depth_float_loads true
++0      log .
++0      log ab: 1
++1450   press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L 0.7 -0.7 800
++800    press X 100
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++0      stick L -1 0 2500
++1040   set vulkan_storage_image_depth_float_loads false
++0      log .
++0      log ab: 0
++1460   press X 100
++300    press Y 100
++600    press Y 100
++300    press RB 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press RB 100
++0      stick L 0 -1 1500
++540    set vulkan_storage_image_depth_float_loads true
++0      log .
++0      log ab: 1
++960    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press Y 100
++600    press Y 100
++0      stick L -1 0 1500
++140    set vulkan_storage_image_depth_float_loads false
++0      log .
++0      log ab: 0
++1360   press X 100
++0      stick L 1 0 2500
++2500   press X 100
++0      stick L -1 0 1500
++1140   set vulkan_storage_image_depth_float_loads true
++0      log .
++0      log ab: 1
++360    press X 100
++300    press Y 100
++600    press Y 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L -0.7 -0.7 1500
++1500   press X 100
++0      stick L 0 -1 2500
++1490   set vulkan_storage_image_depth_float_loads false
++0      log .
++0      log ab: 0
++1010   press X 100
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++0      stick L 0.7 0.7 2500
++2500   press X 100
++250    press X 100
++250    press X 100
++30     set vulkan_storage_image_depth_float_loads true
++0      log .
++0      log ab: 1
++220    press X 100
++0      stick L -0.7 -0.7 1500
++1500   press X 100
++300    press Y 100
++600    press Y 100
++0      stick L 0.7 -0.7 800
++800    press X 100
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++0      stick L -0.7 -0.7 1500
++620    set vulkan_storage_image_depth_float_loads false
++0      log .
++0      log ab: 0
++880    press X 100
++0      stick L 1 0 2500
++2500   press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press B 100
++0      stick L -0.7 0.7 2500
++570    set vulkan_storage_image_depth_float_loads true
++0      log .
++0      log ab: 1
++1930   press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++0      stick L 1 0 1500
++1360   set vulkan_storage_image_depth_float_loads false
++0      log .
++0      log ab: 0
++140    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press Y 100
++600    press Y 100
++0      stick L 0.7 0.7 2500
++2500   press X 100
++250    press X 100
++250    press X 100
++210    set vulkan_storage_image_depth_float_loads true
++0      log .
++0      log ab: 1
++40     press X 100
++300    press Y 100
++600    press Y 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press Y 100
++600    press Y 100
++300    press B 100
++0      stick L -0.7 -0.7 1500
++1500   press X 100
++0      stick L 1 0 1500
++610    set vulkan_storage_image_depth_float_loads false
++0      log .
++0      log ab: 0
++890    press X 100
++0      snap s01
++0      stick L 0.7 0.7 800
++800    press X 100
++300    press Y 100
++600    press Y 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press B 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L 0.7 -0.7 2500
++610    set vulkan_storage_image_depth_float_loads true
++0      log .
++0      log ab: 1
++1890   press X 100
++0      stick L 0 -1 1500
++1500   press X 100
++300    press B 100
++0      stick L 0.7 -0.7 1500
++1310   set vulkan_storage_image_depth_float_loads false
++0      log .
++0      log ab: 0
++190    press X 100
++300    press Y 100
++600    press Y 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L 1 0 800
++800    press X 100
++0      stick L -1 0 800
++800    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L 0 1 800
++60     set vulkan_storage_image_depth_float_loads true
++0      log .
++0      log ab: 1
++740    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press RB 100
++300    press Y 100
++600    press Y 100
++250    press X 100
++250    press X 100
++250    press X 100
++60     set vulkan_storage_image_depth_float_loads false
++0      log .
++0      log ab: 0
++240    press Y 100
++600    press Y 100
++300    press Y 100
++600    press Y 100
++0      stick L 0.7 -0.7 1500
++1500   press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L 0.7 -0.7 800
++800    press X 100
++0      stick L -1 0 1500
++210    set vulkan_storage_image_depth_float_loads true
++0      log .
++0      log ab: 1
++1290   press X 100
++0      stick L -0.7 0.7 2500
++2500   press X 100
++0      stick L 0 1 2500
++1210   set vulkan_storage_image_depth_float_loads false
++0      log .
++0      log ab: 0
++1290   press X 100
++0      stick L 1 0 1500
++1500   press X 100
++300    press Y 100
++600    press Y 100
++0      stick L -1 0 2500
++1310   set vulkan_storage_image_depth_float_loads true
++0      log .
++0      log ab: 1
++1190   press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press Y 100
++600    press Y 100
++300    press RB 100
++300    press Y 100
++600    press Y 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L -0.7 -0.7 1500
++210    set vulkan_storage_image_depth_float_loads false
++0      log .
++0      log ab: 0
++1290   press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L 0 -1 800
++800    press X 100
++300    press Y 100
++600    press Y 100
++300    press Y 100
++600    press Y 100
++250    press X 100
++110    set vulkan_storage_image_depth_float_loads true
++0      log .
++0      log ab: 1
++140    press X 100
++250    press X 100
++300    press Y 100
++600    press Y 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L -0.7 0.7 800
++800    press X 100
++300    press Y 100
++600    press Y 100
++300    press B 100
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++0      stick L 1 0 2500
++0      set vulkan_storage_image_depth_float_loads false
++0      log .
++0      log ab: 0
++2500   press X 100
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++250    press X 100
++250    press X 100
++250    press X 100
++300    press B 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L -0.7 0.7 2500
++0      snap d_end
++0      log still in the fight?
++0     waitpixel 1114 583 138 123 138 30 20000
++0     log phase: end
++500    set kc_pause_hide_hud false
++0      press BACK 120
++1500   log .
++0      set vulkan_storage_image_depth_float_loads true
++1200   snap d0_0on
++0      set vulkan_storage_image_depth_float_loads true
++1200   snap d0_1on
++0      set vulkan_storage_image_depth_float_loads false
++1200   snap d0_2off
++0      set vulkan_storage_image_depth_float_loads false
++1200   snap d0_3off
++0      set vulkan_storage_image_depth_float_loads true
++1200   snap d0_4on
++0      press B 120
++1500   log .
++0      waitpixel 1114 583 138 123 138 30 20000
++0      stick L 0 -1 1000
++1200   press X 100
++500    log .
++0      press BACK 120
++1500   log .
++0      set vulkan_storage_image_depth_float_loads true
++1200   snap d1_0on
++0      set vulkan_storage_image_depth_float_loads true
++1200   snap d1_1on
++0      set vulkan_storage_image_depth_float_loads false
++1200   snap d1_2off
++0      set vulkan_storage_image_depth_float_loads false
++1200   snap d1_3off
++0      set vulkan_storage_image_depth_float_loads true
++1200   snap d1_4on
++0      press B 120
++1500   log .
++0      waitpixel 1114 583 138 123 138 30 20000
++0      stick L 0 -1 1000
++1200   press X 100
++500    log .
++0      press BACK 120
++1500   log .
++0      set vulkan_storage_image_depth_float_loads true
++1200   snap d2_0on
++0      set vulkan_storage_image_depth_float_loads true
++1200   snap d2_1on
++0      set vulkan_storage_image_depth_float_loads false
++1200   snap d2_2off
++0      set vulkan_storage_image_depth_float_loads false
++1200   snap d2_3off
++0      set vulkan_storage_image_depth_float_loads true
++1200   snap d2_4on
++0      press B 120
++1500   log .
++500    quit

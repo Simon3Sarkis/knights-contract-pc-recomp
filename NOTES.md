@@ -1477,9 +1477,23 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     - `kc_test_full_life` (off; test runs only): Heinrich's and Gretchen's life stay full, found through the game's script calls
       (manager `*(0x82C32494)`, + 188 and + 192, life at + 2396). Works (unl4k): the fight lasted the whole two minutes. The log
       says "kc test: life kept full".
-    - `menus_2004.txt`: the menu, settings, mouse, keyboard and picture checks in one start, with a shorter way in (works:
-      in the fight 67 s after the start). The rest is **not run yet**: on Windows the menu heard no pad without --input_backend=sdl.
+    - `menus_2004.txt`: the menu, settings, mouse, keyboard and picture checks in one start, with a shorter way in (START
+      through the movies until the gauges are there). START only from 18 s on: tapped during the logos, the main menu ignored A
+      afterwards in 2 of 3 Deck runs (ddepth2, ddepth4; both ended by themselves with 78). The rest is **not run yet**: on Windows the menu heard no pad without --input_backend=sdl.
     - `runs.sh`: "s" lines share the PC with another port's run (`-Share`).
+
+66. **2026-12-22 - `vulkan_storage_image_depth_float_loads`: the next big GPU saving at 4K** (off until the PC run has passed).
+    - Run trace4k (PC, 4K, episode 2004, GPU time stamps of 2 frames at three moments): with the stencil switch and this one a
+      frame takes 14.0 / 15.2 -> 8.0 / 8.4 ms, 12.9 / 12.5 -> 7.4 / 9.2, 13.6 / 13.1 -> 9.0 / 7.6. The depth picture's copy from buffer
+      to texture (TexUpCopy, 3.4-4.0 ms) is gone; the stencil switch halves the render target copies (2.4 -> 1.2 ms). Off and on
+      are a few seconds apart, so the drawing itself differs too (Main 4.1 -> 3.0 ms in the first pair).
+    - Steam Deck (native, 720p, unlocked, `depth_2004.txt`, switch changed every 5 s; runs ddepth, ddepth5, ddepth3): 18.9 -> 17.6 ms,
+      17.8 -> 17.3, 17.2 -> 16.7; together 97 windows of 2 s, **55.2 -> 58.4 FPS drawn**.
+    - Pictures on the Deck: nine paused scenes; on and off next to each other are identical to the pixel. In two of them some
+      far scenery faded out a few seconds into the pause, just as the switch went on, and stayed gone with it off again; with on
+      first (ddepth3) nothing changed.
+    - **Not run yet:** the same script on the PC at 4K (`depth4k`, queued). If it passes, on in the shipped settings.
+    - What is left of an 8 ms frame at 4K: drawing 3.0, texture loads 1.5, copies out of EDRAM 1.2 + 0.8, render target copies 1.2.
 
 ## Test loop
 

@@ -7,13 +7,16 @@
 # The way in (shorter than fixed times, and it stops the run if a screen never comes, exit 78): START until the auto-save
 # message shows, A closes it, NEW GAME and SQUIRE from the main menu, START through the movies until the spell orb of the
 # gauges is there; B closes the Witchcraft page a START too many opens (a dodge in play), and the orb has to be back.
-6000   pressuntil START 2000 846 480 107 107 105 25 90000
+# (START only from 18 s on: tapped during the logos, the main menu ignored A later in 2 of 3 Deck runs, ddepth2 / ddepth4.)
+18000  pressuntil START 4000 846 480 107 107 105 25 90000
 +1000  press LEFT 150
 +500   press A 150
 +0     waitpixel 593 288 255 255 255 25 30000
 +2000  press A 150
-+3000  press A 150
-+4000  pressuntil START 3000 1114 583 138 123 138 30 60000
++3000  snap way_difficulty
++2000  press A 150
++4000  snap way_loading
++0     pressuntil START 3000 1114 583 138 123 138 30 60000
 +1500  press B 150
 +2500  waitpixel 1114 583 138 123 138 30 20000
 +500   snap way_in
@@ -41,6 +44,10 @@
 +0     set vulkan_aliased_stencil_clears false
 +0     set vulkan_storage_image_unscaled_loads false
 +1200  snap w_5off
++0     set vulkan_storage_image_depth_float_loads true
++1200  snap w_6depth
++0     set vulkan_storage_image_depth_float_loads false
++1200  snap w_7off
 +0     press DOWN 120
 +600   log .
 +0     press A 120
@@ -63,6 +70,10 @@
 +0     set vulkan_aliased_stencil_clears false
 +0     set vulkan_storage_image_unscaled_loads false
 +1200  snap m_5off
++0     set vulkan_storage_image_depth_float_loads true
++1200  snap m_6depth
++0     set vulkan_storage_image_depth_float_loads false
++1200  snap m_7off
 +0     press B 120
 +1200   log .
 +0     press B 120
@@ -91,6 +102,10 @@
 +0     set vulkan_aliased_stencil_clears false
 +0     set vulkan_storage_image_unscaled_loads false
 +1200  snap x0_5off
++0     set vulkan_storage_image_depth_float_loads true
++1200  snap x0_6depth
++0     set vulkan_storage_image_depth_float_loads false
++1200  snap x0_7off
 +0     set vulkan_aliased_stencil_clears true
 +0     set vulkan_storage_image_unscaled_loads true
 +0     set kc_pause_hide_hud true

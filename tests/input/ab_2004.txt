@@ -1,24 +1,23 @@
 # deck_2004.txt with the two GPU switches changed every 5 s during play: 0 stock, 1 stencil, 2 loads, 3 both, and round again
 # (tools/ab_2004.py reads the "ab:" lines). The same fight for all four, so its ups and downs even out.
-+0      log phase: boot
-+18000  pressuntil START 4000 846 480 107 107 105 25 90000
-+1000   press LEFT 150
-+500    press A 150
-+0      waitpixel 593 288 255 255 255 25 30000
-+2000   press A 150
-+5000   press A 150
-+12000  snap h012
-+0      press START 150
-+15000  snap h027
-+0      press START 150
-+3000   press B 150
-+2000   press B 150
-+8000   snap h039
-+0      press START 150
-+3000   press B 150
-+2000   press B 150
-+3000   snap h046
-+0      log phase: play
+0      log phase: boot
+# The way in (shorter than fixed times, and it stops the run if a screen never comes, exit 78): START until the auto-save
+# message shows, A closes it, NEW GAME and SQUIRE from the main menu, START through the movies until the spell orb of the
+# gauges is there; B closes the Witchcraft page a START too many opens (a dodge in play), and the orb has to be back.
+# (START only from 18 s on: tapped during the logos, the main menu ignored A later in 2 of 3 Deck runs, ddepth2 / ddepth4.)
+18000  pressuntil START 4000 846 480 107 107 105 25 90000
++1000  press LEFT 150
++500   press A 150
++0     waitpixel 593 288 255 255 255 25 30000
++2000  press A 150
++3000  snap way_difficulty
++2000  press A 150
++4000  snap way_loading
++0     pressuntil START 3000 1114 583 138 123 138 30 60000
++1500  press B 150
++2500  waitpixel 1114 583 138 123 138 30 20000
++500   snap way_in
++2000   log phase: play
 +3000   snap p03
 +0      stick L 0 -1 1500
 +0      set vulkan_aliased_stencil_clears false
