@@ -24,8 +24,11 @@ export DISPLAY="${DISPLAY:-:0}"
 
 winpath() { echo "Z:$(echo "$1" | sed 's|/|\\|g')"; }
 
+# Test runs have vibration off (owner, 2026-12-21): the Deck must not shake while they go. Playing without a script
+# keeps the player's setting.
 ARGS=()
 if [ -n "$SCRIPT" ]; then
+  ARGS+=(--hid_rumble_enabled=false)
   UD="$PKG/userdata-$NAME"
   [ -e "$UD" ] && { echo "$UD exists; pick another name"; exit 1; }
   mkdir -p "$UD" "snaps/$NAME" "$PKG/${CACHE_ROOT:-cache}"

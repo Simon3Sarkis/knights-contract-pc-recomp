@@ -1423,6 +1423,13 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       makes it "at once" above 30 FPS. **Not run yet**: `deck_2004.txt` at 120 on the PC and at 60 on the Deck, each with
       it on and off.
 
+62. **2026-12-22 - No vibration in tests on the Steam Deck (owner).** `tools/deck/run.sh`, `run_native.sh` (with an input script)
+    and `prepare.sh` start the game with `--hid_rumble_enabled=false`; `remote_run.sh` copies those scripts over before every run,
+    so an older package can't bring vibration back. The default (on) and a player's setting stay: playing without a script
+    isn't touched. The log says "Controller vibration: on / off" at the start (run dmouse_old: off).
+    - `deck_2004.txt` never reached play on the native Deck build (d2004_on, d2004_off, 00:06-00:14: the title and movies),
+      so those two say nothing about `kc_late_swap_now`. `deck_2004n.txt` is the same with a B that leaves the difficulty list.
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.

@@ -17,8 +17,11 @@ mkdir -p runs snaps
 export DISPLAY="${DISPLAY:-:0}"
 export LD_LIBRARY_PATH="$PKG${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
+# Test runs have vibration off (owner, 2026-12-21): the Deck must not shake while they go. Playing without a script
+# keeps the player's setting.
 ARGS=()
 if [ -n "$SCRIPT" ]; then
+  ARGS+=(--hid_rumble_enabled=false)
   UD="$PKG/userdata-$NAME"
   [ -e "$UD" ] && { echo "$UD exists; pick another name"; exit 1; }
   mkdir -p "$UD" "snaps/$NAME"

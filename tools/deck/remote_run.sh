@@ -34,8 +34,9 @@ for i in $(seq 1 121); do
   sleep 15
 done
 [ "${CHECK_ONLY:-}" = "1" ] && { echo "the Deck is free"; exit 0; }
-# The power and thread monitor as it is here: the package on the Deck may be older.
-scp -q tools/deck/monitor.sh "$DECK:$DEST/tools/deck/"
+# The run scripts and the monitor as they are here: the package on the Deck may be older, and every test run must
+# have vibration off (--hid_rumble_enabled=false in run.sh, run_native.sh and prepare.sh).
+scp -q tools/deck/{monitor,run,run_native,prepare}.sh "$DECK:$DEST/tools/deck/"
 # Leftover wineserver/winedevice/xalia from the previous run in our own prefix keep ~50% of a core busy
 # and skew benchmarks: kill only processes whose environment names our prefix (knightscontract-proton).
 ssh "$DECK" 'for p in $(pgrep -u "$(id -u)"); do tr "\0" "\n" 2>/dev/null < /proc/$p/environ | grep -q "^STEAM_COMPAT_DATA_PATH=.*knightscontract-proton" && kill -9 $p 2>/dev/null; done; sleep 2' || true

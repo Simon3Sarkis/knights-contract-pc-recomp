@@ -127,6 +127,8 @@ class KnightsContractApp : public rex::ReXApp {
     }
     // Real frames only (owner, 2026-12-21): an old settings file can't bring the made-up in-between frames back.
     rex::cvar::SetFlagByName("frame_interpolation", "false");
+    // In every log: tests on the Steam Deck must run with vibration off (tools/deck/run_native.sh).
+    REXLOG_INFO("Controller vibration: {}", rex::cvar::Query<bool>("hid_rumble_enabled") ? "on" : "off");
     if (auto* w = window()) {
       kc::ApplyGameIcon(w->GetNativeWindowHandle());
       kc::AttachMenuMouse(w, [this](float& x, float& y, float& width, float& height) {

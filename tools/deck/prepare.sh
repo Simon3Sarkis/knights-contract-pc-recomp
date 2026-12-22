@@ -25,7 +25,7 @@ export RECOMPLAUNCHER=1 RECOMPLAUNCHER_VERSION=0.0.0-test RECOMPLAUNCHER_DATA="$
 BEFORE=$(ls -1 logs 2>/dev/null)
 echo "prepare $NAME: $(date +%T)"
 START=$(date +%s)
-"$PROTON" run "$PKG/knightscontract.exe" --kc_prepare=true "--game_data_root=$(winpath "$PKG/game")" "$@" \
+"$PROTON" run "$PKG/knightscontract.exe" --kc_prepare=true --hid_rumble_enabled=false "--game_data_root=$(winpath "$PKG/game")" "$@" \
   > "runs/$NAME.prepare.txt" 2> "runs/$NAME.proton.txt"
 CODE=$?
 echo "exit $CODE after $(( $(date +%s) - START )) s at $(date +%T)"
