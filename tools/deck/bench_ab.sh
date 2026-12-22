@@ -18,9 +18,12 @@ for i in $(seq 1 "$PAIRS"); do
   env ${B_ENV:-} bash tools/deck/remote_run.sh "${LABEL}_b$i" "$SCRIPT" --vulkan_gpu_timestamp_buckets=true $B_FLAGS > "work/${LABEL}_b$i.out" 2>&1
 done
 python - "$LABEL" "$PAIRS" "$PHASE" <<'EOF'
-import re, statistics, subprocess, sys
+import os, re, statistics, subprocess, sys
 label, pairs, phase = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 def run_stats(run):
+    printed = open(f'work/{run}.out', encoding='utf-8', errors='replace').read()
+    if 'OVERLAP' in printed or not os.path.exists(f'work/runs/{run}.log'):
+        return None  # another game or build on the Deck, or it never got free
     if 'phase: play' not in open(f'work/runs/{run}.log', encoding='utf-8', errors='replace').read():
         return None
     out = subprocess.run([sys.executable, 'tools/frame_stats.py', f'work/runs/{run}.log'], capture_output=True, text=True).stdout
@@ -51,7 +54,7 @@ for i in range(1, pairs + 1):
             res[side].append(s[0])
             print(f'{label}_{side}{i}: {s[0]:.1f} fps, 60 held {s[1]}%, cpu {s[2][0]:.0f} MHz gpu {s[2][1]:.0f} MHz apu {s[2][2]:.1f} W')
         else:
-            print(f'{label}_{side}{i}: excluded (not in play / no stats)')
+            print(f'{label}_{side}{i}: excluded (not in play / no stats / overlap)')
     if row['a'] and row['b']:
         diffs.append(row['b'][0] - row['a'][0])
 for side in 'ab':

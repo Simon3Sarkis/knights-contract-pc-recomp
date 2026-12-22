@@ -6,6 +6,8 @@
 #   RUN_ENV=NAME=value one more variable for the game (e.g. MESA_SHADER_CACHE_DISABLE=true: no driver cache).
 # The run is a transient user service (systemd-run --user), so it survives the SSH session ending
 # (setsid nohup does not). Results land in work/runs/<name>.log and work/snaps/<name>/.
+# Waits first while any game or compiler runs on the Deck (30 minutes, then exit 75). One that starts during the
+# run gives OVERLAP lines: such a run is not a result. CHECK_ONLY=1 does the check alone.
 set -eu
 cd "$(dirname "$0")/../.."
 [ -f tools/deck/deck.local ] && . tools/deck/deck.local
@@ -15,14 +17,35 @@ NAME="$1"; SCRIPT="$2"; shift 2
 EXTRA=$(printf ' %q' "$@")
 SAVE_ENV=""
 [ "${SAVE:-}" = "1" ] && SAVE_ENV="-E SAVE=\$HOME/knightscontract/save_fresh_profile"
+# Before every run: nobody's game or build on the Deck, ours included (it may be the owner's). Two games at once ran
+# it out of graphics memory and hung its driver (2026-12-21). By program name (15 characters at most: ours is just
+# that long, with or without .exe), not by command line: a helper script that only mentions a game isn't one.
+# From Forza 3's remote_run.sh; here a Deck that doesn't answer counts as busy.
+OTHERS='SuperOdyssey|fifastreet|forza3(\.exe)?$|topspin|graw|clang|cc1plus|ld\.lld'
+for i in $(seq 1 121); do
+  if procs=$(ssh -n -o ConnectTimeout=8 "$DECK" 'ps -eo comm=') && [ -n "$procs" ]; then
+    other=$(echo "$procs" | grep -E "^($OTHERS|knights)" | sort -u | tr '\n' ' ') || true
+  else
+    other="no answer over SSH"
+  fi
+  [ -z "$other" ] && break
+  [ "$i" -eq 121 ] && { echo "the Deck is busy: $other"; exit 75; }
+  [ "$i" -eq 1 ] && echo "waiting for the Deck: $other"
+  sleep 15
+done
+[ "${CHECK_ONLY:-}" = "1" ] && { echo "the Deck is free"; exit 0; }
+# The power and thread monitor as it is here: the package on the Deck may be older.
+scp -q tools/deck/monitor.sh "$DECK:$DEST/tools/deck/"
 # Leftover wineserver/winedevice/xalia from the previous run in our own prefix keep ~50% of a core busy
 # and skew benchmarks: kill only processes whose environment names our prefix (knightscontract-proton).
-ssh "$DECK" 'for p in $(pgrep -u "$(id -u)"); do tr "\0" "\n" 2>/dev/null < /proc/$p/environ | grep -q "^STEAM_COMPAT_DATA_PATH=.*knightscontract-proton" && kill -9 $p 2>/dev/null; done; pkill -9 -u "$(id -u)" -x knightscontract 2>/dev/null; sleep 2' || true
+ssh "$DECK" 'for p in $(pgrep -u "$(id -u)"); do tr "\0" "\n" 2>/dev/null < /proc/$p/environ | grep -q "^STEAM_COMPAT_DATA_PATH=.*knightscontract-proton" && kill -9 $p 2>/dev/null; done; sleep 2' || true
 ssh "$DECK" "cd ~/$DEST && rm -rf userdata-$NAME snaps/$NAME && \
   systemd-run --user --unit=kc-$NAME --collect --working-directory=\$HOME/$DEST \
     -E DISPLAY=:0 -E XDG_RUNTIME_DIR=/run/user/\$(id -u) $SAVE_ENV ${CACHE_ROOT:+-E CACHE_ROOT=$CACHE_ROOT} ${RUN_ENV:+-E $RUN_ENV} \
     bash -c 'tools/deck/${RUN:-run.sh} $NAME $SCRIPT$EXTRA > runs/$NAME.out 2>&1' >/dev/null && \
-  for i in \$(seq 1 ${WAIT_STEPS:-400}); do systemctl --user is-active -q kc-$NAME || break; sleep 3; done; \
+  for i in \$(seq 1 ${WAIT_STEPS:-400}); do systemctl --user is-active -q kc-$NAME || break; \
+    o=\$(ps -eo comm= | grep -E '^($OTHERS)' | sort -u | tr '\\n' ' '); \
+    [ -n \"\$o\" ] && echo \"OVERLAP \$(date +%T) \$o\"; sleep 3; done; \
   cat runs/$NAME.out"
 mkdir -p work/runs "work/snaps/$NAME"
 scp -q "$DECK:$DEST/runs/$NAME.log" "work/runs/$NAME.log" || true

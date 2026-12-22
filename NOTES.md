@@ -1363,6 +1363,13 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     - To run: `trace_2004.txt` at 1x and 4K (switches off / on at three moments; the end logs what each copy is for),
       pictures of the HUD and of a menu with masks with the switch on and off.
 
+58. **2026-12-21 - Deck runs wait for a free Deck.** Two games at once hung its driver today. `tools/deck/remote_run.sh` now
+    waits while any game or compiler runs there (by program name, from Forza 3's script; 30 min, then 75; no SSH answer = busy)
+    and prints OVERLAP if one starts during the run; `bench.sh` / `bench_ab.sh` leave such runs out. It no longer kills
+    a running knightscontract (could be the owner's). `monitor.sh` averages the power over the interval (0.5 s readings);
+    remote_run.sh sends it along each time. Checked: `CHECK_ONLY=1` waits while Forza 3 runs. The rest of a run not yet used.
+    Watts measured before this were single whole-watt readings: don't compare them with new ones.
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.
