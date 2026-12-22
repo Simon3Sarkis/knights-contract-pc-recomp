@@ -29,6 +29,8 @@ winpath() { echo "Z:$(echo "$1" | sed 's|/|\\|g')"; }
 ARGS=()
 if [ -n "$SCRIPT" ]; then
   ARGS+=(--hid_rumble_enabled=false)
+  # A script that isn't there would leave the game running for ever, and so would one that never gets to its quit.
+  [ -f "$SCRIPT" ] || { echo "no $SCRIPT on the Deck"; exit 2; }
   UD="$PKG/userdata-$NAME"
   [ -e "$UD" ] && { echo "$UD exists; pick another name"; exit 1; }
   mkdir -p "$UD" "snaps/$NAME" "$PKG/${CACHE_ROOT:-cache}"
@@ -41,8 +43,10 @@ echo "run $NAME: $(date +%T)"
 rm -f "runs/$NAME.mon.txt"
 # NO_MONITOR=1: skip the thread monitor (its /proc reads every few s can stall the game).
 [ -z "${NO_MONITOR:-}" ] && bash tools/deck/monitor.sh "runs/$NAME.mon.txt" 4 &
-"$PROTON" run "$PKG/knightscontract.exe" "${ARGS[@]}" "$@" > "runs/$NAME.proton.txt" 2>&1
-echo "exit $? at $(date +%T)"
+LIMIT=(); [ -n "$SCRIPT" ] && LIMIT=(timeout -k 10 "${TIME_LIMIT:-1200}")
+"${LIMIT[@]}" "$PROTON" run "$PKG/knightscontract.exe" "${ARGS[@]}" "$@" > "runs/$NAME.proton.txt" 2>&1
+rc=$?; echo "exit $rc at $(date +%T)"
+[ -n "$SCRIPT" ] && { [ $rc -eq 124 ] || [ $rc -eq 137 ]; } && echo "TIMEOUT: ended after ${TIME_LIMIT:-1200} s"
 LOG=$(ls -1t logs/*.log 2>/dev/null | head -1)
 [ -n "$LOG" ] && cp "$LOG" "runs/$NAME.log" && echo "log: runs/$NAME.log"
 grep -E "input_script:.*(phase|quit)|critical|FATAL|frame stats" "runs/$NAME.log" 2>/dev/null | tail -5

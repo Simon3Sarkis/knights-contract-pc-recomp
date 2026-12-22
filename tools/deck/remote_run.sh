@@ -8,12 +8,16 @@
 # (setsid nohup does not). Results land in work/runs/<name>.log and work/snaps/<name>/.
 # Waits first while any game or compiler runs on the Deck (30 minutes, then exit 75). One that starts during the
 # run gives OVERLAP lines: such a run is not a result. CHECK_ONLY=1 does the check alone.
+# The input script is copied over each time. WAIT_STEPS x 3 s (default 400) is the run's time limit: the Deck ends the
+# game itself then, even with this PC gone, and a TIMEOUT line says so: not a result either.
 set -eu
 cd "$(dirname "$0")/../.."
 [ -f tools/deck/deck.local ] && . tools/deck/deck.local
 DECK="${DECK:-deck@steamdeck}"
 DEST="${DEST:-knightscontract}"
 NAME="$1"; SCRIPT="$2"; shift 2
+[ "$SCRIPT" = - ] || [ -f "$SCRIPT" ] || { echo "no $SCRIPT here"; exit 2; }
+LIMIT=$(( ${WAIT_STEPS:-400} * 3 ))
 EXTRA=$(printf ' %q' "$@")
 SAVE_ENV=""
 [ "${SAVE:-}" = "1" ] && SAVE_ENV="-E SAVE=\$HOME/knightscontract/save_fresh_profile"
@@ -37,16 +41,18 @@ done
 # The run scripts and the monitor as they are here: the package on the Deck may be older, and every test run must
 # have vibration off (--hid_rumble_enabled=false in run.sh, run_native.sh and prepare.sh).
 scp -q tools/deck/{monitor,run,run_native,prepare}.sh "$DECK:$DEST/tools/deck/"
+[ "$SCRIPT" = - ] || scp -q "$SCRIPT" "$DECK:$DEST/$(dirname "$SCRIPT")/"
 # Leftover wineserver/winedevice/xalia from the previous run in our own prefix keep ~50% of a core busy
 # and skew benchmarks: kill only processes whose environment names our prefix (knightscontract-proton).
 ssh "$DECK" 'for p in $(pgrep -u "$(id -u)"); do tr "\0" "\n" 2>/dev/null < /proc/$p/environ | grep -q "^STEAM_COMPAT_DATA_PATH=.*knightscontract-proton" && kill -9 $p 2>/dev/null; done; sleep 2' || true
 ssh "$DECK" "cd ~/$DEST && rm -rf userdata-$NAME snaps/$NAME && \
-  systemd-run --user --unit=kc-$NAME --collect --working-directory=\$HOME/$DEST \
-    -E DISPLAY=:0 -E XDG_RUNTIME_DIR=/run/user/\$(id -u) $SAVE_ENV ${CACHE_ROOT:+-E CACHE_ROOT=$CACHE_ROOT} ${RUN_ENV:+-E $RUN_ENV} \
+  systemd-run --user --unit=kc-$NAME --collect --property=RuntimeMaxSec=$((LIMIT + 60)) --working-directory=\$HOME/$DEST \
+    -E DISPLAY=:0 -E XDG_RUNTIME_DIR=/run/user/\$(id -u) $SAVE_ENV -E TIME_LIMIT=$LIMIT ${CACHE_ROOT:+-E CACHE_ROOT=$CACHE_ROOT} ${RUN_ENV:+-E $RUN_ENV} \
     bash -c 'tools/deck/${RUN:-run.sh} $NAME $SCRIPT$EXTRA > runs/$NAME.out 2>&1' >/dev/null && \
-  for i in \$(seq 1 ${WAIT_STEPS:-400}); do systemctl --user is-active -q kc-$NAME || break; \
+  end=\$((\$(date +%s) + $((LIMIT + 75)))); while [ \$(date +%s) -lt \$end ]; do systemctl --user is-active -q kc-$NAME || break; \
     o=\$(ps -eo comm= | grep -E '^($OTHERS)' | sort -u | tr '\\n' ' '); \
     [ -n \"\$o\" ] && echo \"OVERLAP \$(date +%T) \$o\"; sleep 3; done; \
+  systemctl --user is-active -q kc-$NAME && { echo \"TIMEOUT: stopped kc-$NAME\"; systemctl --user stop kc-$NAME; }; \
   cat runs/$NAME.out"
 mkdir -p work/runs "work/snaps/$NAME"
 scp -q "$DECK:$DEST/runs/$NAME.log" "work/runs/$NAME.log" || true

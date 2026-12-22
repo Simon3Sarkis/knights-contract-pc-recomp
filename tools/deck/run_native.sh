@@ -22,6 +22,8 @@ export LD_LIBRARY_PATH="$PKG${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 ARGS=()
 if [ -n "$SCRIPT" ]; then
   ARGS+=(--hid_rumble_enabled=false)
+  # A script that isn't there would leave the game running for ever, and so would one that never gets to its quit.
+  [ -f "$SCRIPT" ] || { echo "no $SCRIPT on the Deck"; exit 2; }
   UD="$PKG/userdata-$NAME"
   [ -e "$UD" ] && { echo "$UD exists; pick another name"; exit 1; }
   mkdir -p "$UD" "snaps/$NAME"
@@ -34,8 +36,10 @@ rm -f "runs/$NAME.mon.txt"
 # NO_MONITOR=1: skip the thread monitor (its /proc reads every few s can stall the game).
 [ -z "${NO_MONITOR:-}" ] && bash tools/deck/monitor.sh "runs/$NAME.mon.txt" 4 &
 START=$(date +%s)
-"$PKG/knightscontract" "${ARGS[@]}" "$@" > "runs/$NAME.stdout.txt" 2>&1
-echo "exit $? at $(date +%T)"
+LIMIT=(); [ -n "$SCRIPT" ] && LIMIT=(timeout -k 10 "${TIME_LIMIT:-1200}")
+"${LIMIT[@]}" "$PKG/knightscontract" "${ARGS[@]}" "$@" > "runs/$NAME.stdout.txt" 2>&1
+rc=$?; echo "exit $rc at $(date +%T)"
+[ -n "$SCRIPT" ] && { [ $rc -eq 124 ] || [ $rc -eq 137 ]; } && echo "TIMEOUT: ended after ${TIME_LIMIT:-1200} s"
 LOG=$(find "$PKG" "$PKG/userdata-$NAME" -maxdepth 2 -name "*.log" -newermt "@$START" 2>/dev/null | grep -v "/runs/" | head -1)
 [ -n "$LOG" ] && cp "$LOG" "runs/$NAME.log" && echo "log: runs/$NAME.log ($LOG)"
 grep -E "input_script:.*(phase|quit)|critical|FATAL|frame stats" "runs/$NAME.log" 2>/dev/null | tail -5
