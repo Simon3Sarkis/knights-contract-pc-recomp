@@ -366,5 +366,7 @@
 +250    press X 100
 +0      stick L -0.7 0.7 2500
 +0      snap d_end
-+0      log phase: end
++0      log still in the fight?
++0     waitpixel 1114 583 138 123 138 30 20000
++0     log phase: end
 +0      quit

@@ -48,6 +48,11 @@ $scriptPath = (Resolve-Path $Script).Path
   $lines = New-Object System.Collections.Generic.List[string]
   $lines.Add('t_ms,wall_ms,cpu_total_s,gpu_util,gpu_power_w,vram_mb,sm_mhz,sys_cpu_pct,cpu_pkg_w')
   while (-not $proc.HasExited -and $sw.Elapsed.TotalSeconds -lt $Timeout) {
+    # A wait for a screen that never came: not where it is meant to measure. Only on the way in, not during play.
+    if ($sw.Elapsed.TotalSeconds -lt 150 -and
+        (Select-String -Path $runLog -Pattern 'input_script: .*TIMED OUT' -Quiet -ErrorAction SilentlyContinue)) {
+      Stop-Process -Id $proc.Id -Force; $null = $proc.WaitForExit(5000); $script:lost = $true; break
+    }
     $t = [int]$sw.ElapsedMilliseconds
     $wall = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
     $p = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
@@ -79,4 +84,4 @@ $scriptPath = (Resolve-Path $Script).Path
   "csv: work\meas\$Name.csv"
   "log: work\runs\$Name.log"
 }
-
+if ($script:lost) { "NOT IN ITS SCENE: $Name"; exit 78 }

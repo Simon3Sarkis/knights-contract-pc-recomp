@@ -47,8 +47,19 @@ $proc = Start-Process (Join-Path $bin 'knightscontract.exe') -WorkingDirectory $
 . (Join-Path $PSScriptRoot 'gpu_guard.ps1')
 "gpu: $(Assert-Rtx4090 -ProcessId $proc.Id -LogPath $runLog)"
 
-$deadline = (Get-Date).AddSeconds($Timeout)
-while (-not $proc.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
+# Keys and clicks from the script (snaps called do_...), posted to this game's window only: no focus needed.
+if (Select-String -Path $scriptPath -Pattern 'snap do_' -Quiet) {
+  $post = Start-Process powershell -WindowStyle Hidden -PassThru -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSScriptRoot\post_input.ps1`"", '-Name', $Name
+}
+
+$deadline = (Get-Date).AddSeconds($Timeout); $lost = $false
+while (-not $proc.HasExited -and (Get-Date) -lt $deadline) {
+  Start-Sleep -Milliseconds 1500
+  # A wait for a screen that never came: the run is not where its checks are, so it says nothing (exit 78).
+  if (Select-String -Path $runLog -Pattern 'input_script: .*TIMED OUT' -Quiet -ErrorAction SilentlyContinue) {
+    $lost = $true; Stop-Process -Id $proc.Id -Force; $null = $proc.WaitForExit(5000); break
+  }
+}
 if (-not $proc.HasExited) {
   # Only the process this script started, by its id (other games may be running on this PC).
   Stop-Process -Id $proc.Id -Force; "timed out after ${Timeout}s (script had no quit, or the game hung)"
@@ -65,3 +76,4 @@ if (Test-Path $snapDir) {
   python -c "import glob,os,sys;from PIL import Image;fs=glob.glob(os.path.join(sys.argv[1],'*.bmp'));[(Image.open(f).save(f[:-4]+'.png'),os.remove(f)) for f in fs];print(f'snaps: {len(fs)} in work/snaps/{os.path.basename(sys.argv[1])}')" $snapDir
 }
 Select-String -Path $log.FullName -Pattern 'input_script|critical|FATAL|\[error\]' | ForEach-Object { $_.Line.Substring([Math]::Min(26, $_.Line.Length)) }
+if ($lost) { "NOT IN ITS SCENE: $Name"; exit 78 }

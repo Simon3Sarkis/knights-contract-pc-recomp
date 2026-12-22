@@ -1460,6 +1460,20 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       identical to the pixel, redrawn each frame (the frame time changes with the switches). The Map page moves by itself; no
       difference beyond that, and 31 ms a frame there falls to 19 with both. **Not run yet**: the same on the PC at 4K.
 
+65. **2026-12-22 - faster tests** (ORDER.md, 03:10).
+    - Episode 2004 at 120 on the PC, 720p: run late120_off 96.2 FPS drawn over 2 min, 80-110 in the thick of the fight, 120 once
+      it calms down; the GPU thread waits 5-9 ms a frame for the game's commands there, so the CPU side is the limit. One
+      stretch of 20 s went down to 17-60 FPS with frames of up to 187 ms: not explained yet. late120_on is no result: the
+      character died and it measured the title screen from the middle on.
+    - A run that isn't where it should be ends at once with 78 and "NOT IN ITS SCENE": any `waitpixel` / `pressuntil` that times out.
+      Pixel 1114,583 = 138,123,138 (tolerance 30) is the spell orb of the gauges: there in every good 2004 picture looked at,
+      missing in every run known to have missed play. The 2004 speed scripts look for it before "phase: end" too.
+    - `kc_test_full_life` (off; test runs only): Heinrich's and Gretchen's life stay full, found through the game's script calls
+      (manager `*(0x82C32494)`, + 188 and + 192, life at + 2396). **Not run yet**: the next 2004 runs have it; the log says
+      "kc test: life kept full".
+    - `menus_2004.txt`: the menu, settings, mouse, keyboard and picture checks in one start, with a shorter way in. **Not run yet.**
+    - `runs.sh`: "s" lines share the PC with another port's run (`-Share`).
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.

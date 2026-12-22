@@ -27,5 +27,6 @@ SAVE="${SAVE:-1}" RUN="${RUN:-run_native.sh}" DEST=knightscontract-native WAIT_S
 rc=$?; tail -8 "$OUT"
 grep -q "^OVERLAP" "$OUT" && rc=76
 grep -q "^TIMEOUT" "$OUT" && rc=77
+grep -q "^NOT IN ITS SCENE" "$OUT" && rc=78  # a screen the script waits for never came
 [ $rc -eq 0 ] && ! grep -q "input_script:.*: quit" "work/runs/$NAME.log" 2>/dev/null && rc=1  # never got to its end
 echo "$(date +%T) RUN $NAME rc=$rc"; exit $rc

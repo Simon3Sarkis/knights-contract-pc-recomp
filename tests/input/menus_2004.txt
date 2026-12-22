@@ -1,0 +1,233 @@
+# Every untimed check of episode 2004 in one start (ORDER.md, 2026-12-22 03:10): the pause menu by pad, keyboard and mouse,
+# its settings, Map and Record, Quit to Desktop, and the pictures of the two GPU switches (tools/pic_ab.py <run>).
+# Flags: --kc_start_mission=2004 --kc_frame_rate=60 --hid_virtual_pad=xboxone --mnk_mode=true
+# --present_capture_interval_ms=600000. PC: an s line of tools/runs.sh; Deck: RUN=run_nested.sh. "own: still running" in the
+# log = Quit to Desktop did not work. Episode Select and the title are in pause_own2.txt and pause_own.txt.
+0      log phase: boot
+# The way in (shorter than fixed times, and it stops the run if a screen never comes, exit 78): START until the auto-save
+# message shows, A closes it, NEW GAME and SQUIRE from the main menu, START through the movies until the spell orb of the
+# gauges is there; B closes the Witchcraft page a START too many opens (a dodge in play), and the orb has to be back.
+6000   pressuntil START 2000 846 480 107 107 105 25 90000
++1000  press LEFT 150
++500   press A 150
++0     waitpixel 593 288 255 255 255 25 30000
++2000  press A 150
++3000  press A 150
++4000  pressuntil START 3000 1114 583 138 123 138 30 60000
++1500  press B 150
++2500  waitpixel 1114 583 138 123 138 30 20000
++500   snap way_in
++0     snap do_01_size_1280_800
++800   log .
++0     log 1 the two GPU switches: the same standing picture (gauges left on)
++0     set kc_pause_hide_hud false
++0     press BACK 120
++1500   log .
++0     set vulkan_aliased_stencil_clears false
++0     set vulkan_storage_image_unscaled_loads false
++1200  snap w_0off
++0     set vulkan_aliased_stencil_clears false
++0     set vulkan_storage_image_unscaled_loads false
++1200  snap w_1off
++0     set vulkan_aliased_stencil_clears true
++0     set vulkan_storage_image_unscaled_loads false
++1200  snap w_2sten
++0     set vulkan_aliased_stencil_clears false
++0     set vulkan_storage_image_unscaled_loads true
++1200  snap w_3load
++0     set vulkan_aliased_stencil_clears true
++0     set vulkan_storage_image_unscaled_loads true
++1200  snap w_4both
++0     set vulkan_aliased_stencil_clears false
++0     set vulkan_storage_image_unscaled_loads false
++1200  snap w_5off
++0     press DOWN 120
++600   log .
++0     press A 120
++2000   log .
++0     set vulkan_aliased_stencil_clears false
++0     set vulkan_storage_image_unscaled_loads false
++1200  snap m_0off
++0     set vulkan_aliased_stencil_clears false
++0     set vulkan_storage_image_unscaled_loads false
++1200  snap m_1off
++0     set vulkan_aliased_stencil_clears true
++0     set vulkan_storage_image_unscaled_loads false
++1200  snap m_2sten
++0     set vulkan_aliased_stencil_clears false
++0     set vulkan_storage_image_unscaled_loads true
++1200  snap m_3load
++0     set vulkan_aliased_stencil_clears true
++0     set vulkan_storage_image_unscaled_loads true
++1200  snap m_4both
++0     set vulkan_aliased_stencil_clears false
++0     set vulkan_storage_image_unscaled_loads false
++1200  snap m_5off
++0     press B 120
++1200   log .
++0     press B 120
++1500   log .
++0     waitpixel 1114 583 138 123 138 30 20000
++0     stick L 0 -1 1000
++1200  press X 100
++500   log .
++0     press BACK 120
++1500   log .
++0     set vulkan_aliased_stencil_clears false
++0     set vulkan_storage_image_unscaled_loads false
++1200  snap x0_0off
++0     set vulkan_aliased_stencil_clears false
++0     set vulkan_storage_image_unscaled_loads false
++1200  snap x0_1off
++0     set vulkan_aliased_stencil_clears true
++0     set vulkan_storage_image_unscaled_loads false
++1200  snap x0_2sten
++0     set vulkan_aliased_stencil_clears false
++0     set vulkan_storage_image_unscaled_loads true
++1200  snap x0_3load
++0     set vulkan_aliased_stencil_clears true
++0     set vulkan_storage_image_unscaled_loads true
++1200  snap x0_4both
++0     set vulkan_aliased_stencil_clears false
++0     set vulkan_storage_image_unscaled_loads false
++1200  snap x0_5off
++0     set vulkan_aliased_stencil_clears true
++0     set vulkan_storage_image_unscaled_loads true
++0     set kc_pause_hide_hud true
++0     log 2 by pad: settings changed and applied, then discarded
++0     log pic a01_menu
++0     set present_capture_burst 1
++400   log .
++0     press DOWN 120
++400   log .
++0     press DOWN 120
++400   log .
++0     press DOWN 120
++400   log .
++0     press A 120
++1000   log .
++0     log pic a02_display
++0     set present_capture_burst 1
++400   log .
++0     press RB 120
++600   log .
++0     press DOWN 120
++300   log .
++0     press DOWN 120
++300   log .
++0     press DOWN 120
++300   log .
++0     press DOWN 120
++300   log .
++0     press LEFT 120
++500   log .
++0     press B 120
++800   log .
++0     log pic a03_question
++0     set present_capture_burst 1
++400   log .
++0     press A 120
++1200   log .
++0     log pic a04_applied
++0     set present_capture_burst 1
++400   log .
++0     press A 120
++800   log .
++0     press X 120
++1000   log .
++0     log pic a05_defaults
++0     set present_capture_burst 1
++400   log .
++0     press B 120
++800   log .
++0     press RIGHT 120
++400   log .
++0     press A 120
++1200   log .
++0     log pic a06_discarded
++0     set present_capture_burst 1
++400   log .
++0     press B 120
++1500   log .
++0     waitpixel 1114 583 138 123 138 30 20000
++0     snap a07_play
++0     log 3 by keyboard and mouse
++0     snap do_02_key_Escape
++1500   log .
++0     log pic k01_esc
++0     set present_capture_burst 1
++400   log .
++0     snap do_03_key_Escape
++1500   log .
++0     waitpixel 1114 583 138 123 138 30 20000
++0     snap do_04_key_Escape
++1500   log .
++0     snap do_05_move_156_317
++500   log .
++0     log pic k02_on_map
++0     set present_capture_burst 1
++400   log .
++0     snap do_06_move_900_950
++300   log .
++0     snap do_07_click_900_950
++600   log .
++0     log pic k03_beside
++0     set present_capture_burst 1
++400   log .
++0     snap do_08_click_156_449
++900   log .
++0     log pic k04_settings
++0     set present_capture_burst 1
++400   log .
++0     snap do_09_rclick_156_449
++900   log .
++0     log pic k05_back
++0     set present_capture_burst 1
++400   log .
++0     snap do_10_click_156_317
++2500   log .
++0     snap k06_map
++0     snap do_11_rclick_500_500
++1500   log .
++0     log pic k07_after_map
++0     set present_capture_burst 1
++400   log .
++0     snap do_12_click_156_383
++2500   log .
++0     snap k08_record
++0     snap do_13_key_Escape
++1500   log .
++0     log pic k09_after_record
++0     set present_capture_burst 1
++400   log .
++0     log 4 Quit to Desktop: No, then Yes; the game has to end by itself
++0     press DOWN 120
++300   log .
++0     press DOWN 120
++300   log .
++0     press DOWN 120
++300   log .
++0     press DOWN 120
++300   log .
++0     press DOWN 120
++300   log .
++0     press DOWN 120
++300   log .
++0     press A 120
++800   log .
++0     log pic q01_question
++0     set present_capture_burst 1
++400   log .
++0     press A 120
++800   log .
++0     log pic q02_no
++0     set present_capture_burst 1
++400   log .
++0     press A 120
++800   log .
++0     press RIGHT 120
++400   log .
++0     log own: Quit to Desktop, Yes
++0     press A 150
++15000 log own: still running
++0     quit

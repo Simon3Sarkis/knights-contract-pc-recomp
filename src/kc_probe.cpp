@@ -378,6 +378,7 @@ REX_HOOK_RAW(sub_8231CDF8) {
   }
   kc::FrameRateTick();
   kc::StageTick(base);
+  kc::TestFullLife(ctx, base);
   kc::WideHudTick();
   kc::PauseTick();
   kc::MenuRowsTick(ctx, base);

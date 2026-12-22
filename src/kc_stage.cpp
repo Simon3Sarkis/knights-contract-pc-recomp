@@ -41,6 +41,10 @@ REXCVAR_DEFINE_INT32(kc_start_mission, 0, "Knights Contract",
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
 REXCVAR_DEFINE_BOOL(kc_log_episodes, false, "Knights Contract",
                     "Testing: find the game's episode table and log it (\"kc episodes\")");
+REXCVAR_DEFINE_BOOL(kc_test_full_life, false, "Knights Contract/Debug",
+                    "Test runs: keeps Heinrich's and Gretchen's life full, so a scripted fight never ends in DEFEATED and "
+                    "the title screen (which spoiled about a third of the speed runs)")
+    .lifecycle(rex::cvar::Lifecycle::kHotReload);
 
 namespace {
 constexpr uint32_t Be(uint32_t v) {
@@ -136,6 +140,32 @@ void LogTable(uint8_t* base, uint8_t* start) {
 }  // namespace
 
 namespace kc {
+// The way the game's own mission script calls get at them (evRecoveryPlayerLifeControl, sub_821E76F8, and evGetGirlLife,
+// sub_821E7D70): the character manager's two characters, each checked by the game's own type test; the life at + 2396
+// (+ 8 now, + 12 and + 16 together the most).
+void TestFullLife(PPCContext& ctx, uint8_t* base) {
+  if (!REXCVAR_GET(kc_test_full_life)) return;
+  const auto ask = [&](void (*fn)(PPCContext&, uint8_t*), uint32_t object) {
+    PPCContext call = ctx;
+    call.r3.u64 = object;
+    fn(call, base);
+    return call.r3.u32;
+  };
+  const uint32_t manager = ask(sub_82160630, REX_LOAD_U32(0x82C32494));
+  if (!manager) return;
+  static uint32_t topped_up = 0;
+  for (const uint32_t slot : {188u, 192u}) {
+    const uint32_t character = ask(sub_8216B1E8, REX_LOAD_U32(manager + slot));
+    if (!character) continue;
+    const uint32_t most = REX_LOAD_U32(character + 2408) + REX_LOAD_U32(character + 2412);
+    if (REX_LOAD_U32(character + 2404) >= most) continue;
+    REX_STORE_U32(character + 2404, most);
+    if (++topped_up == 1 || topped_up % 50 == 0) {
+      REXLOG_INFO("kc test: life kept full, {} times so far ({}: {})", topped_up, slot == 188 ? "Heinrich" : "Gretchen", most);
+    }
+  }
+}
+
 void StageTick(uint8_t* base) {
   const int32_t mission = REXCVAR_GET(kc_start_mission);
   const bool log = REXCVAR_GET(kc_log_episodes);

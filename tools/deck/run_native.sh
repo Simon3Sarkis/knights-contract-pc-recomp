@@ -39,8 +39,18 @@ rm -f "runs/$NAME.mon.txt"
 [ -n "$SCRIPT" ] && grep -q "snap do_" "$SCRIPT" && bash tools/deck/post_input.sh "$NAME" > "runs/$NAME.post.txt" 2>&1 &
 START=$(date +%s)
 LIMIT=(); [ -n "$SCRIPT" ] && LIMIT=(timeout -k 10 "${TIME_LIMIT:-1200}")
-"${LIMIT[@]}" "$PKG/knightscontract" "${ARGS[@]}" "$@" > "runs/$NAME.stdout.txt" 2>&1
-rc=$?; echo "exit $rc at $(date +%T)"
+"${LIMIT[@]}" "$PKG/knightscontract" "${ARGS[@]}" "$@" > "runs/$NAME.stdout.txt" 2>&1 &
+GAME_PID=$!
+# A wait for a screen that never came: the run is not where its checks are. End it now instead of playing on.
+LOST=""
+if [ -n "$SCRIPT" ]; then
+  while kill -0 $GAME_PID 2>/dev/null; do
+    L=$(find "$PKG" "$PKG/userdata-$NAME" -maxdepth 2 -name "*.log" -newermt "@$START" 2>/dev/null | grep -v "/runs/" | head -1)
+    [ -n "$L" ] && grep -q "input_script: .*TIMED OUT" "$L" && { LOST=1; kill $GAME_PID; break; }
+    sleep 2
+  done
+fi
+wait $GAME_PID; rc=$?; [ -n "$LOST" ] && echo "NOT IN ITS SCENE: $NAME"; echo "exit $rc at $(date +%T)"
 [ -n "$SCRIPT" ] && { [ $rc -eq 124 ] || [ $rc -eq 137 ]; } && echo "TIMEOUT: ended after ${TIME_LIMIT:-1200} s"
 LOG=$(find "$PKG" "$PKG/userdata-$NAME" -maxdepth 2 -name "*.log" -newermt "@$START" 2>/dev/null | grep -v "/runs/" | head -1)
 [ -n "$LOG" ] && cp "$LOG" "runs/$NAME.log" && echo "log: runs/$NAME.log ($LOG)"
