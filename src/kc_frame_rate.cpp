@@ -49,11 +49,6 @@ REXCVAR_DEFINE_INT32(kc_present_interval, -1, "Knights Contract",
     .range(-1, 4)
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
 
-REXCVAR_DEFINE_BOOL(kc_late_swap_now, true, "Knights Contract",
-                    "Above 30 FPS a frame that missed its vblank is shown at once. Off: the game's way, it waits for "
-                    "the next vblank, so a 9 ms frame takes 16.7 ms at 120")
-    .lifecycle(rex::cvar::Lifecycle::kHotReload);
-
 REXCVAR_DEFINE_BOOL(kc_camera_time_fix, true, "Knights Contract",
                     "Above 30 FPS the camera's turn speed rises and falls per second as at 30 (off: per frame, "
                     "twice as fast at 60)")
@@ -208,9 +203,7 @@ int32_t IdleWorkerSleepCapMs() {
 // sub_82484BE8), so interval 2 is the console's 30 FPS on a 60 Hz screen; interval 0 is released at once.
 // Above 30 the interval is halved (2 -> 1, 1 stays 1) on a vblank at the chosen rate (guest_vblank_rate_hz; the
 // video mode the game reads stays 60 Hz). A swap queued after its vblank goes out at once if no more than the
-// threshold of the current vblank has gone by, else at the next one; with kc_late_swap_now it is always at once
-// (100 percent), as waiting cost up to a third of the frames at 120 (run play_120 against play_unl).
-// In-engine cutscenes stay paced by their ~30 fps video (NOTES 35).
+// threshold of the current vblank has gone by; the game asks for 100 percent, so always. In-engine cutscenes stay paced by their ~30 fps video (NOTES 35).
 REX_HOOK_RAW(sub_82484D08) {
   static std::atomic<uint32_t> last_logged{0xFFFFFFFFu};
   if (rex::cvar::Query<bool>("kc_probe_frame") && last_logged.exchange(ctx.r3.u32) != ctx.r3.u32) {
@@ -225,7 +218,6 @@ REX_HOOK_RAW(sub_82484D08) {
   } else if (rate != 30.0) {
     const uint32_t game = (ctx.r3.u32 >> 8) & 0xF;
     ctx.r3.u32 = (ctx.r3.u32 & ~0xF00u) | ((game ? std::max<uint32_t>(1, game / 2) : 0) << 8);
-    if (REXCVAR_GET(kc_late_swap_now)) ctx.r3.u32 = (ctx.r3.u32 & ~0xFFu) | 100u;
   }
   __imp__sub_82484D08(ctx, base);
 }

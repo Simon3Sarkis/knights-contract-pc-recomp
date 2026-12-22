@@ -102,6 +102,7 @@ menu stays, with our PC SETTINGS page. With the header there, nothing else has t
 | B or BACK on such a page | the map picture is freed (`sub_82362C90`), movies hidden, our menu again |
 | LB on MAP, RB on RECORD | kept from the game: they lead to the SYSTEM tab, whose rows are ours now |
 | PC Settings, Quit to Desktop | the SDK menu's settings page; the window's own close |
+| `sub_823681E8` (draws the Flash movies, a call a layer), ours up | left out: no gauges, hints or subtitles behind our menu (`kc_pause_hide_hud`) |
 | every game frame (`sub_8231CDF8`) | `RunActions()`; no update of the game's menu for 0.25 s and 5 frames: it is gone, ours closes |
 
 **First run to check** (`tests/input/pause_own.txt`, needs the SDK part): no stock frame at opening, closing or coming

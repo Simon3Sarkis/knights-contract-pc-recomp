@@ -1339,12 +1339,19 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       `tools/measure_pc.ps1` (GPU %, W, CPU cores; `-Affinity 0xFF` = 4 cores / 8 threads) +
       `tools/meas_analyze.py`. First list: episode 2004 unlocked at 720p, 720p on 8 threads, 4K.
 
-56. **2026-12-21 - the port's own pause menu: the hooks (not run yet).** `src/kc_pause.cpp`, on the shared SDK component
-    (`_shared/sdk-pause`), which is not in our SDK yet: until its header is there the file compiles to nothing and the
-    game's menu stays. Checked: it compiles against both (single files; the app part's `ConnectPauseMenu` call not).
-    How it works and the first run's list: docs/PAUSE_MENU.md, last section. Test: `tests/input/pause_own.txt`.
-    Taking the component in: our `SettingsModel` has `GameRow` (the Frame rate row) and `PathConfig::log_root`, the
-    shared branch has neither, so cherry-pick onto ours, never the other way round.
+56. **2026-12-22 - the port's own pause menu is in** (`kc_pause_menu`, on; `src/kc_pause.cpp` on the SDK's `PauseMenu`,
+    8 commits taken from the shared branch pause-menu up to 2ea1879f). How it works: docs/PAUSE_MENU.md.
+    - Our `SettingsModel` has `GameRow` (the Frame rate row) and `PathConfig::log_root`, the shared branch has neither, so
+      cherry-pick onto ours, never the other way round.
+    - The menu reads real controllers only, not the input script's pad, and `snap` never shows it: test with
+      `--hid_virtual_pad=xboxone --present_capture_interval_ms=600000` and `set present_capture_burst N`, which saves the next N
+      pictures with the menu on them. Such pictures only come while an overlay is drawn; use `snap` for the game's own pages.
+    - Run dpause2 (Deck) found two faults, both fixed: the frame (UI 1) opens its page (UI 40) inside `sub_821A9D88`, so the
+      page's handle came first and was wiped, and Map, Record and the quits waited for it for ever; and the game's map page
+      flashed for a frame when the menu closed (its Flash stays hidden now until its menu is gone).
+    - Run dpause3 (Deck, native, 60, window 1920x1080): opens in 2-3 pictures without a frame of the stock menu, the world
+      stands still, gauges and hints gone, B resumes without a flash, Map and Record open and B comes back, LB / RB switches the
+      settings pages, No and Yes on Quit to Title Screen. After Map or Record the focus is on Resume again.
 
 57. **2026-12-21 - what episode 2004's GPU time is, read again from `kc_trace1` / `kc_trace2` (PC, 1x, 4.3 ms light frame).**
     - **The HUD copies its depth buffer 10 times a frame.** Direct3D 9 clears a 1280-wide 1x surface as a 640-wide 4x one
@@ -1409,8 +1416,8 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       as right at any rate; wrong.
     - Fixed with `kc_camera_time_fix`, along with two more in the same camera: `sub_82398640` (holding still while the target
       fidgets: averages over 32 frames against units a frame) and the tilt's way back to its default (`sub_82395F38`, +2372:
-      a fixed share a frame, twice as fast at 60). Read in the code, built; **not run yet**: `camera_speed.txt` unlocked, 60
-      and 240 again.
+      a fixed share a frame, twice as fast at 60). Runs camf_unl (137-207 FPS) and camf_60: the same views as
+      cam_60_2 at every step, the sideways walk and what comes after it too (work/snaps/camf_cmp.png). 240 is queued.
 
 61. **2026-12-22 - Walking speed at 30 / 60 / 120 / unlocked, and frames lost at 120.** `play_speed.txt`: dplay_30, dplay_60
     (Deck, native), play_120, play_unl (PC, 1280x720, RTX 4090). After 2 and 4 s of walking Heinrich is at the same place at
@@ -1418,17 +1425,24 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     (work/snaps/play_cmp_30_60_120.png, play_cmp_unl.png).
     - FPS drawn from the first step on: Deck 30.0 and 60.0 (worst frame 34.4 and 18.8 ms); PC 120: 100.5 on average, 90-120;
       unlocked: 162, 146-193 (worst 25 ms), the GPU thread waiting for the game's commands 3.6-4.8 ms of each frame.
-    - So 120 loses frames the PC can make. Likely cause: `sub_82484D08` shows a late swap at once only early in a vblank
-      (the threshold in the swap flags' low byte), else at the next, so a 9 ms frame takes 16.7 ms. `kc_late_swap_now` (on)
-      makes it "at once" above 30 FPS. **Not run yet**: `deck_2004.txt` at 120 on the PC and at 60 on the Deck, each with
-      it on and off.
+    - So 120 seems to lose frames the PC can make. Not because late frames wait for the next vblank: see "Tried and wrong".
+      The two runs weren't timed ones (`-Timing`); 2004 at 120 and unlocked is queued as such.
 
 62. **2026-12-22 - No vibration in tests on the Steam Deck (owner).** `tools/deck/run.sh`, `run_native.sh` (with an input script)
     and `prepare.sh` start the game with `--hid_rumble_enabled=false`; `remote_run.sh` copies those scripts over before every run,
     so an older package can't bring vibration back. The default (on) and a player's setting stay: playing without a script
     isn't touched. The log says "Controller vibration: on / off" at the start (run dmouse_old: off).
-    - `deck_2004.txt` never reached play on the native Deck build (d2004_on, d2004_off, 00:06-00:14: the title and movies),
-      so those two say nothing about `kc_late_swap_now`. `deck_2004n.txt` is the same with a B that leaves the difficulty list.
+    - A run could go on for ever: d2004n_on had no script on the Deck (only the package brings them) and played on for 20
+      minutes until the coordinator saw it. `remote_run.sh` now copies the script over, `run_native.sh` / `run.sh` refuse to
+      start without it, and every run has a time limit kept on the Deck (`timeout`, and the unit's RuntimeMaxSec): 77 = it hit
+      that (run dlimit, 60 s).
+    - `deck_2004.txt` never reached play on the native Deck build (d2004_on, d2004_off, d2004n_on_2: title and movies, not
+      results): with a start mission the first frame, and so the title, comes 3 s later, and the START at 24 s was half a
+      second early. It and `trace_2004.txt` now wait for the auto-save message and the main menu (`pressuntil`, `waitpixel`).
+
+63. **2026-12-22 - Episode 2004 on the Deck, native, 720p internal, 1920x1080 window, 60 chosen: 51.3 and 52.0 FPS drawn** (d2004_on2, d2004_off2,
+    the same settings in effect; 2 min of play, 5 % of the 2 s windows under 43, 13.0 W). The GPU thread waits 1-2 ms a frame
+    for the game's commands and hardly for the vblank: the GPU is the limit there.
 
 ## Test loop
 
@@ -1443,6 +1457,8 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
 - Build: `devenv.bat cmake --build out/build/win-amd64-relwithdebinfo` (builds the SDK runtime too).
 
 ## Tried and wrong
+- Showing late frames at once above 30 FPS (`kc_late_swap_now`, in 8210255, taken out again): the game's swap flags already say so
+  (0x264 / 0x164, threshold 100 percent; "kc probe swap flags" in the old logs). Deck, episode 2004 at 60: 51.3 with, 52.0 without.
 - Running the parallel-for's items on the game thread (`kc_jobs_inline`, run j120 / j60) to lift play above
   ~32: no change in cutscenes or play; the game thread's main wait is a lock (NOTES 35).
 - Thinking the idle workers' 16 ms sleep held play near 30 above 30 Hz (NOTES 35): capped at 1 ms

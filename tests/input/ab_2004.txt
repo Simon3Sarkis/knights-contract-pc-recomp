@@ -1,0 +1,370 @@
+# deck_2004.txt with the two GPU switches changed every 5 s during play: 0 stock, 1 stencil, 2 loads, 3 both, and round again
+# (tools/ab_2004.py reads the "ab:" lines). The same fight for all four, so its ups and downs even out.
++0      log phase: boot
++18000  pressuntil START 4000 846 480 107 107 105 25 90000
++1000   press LEFT 150
++500    press A 150
++0      waitpixel 593 288 255 255 255 25 30000
++2000   press A 150
++5000   press A 150
++12000  snap h012
++0      press START 150
++15000  snap h027
++0      press START 150
++3000   press B 150
++2000   press B 150
++8000   snap h039
++0      press START 150
++3000   press B 150
++2000   press B 150
++3000   snap h046
++0      log phase: play
++3000   snap p03
++0      stick L 0 -1 1500
++0      set vulkan_aliased_stencil_clears false
++0      set vulkan_storage_image_unscaled_loads false
++0      log ab: 0
++1500   press X 100
++0      snap s00
++300    press Y 100
++600    press Y 100
++0      stick L 1 0 1500
++1500   press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press B 100
++0      stick L 1 0 1500
++50     set vulkan_aliased_stencil_clears true
++0      set vulkan_storage_image_unscaled_loads false
++0      log ab: 1
++1450   press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L 0.7 -0.7 800
++800    press X 100
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++0      stick L -1 0 2500
++1040   set vulkan_aliased_stencil_clears false
++0      set vulkan_storage_image_unscaled_loads true
++0      log ab: 2
++1460   press X 100
++300    press Y 100
++600    press Y 100
++300    press RB 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press RB 100
++0      stick L 0 -1 1500
++540    set vulkan_aliased_stencil_clears true
++0      set vulkan_storage_image_unscaled_loads true
++0      log ab: 3
++960    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press Y 100
++600    press Y 100
++0      stick L -1 0 1500
++140    set vulkan_aliased_stencil_clears false
++0      set vulkan_storage_image_unscaled_loads false
++0      log ab: 0
++1360   press X 100
++0      stick L 1 0 2500
++2500   press X 100
++0      stick L -1 0 1500
++1140   set vulkan_aliased_stencil_clears true
++0      set vulkan_storage_image_unscaled_loads false
++0      log ab: 1
++360    press X 100
++300    press Y 100
++600    press Y 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L -0.7 -0.7 1500
++1500   press X 100
++0      stick L 0 -1 2500
++1490   set vulkan_aliased_stencil_clears false
++0      set vulkan_storage_image_unscaled_loads true
++0      log ab: 2
++1010   press X 100
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++0      stick L 0.7 0.7 2500
++2500   press X 100
++250    press X 100
++250    press X 100
++30     set vulkan_aliased_stencil_clears true
++0      set vulkan_storage_image_unscaled_loads true
++0      log ab: 3
++220    press X 100
++0      stick L -0.7 -0.7 1500
++1500   press X 100
++300    press Y 100
++600    press Y 100
++0      stick L 0.7 -0.7 800
++800    press X 100
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++0      stick L -0.7 -0.7 1500
++620    set vulkan_aliased_stencil_clears false
++0      set vulkan_storage_image_unscaled_loads false
++0      log ab: 0
++880    press X 100
++0      stick L 1 0 2500
++2500   press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press B 100
++0      stick L -0.7 0.7 2500
++570    set vulkan_aliased_stencil_clears true
++0      set vulkan_storage_image_unscaled_loads false
++0      log ab: 1
++1930   press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++0      stick L 1 0 1500
++1360   set vulkan_aliased_stencil_clears false
++0      set vulkan_storage_image_unscaled_loads true
++0      log ab: 2
++140    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press Y 100
++600    press Y 100
++0      stick L 0.7 0.7 2500
++2500   press X 100
++250    press X 100
++250    press X 100
++210    set vulkan_aliased_stencil_clears true
++0      set vulkan_storage_image_unscaled_loads true
++0      log ab: 3
++40     press X 100
++300    press Y 100
++600    press Y 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press Y 100
++600    press Y 100
++300    press B 100
++0      stick L -0.7 -0.7 1500
++1500   press X 100
++0      stick L 1 0 1500
++610    set vulkan_aliased_stencil_clears false
++0      set vulkan_storage_image_unscaled_loads false
++0      log ab: 0
++890    press X 100
++0      snap s01
++0      stick L 0.7 0.7 800
++800    press X 100
++300    press Y 100
++600    press Y 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press B 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L 0.7 -0.7 2500
++610    set vulkan_aliased_stencil_clears true
++0      set vulkan_storage_image_unscaled_loads false
++0      log ab: 1
++1890   press X 100
++0      stick L 0 -1 1500
++1500   press X 100
++300    press B 100
++0      stick L 0.7 -0.7 1500
++1310   set vulkan_aliased_stencil_clears false
++0      set vulkan_storage_image_unscaled_loads true
++0      log ab: 2
++190    press X 100
++300    press Y 100
++600    press Y 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L 1 0 800
++800    press X 100
++0      stick L -1 0 800
++800    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L 0 1 800
++60     set vulkan_aliased_stencil_clears true
++0      set vulkan_storage_image_unscaled_loads true
++0      log ab: 3
++740    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press RB 100
++300    press Y 100
++600    press Y 100
++250    press X 100
++250    press X 100
++250    press X 100
++60     set vulkan_aliased_stencil_clears false
++0      set vulkan_storage_image_unscaled_loads false
++0      log ab: 0
++240    press Y 100
++600    press Y 100
++300    press Y 100
++600    press Y 100
++0      stick L 0.7 -0.7 1500
++1500   press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L 0.7 -0.7 800
++800    press X 100
++0      stick L -1 0 1500
++210    set vulkan_aliased_stencil_clears true
++0      set vulkan_storage_image_unscaled_loads false
++0      log ab: 1
++1290   press X 100
++0      stick L -0.7 0.7 2500
++2500   press X 100
++0      stick L 0 1 2500
++1210   set vulkan_aliased_stencil_clears false
++0      set vulkan_storage_image_unscaled_loads true
++0      log ab: 2
++1290   press X 100
++0      stick L 1 0 1500
++1500   press X 100
++300    press Y 100
++600    press Y 100
++0      stick L -1 0 2500
++1310   set vulkan_aliased_stencil_clears true
++0      set vulkan_storage_image_unscaled_loads true
++0      log ab: 3
++1190   press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press Y 100
++600    press Y 100
++300    press RB 100
++300    press Y 100
++600    press Y 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L -0.7 -0.7 1500
++210    set vulkan_aliased_stencil_clears false
++0      set vulkan_storage_image_unscaled_loads false
++0      log ab: 0
++1290   press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L 0 -1 800
++800    press X 100
++300    press Y 100
++600    press Y 100
++300    press Y 100
++600    press Y 100
++250    press X 100
++110    set vulkan_aliased_stencil_clears true
++0      set vulkan_storage_image_unscaled_loads false
++0      log ab: 1
++140    press X 100
++250    press X 100
++300    press Y 100
++600    press Y 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L -0.7 0.7 800
++800    press X 100
++300    press Y 100
++600    press Y 100
++300    press B 100
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++0      stick L 1 0 2500
++0      set vulkan_aliased_stencil_clears false
++0      set vulkan_storage_image_unscaled_loads true
++0      log ab: 2
++2500   press X 100
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++250    press X 100
++250    press X 100
++250    press X 100
++300    press B 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L -0.7 0.7 2500
++0      snap d_end
++0      log phase: end
++0      quit

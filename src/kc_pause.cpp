@@ -40,6 +40,10 @@ REXCVAR_DEFINE_BOOL(kc_pause_menu, true, "Knights Contract",
                     "game's (off = the game's own, with PC SETTINGS on a second page)")
     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
 
+REXCVAR_DEFINE_BOOL(kc_pause_hide_hud, true, "Knights Contract",
+                    "The gauges, hints and subtitles aren't drawn while the port's own pause menu is up")
+    .lifecycle(rex::cvar::Lifecycle::kHotReload);
+
 #if !KC_HAS_PAUSE_MENU
 
 namespace kc {
@@ -90,8 +94,11 @@ uint32_t g_task = 0;  // the pause menu's task, from its first update
 int g_unseen = 0;     // game frames since the pause menu's last update
 std::chrono::steady_clock::time_point g_seen;  // and when that was
 bool g_updated = false;  // it has had one
+bool g_waiting = false;  // a row was chosen whose page isn't loaded yet
+std::chrono::steady_clock::time_point g_wait_since;
 int g_gone = 0;       // updates since our menu closed without a row chosen
 std::atomic<bool> g_up{false};
+std::atomic<bool> g_no_flash{false};  // the game's Flash isn't drawn: ours is up, or the game's menu is closing
 
 std::mutex g_menu_mutex;  // held while the game's thread is in the menu, so it isn't destroyed under it
 std::unique_ptr<rex::ui::PauseMenu> g_menu;
@@ -164,6 +171,7 @@ void OpenOurs() {
   g_choice = Choice::kNone;
   g_gone = 0;
   g_up.store(true, std::memory_order_relaxed);
+  g_no_flash.store(true, std::memory_order_relaxed);
   std::lock_guard lock(g_menu_mutex);
   if (g_menu) g_menu->Open(std::move(rows));
 }
@@ -255,13 +263,19 @@ void PauseTick() {
   if (g_view == View::kNone) return;
   // The menu went without us (closed at last, or the game left it by itself): no update for some frames
   // and some time (at any frame rate, and past a hitch). Its movies may take a while to load at first.
-  if (++g_unseen <= 5) return;
-  if (std::chrono::steady_clock::now() - g_seen < std::chrono::milliseconds(g_updated ? 250 : 5000)) return;
+  ++g_unseen;
+  if (g_view == View::kLeaving) {
+    if (g_unseen <= 2) return;  // it was closing: two frames without it are enough, so the gauges are back at once
+  } else {
+    if (g_unseen <= 5) return;
+    if (std::chrono::steady_clock::now() - g_seen < std::chrono::milliseconds(g_updated ? 250 : 5000)) return;
+  }
   if (g_view != View::kLeaving) REXLOG_INFO("kc pause: the game left the pause menu by itself");
   g_view = View::kNone;
   g_frame_movie = g_page_movie = kNoHandle;
   g_task = 0;
   g_up.store(false, std::memory_order_relaxed);
+  g_no_flash.store(false, std::memory_order_relaxed);
   std::lock_guard lock(g_menu_mutex);
   if (g_menu && g_menu->IsOpen()) g_menu->Close();
 }
@@ -308,9 +322,20 @@ bool PauseUpdate(PPCContext& ctx, uint8_t* base) {
         break;
       case Choice::kMap:
       case Choice::kRecord:
-        if (!PageReady(ctx, base)) break;  // chosen before the page was loaded: next frame
+        if (!PageReady(ctx, base)) {  // chosen before the page was loaded: next frame, but not for ever
+          const auto now = std::chrono::steady_clock::now();
+          if (!g_waiting) g_wait_since = now;
+          g_waiting = true;
+          if (now - g_wait_since < std::chrono::seconds(3)) break;
+          REXLOG_WARN("kc pause: the game's page never loaded; back to the menu");
+          g_waiting = false;
+          OpenOurs();
+          break;
+        }
+        g_waiting = false;
         Sound(ctx, base, kSoundAccept);
         ShowPage(ctx, base, task, choice == Choice::kMap);
+        g_no_flash.store(false, std::memory_order_relaxed);
         g_view = View::kPage;
         break;
     }
@@ -339,7 +364,8 @@ uint32_t PauseKeys(uint32_t mask, uint8_t* base) {
 // they can be drawn once.
 REX_HOOK_RAW(sub_821A9D88) {
   const uint32_t id = ctx.r4.u32;
-  __imp__sub_821A9D88(ctx, base);
+  if (id == kUiPauseFrame) g_page_movie = kNoHandle;
+  __imp__sub_821A9D88(ctx, base);  // the frame (UI 1) opens its page (UI 40) in here, so the page comes back first
   if (id != kUiPauseFrame && id != kUiPausePage) return;
   const uint32_t handle = ctx.r3.u32;
   if (handle == kNoHandle) return;
@@ -349,18 +375,24 @@ REX_HOOK_RAW(sub_821A9D88) {
       if (!g_menu) return;
     }
     g_frame_movie = handle;
-    g_page_movie = kNoHandle;
     g_view = View::kMenu;
     g_task = 0;
     g_unseen = 0;
     g_seen = std::chrono::steady_clock::now();
     g_updated = false;
-    SetVisible(ctx, base, handle, false);
+    SetBothVisible(ctx, base, false);
     OpenOurs();
-  } else if (g_view != View::kNone) {
+  } else {
     g_page_movie = handle;
-    SetVisible(ctx, base, handle, false);
+    if (g_view != View::kNone) SetVisible(ctx, base, handle, false);
   }
+}
+
+// Draws the game's Flash movies of one layer (r4): the gauges, hints, subtitles and its own menus. It only
+// draws (each movie's time runs elsewhere), so nothing is lost by leaving it out while our menu stands there.
+REX_HOOK_RAW(sub_823681E8) {
+  if (g_no_flash.load(std::memory_order_relaxed) && REXCVAR_GET(kc_pause_hide_hud)) return;
+  __imp__sub_823681E8(ctx, base);
 }
 
 #endif  // KC_HAS_PAUSE_MENU

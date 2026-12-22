@@ -1,6 +1,9 @@
 # The port's own pause menu (kc_pause_menu, src/kc_pause.cpp, NOTES 56), from the after_create save: the first
 # stage as first_stage.txt, then BACK: our menu, Resume by B, Map and Record (the game's pages) and back, PC
-# Settings, No and Yes on Quit to Title Screen. Close snaps after each press catch a frame of the stock menu.
+# Settings, No and Yes on Quit to Title Screen. Run with --hid_virtual_pad=xboxone (the menu reads real controllers
+# only) and --present_capture_interval_ms=600000: `set present_capture_burst N` saves the next N pictures as shown, in
+# order, with the menu on them (`snap` never has it); "log pic" names them. On the Deck also
+# RUN_ENV=SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x045e/0x02ea, else the test pad is player 2.
 0      log boot
 24000  press START 150
 +4000  press LEFT 150
@@ -11,58 +14,75 @@
 +290000 snap o00_popup
 +0     press START 150
 +4000  log own: pause
-+0     press BACK 150
-+40    snap o01_open_a
-+60    snap o01_open_b
-+100   snap o01_open_c
-+1500  snap o02_menu
++0     log pic o01_open x40
++0     set present_capture_burst 40
++30    press BACK 150
++3000  log pic o02_menu x1
++0     set present_capture_burst 1
 +0     log own: B resumes
-+0     press B 150
-+60    snap o03_close_a
-+100   snap o03_close_b
-+300   snap o03_close_c
-+1500  snap o04_play
++300   log pic o03_close x40
++0     set present_capture_burst 40
++30    press B 150
++3000  log pic o04_play x1
++0     set present_capture_burst 1
 +0     press BACK 150
 +1500  press DOWN 150
-+600   snap o05_map_row
++600   log pic o05_map_row x1
++0     set present_capture_burst 1
 +0     log own: Map
 +0     press A 150
-+2500  snap o06_map
++2500  log pic o06_map x1
++0     set present_capture_burst 1
 +0     press LB 150
-+1200  snap o07_map_lb_does_nothing
++1200  log pic o07_map_lb_does_nothing x1
++0     set present_capture_burst 1
 +0     press RB 150
-+2000  snap o08_record
++2000  log pic o08_record x1
++0     set present_capture_burst 1
 +0     press RB 150
-+1200  snap o09_record_rb_does_nothing
++1200  log pic o09_record_rb_does_nothing x1
++0     set present_capture_burst 1
 +0     press B 150
-+100   snap o10_back_a
-+1500  snap o10_back_b
++1600  log pic o10_back x1
++0     set present_capture_burst 1
 +0     press DOWN 150
 +500   press DOWN 150
 +500   log own: Record row
 +0     press A 150
-+2500  snap o11_record_row
++2500  log pic o11_record_row x1
++0     set present_capture_burst 1
 +0     press BACK 150
-+1500  snap o12_back
++1500  log pic o12_back x1
++0     set present_capture_burst 1
 +0     press DOWN 150
 +400   press DOWN 150
 +400   press DOWN 150
 +400   press A 150
-+1500  snap o13_settings
-+0     press B 150
++1500  log pic o13_settings x1
++0     set present_capture_burst 1
++0     press RB 150
++800   log pic o13b_settings_tab2 x1
++0     set present_capture_burst 1
++0     press LB 150
++500   press B 150
 +1000  press DOWN 150
 +400   press DOWN 150
-+600   snap o14_title_row
++600   log pic o14_title_row x1
++0     set present_capture_burst 1
 +0     press A 150
-+1000  snap o15_question
++1000  log pic o15_question x1
++0     set present_capture_burst 1
 +0     press A 150
-+1000  snap o16_after_no
++1000  log pic o16_after_no x1
++0     set present_capture_burst 1
 +0     press A 150
-+800   press LEFT 150
-+500   snap o17_yes
++800   press RIGHT 150
++500   log pic o17_yes x1
++0     set present_capture_burst 1
 +0     log own: Quit to Title Screen, Yes
 +0     press A 150
-+100   snap o18_leave_a
-+400   snap o18_leave_b
-+15000 snap o19_title
++100   log pic o18_leave x6
++0     set present_capture_burst 6
++15000 log pic o19_title x1
++0     set present_capture_burst 1
 +0     quit
