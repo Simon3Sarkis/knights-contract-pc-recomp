@@ -28,7 +28,7 @@ SAVE_ENV=""
 OTHERS='SuperOdyssey|fifastreet|forza3(\.exe)?$|topspin|graw|clang|cc1plus|ld\.lld'
 for i in $(seq 1 121); do
   # Anything started from Steam counts too, whatever it is: that is the owner with the Deck in hand.
-  if procs=$(ssh -n -o ConnectTimeout=8 "$DECK" 'ps -eo comm=; pgrep -f "[S]teamLaunch AppId=" >/dev/null && echo steam-game; true') && [ -n "$procs" ]; then
+  if procs=$(ssh -n -o ConnectTimeout=8 "$DECK" 'ps -eo comm=; { pgrep -x reaper || pgrep -f "[S]teamLaunch AppId="; } >/dev/null && echo steam-game; true') && [ -n "$procs" ]; then
     other=$(echo "$procs" | grep -E "^($OTHERS|knights|steam-game)" | sort -u | tr '\n' ' ') || true
   else
     other="no answer over SSH"
@@ -53,7 +53,7 @@ ssh "$DECK" "cd ~/$DEST && rm -rf userdata-$NAME snaps/$NAME && \
   end=\$((\$(date +%s) + $((LIMIT + 75)))); while [ \$(date +%s) -lt \$end ]; do systemctl --user is-active -q kc-$NAME || break; \
     o=\$(ps -eo comm= | grep -E '^($OTHERS)' | sort -u | tr '\\n' ' '); \
     [ -n \"\$o\" ] && echo \"OVERLAP \$(date +%T) \$o\"; \
-    pgrep -f '[S]teamLaunch AppId=' >/dev/null && { echo \"OVERLAP \$(date +%T) a game from Steam: ours stops\"; systemctl --user stop kc-$NAME; break; }; sleep 3; done; \
+    { pgrep -x reaper || pgrep -f '[S]teamLaunch AppId='; } >/dev/null && { echo \"OVERLAP \$(date +%T) a game from Steam: ours stops\"; systemctl --user stop kc-$NAME; break; }; sleep 3; done; \
   systemctl --user is-active -q kc-$NAME && { echo \"TIMEOUT: stopped kc-$NAME\"; systemctl --user stop kc-$NAME; }; \
   cat runs/$NAME.out"
 mkdir -p work/runs "work/snaps/$NAME"
