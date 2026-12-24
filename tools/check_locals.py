@@ -1,8 +1,10 @@
 """Is it safe to keep guest registers in C++ locals (codegen options *_as_local)? Reads code generated WITHOUT them.
 
-Usage: python -I tools/check_locals.py [--toml FILE] [generated dir]      about a minute, 4 processes at low priority
---toml writes the list for the generator (registers_in_ctx): every function named under livein, aftercall and handed_back, what
-they call or get called by, and the callers. A register a function only passes on counts as read by it too.
+Usage: python -I tools/check_locals.py [generated dir]      15 seconds, 4 processes at low priority
+A second opinion only: the generator has its own, more exact search (register_flow.cpp in the SDK) and uses nothing from here.
+Known weak spots of this one: it reads lines, not instructions, takes any store of a register for saving it, and doesn't know
+calls that never return.
+
 With the options a register no longer passes between functions through ctx, so this lists every function that relies on it:
   livein   reads r0/r2/r11/r12, r14-r31, f0, f14-f31, v14-v31, v32-v127, cr, ctr, xer before setting it (saving a register the
            ABI keeps to the own stack does not count): it expects it from its caller
@@ -224,9 +226,7 @@ HARMLESS = ({'cr0'}, {'cr0', 'cr1', 'cr5', 'cr7'})  # mfcr storing condition reg
 
 
 def main():
-    a = sys.argv[1:]; toml = ''
-    if a[:1] == ['--toml']:
-        toml = a[1]; a = a[2:]
+    a = sys.argv[1:]
     d = a[0] if a else D
     files = sorted(glob.glob(d + '/*_recomp.*.cpp'))
     where = {}; res = {}
@@ -293,18 +293,6 @@ def main():
         if r:
             print(name, n, r)
     print(len(need), 'functions have to keep their registers in ctx')
-    if toml:
-        with open(toml, 'w', newline='\n') as f:
-            f.write('# Functions that read or hand back a register outside the calling convention, and their callers: they keep their registers in\n'
-                    '# ctx when the generator puts registers into C++ locals. Made by tools/check_locals.py --toml; don\'t edit.\n'
-                    'registers_in_ctx = [\n')
-            for name in sorted(need, key=lambda n: n[-8:]):
-                m = re.search(r'([0-9A-F]{8})$', name)
-                if m:
-                    f.write(f'  0x{m[1]},  # {need[name][:100]}\n')
-                else:
-                    print('NO ADDRESS:', name, need[name])
-            f.write(']\n')
 
 
 def low():

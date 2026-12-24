@@ -14,8 +14,9 @@ FN = re.compile(r'^DEFINE_REX_FUNC\((\w+)\)')
 LOCAL = re.compile(r'^\tPPC(?:Register|VRegister|CRRegister|XERRegister) (?:r|f|v|cr|ctr|xer|reserved)\d*\{')
 CALL = re.compile(r'\b(\w+)\(ctx, base\);')
 # Read instruction by instruction (NOTES 68): the video decoder keeps constants in v64-v72 across calls: sub_82A2F6C0 loads them,
-# sub_82A2FA08 puts the old ones back, the other seven read them. And the stack probe, which takes its size in r12.
-MUST = ['sub_' + a for a in '82A2F6C0 82A2FA08 8277D228 8277D860 82A4AA50 82A4ADF8 82A4B0B8 82A4B320 82A4C428 8269BF94 82A24F90'.split()]
+# sub_82A2FA08 puts the old ones back, the other seven read them. The stack probe takes its size in r12, and sub_826A4D08 (the second
+# entry of an exception funclet) its owner's r30.
+MUST = ['sub_' + a for a in '82A2F6C0 82A2FA08 8277D228 8277D860 82A4AA50 82A4ADF8 82A4B0B8 82A4B320 82A4C428 8269BF94 82A24F90 826A4D08'.split()]
 bad = []; n = collections.Counter(); F = {}
 
 

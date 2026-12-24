@@ -1546,8 +1546,18 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       `tools/check_locals_code.py`: no rule broken. The trial program is built (work/bins/loc_on), 57.1 MB instead of 68.2.
     - Read, with a second opinion on each: waiting loops are safe (guest loads are volatile), callbacks, hooks, fibers and setjmp too.
       `PPCRegister x{}` clears only the first byte of the union; the locals say {.u64 = 0}.
-    - Open: how much faster it is (work/lists/n2.txt, old and new in turns). One risk only a run can show: the handler for device registers
-      knows few instruction forms (log "Unable to decode MMIO").
+    - Open: how much faster it is (work/lists/n2.txt, old and new in turns; both sides built from one tree).
+    - **What the last reader found in the machine code** (counted in the object files, not timed; the 152 functions of the Deck profile, weighted):
+      on Windows locals make them 18 % shorter. **On the Deck expect less:** there the compiler already keeps much of ctx in registers
+      (loads of such registers 4.7 % of the instructions, stores 10.2 %, most of them cheap). So a gain on the PC says nothing about the Deck.
+      Half of the Deck's removable stores are condition registers, ctr and xer: those three options alone would be a stage with little risk.
+    - **Why Windows is so much worse: perhaps one flag.** `-fasync-exceptions` is on for every generated file (generated/rexglue.cmake), but only 63 of
+      the 170 files hold a function with exception scopes. Not proven; `tools/flag_test.py` compiles a few files both ways and counts.
+      If it is the cause, all ports gain on Windows without any change to the generator.
+    - A risk only a run can show: the new code has 616 instructions that change guest memory in place (`or [mem],x`), the old one had none.
+      The handler for device registers doesn't know them ("Unable to decode MMIO" = crash). Only sub_827E91D8 of those 366 functions names a device address.
+    - The instruction tests are compiled with strict floating point, the game's code is not. So they say nothing about reordered float code.
+      Not tested either: locals on Linux.
     - **A possible second step** (two other projects do it, PLAYBOOK G3): keep *all* registers in locals, r1, r3-r10, f1-f13 and v0-v13 too, and store the
       changed ones before each call and load them again after it. That needs no trust in the convention, so also no search; but it stores and loads
       more at calls. Ours leaves the arguments in ctx and costs nothing at a call. Best of both: ours for what the convention covers, theirs
