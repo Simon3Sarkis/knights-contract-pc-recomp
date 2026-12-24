@@ -6,4 +6,5 @@ registers_in_ctx = [
   0x8269B104,  # mr r12,r5; bctr
   0x82A24FEC,  # loads every kept register from a context record
   0x82A24800,  # its caller
+  0x82A25174,  # no code: the header of an exception table, read as lwz r21,20896(r2). Nobody calls it
 ]
