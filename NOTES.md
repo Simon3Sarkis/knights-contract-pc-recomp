@@ -1556,7 +1556,10 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       failures), the planted faults fail 274; options off: all 38,520 functions identical; on: 540 in ctx (534 before), 14 functions differ from the
       reviewed build, rules kept. `cror a,b,b` disassembles as `crmove`, which the generator doesn't know; no such word in this game or Top Spin 3.
       Four warnings about readers without a setter: sub_82968AE4 is dead code (its only branch comes from 0x82968AD0, which nothing refers to); the
-      other three (r14 r15, f26-f30, v58-v62) not traced; all four stay in ctx.
+      other three were traced on 2026-12-23 and are false alarms too, so nobody has to be listed (45158a02 is approved by the SDK session):
+      **sub_822529F0** (r14 r15): the only reader is `setjmp`, eleven calls further down, which stores every register for longjmp to put back.
+      **sub_825C04C0** (f26-f30): the ways past the constants all go through the game's shader compiler error, sub_8257AC08 -> sub_8257AA58 -> longjmp, which
+      never returns. **sub_8277ED20** (v14-v19, v58-v62): read only if r7 is 0, on a way that is only taken if r7 isn't 0; nothing in it writes r7.
     - **What the last reader found in the machine code** (counted in the object files, not timed; the 152 functions of the Deck profile, weighted):
       on Windows locals make them 18 % shorter. **On the Deck expect less:** there the compiler already keeps much of ctx in registers
       (loads of such registers 4.7 % of the instructions, stores 10.2 %, most of them cheap). So a gain on the PC says nothing about the Deck.
