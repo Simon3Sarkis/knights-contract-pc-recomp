@@ -46,6 +46,7 @@ set(KC_SOURCES
     src/kc_stage.cpp
     src/kc_ptrace.cpp
     src/kc_fence_wait.cpp
+    src/kc_memory.cpp
 )
 
 if(WIN32)
@@ -92,4 +93,13 @@ if(KC_LOCALS AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/generated/locals/sources.cm
     endif()
     set_target_properties(knightscontract_locals PROPERTIES OUTPUT_NAME knightscontract
         RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/locals)
+    # The game's memcpy and memset against the host's, without the game (tests/memory_test.cpp, tools/locals.sh memory).
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/work/memtest_functions.inc")
+        add_executable(kc_memory_test EXCLUDE_FROM_ALL tests/memory_test.cpp)
+        target_include_directories(kc_memory_test PRIVATE ${KC_LOCALS_INCLUDES} ${CMAKE_CURRENT_SOURCE_DIR}/work)
+        target_link_libraries(kc_memory_test PRIVATE rex::runtime)
+        rexglue_apply_target_settings(kc_memory_test)
+        target_compile_options(kc_memory_test PRIVATE ${REXGLUE_RECOMP_OPTIONS})
+        set_target_properties(kc_memory_test PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/locals)
+    endif()
 endif()

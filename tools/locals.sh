@@ -1,7 +1,7 @@
 #!/bin/bash
 # Trial: guest registers in C++ locals (NOTES 67, 68). Needs the SDK branch `locals` for the generator. Players' builds don't change.
 #   tools/locals.sh gen     generates generated/locals (options on) and generated/plain (options off, to compare with generated/default)
-#   tools/locals.sh build   builds knightscontract with generated/locals: out/build/.../locals/knightscontract.exe
+#   tools/locals.sh build   builds the normal program and the one with generated/locals: out/build/.../locals/knightscontract.exe
 #   tools/locals.sh test    the SDK's instruction tests with registers in ctx, in locals, and in locals with a planted fault
 #   tools/locals.sh done    switches the trial's options off in the build folder again and builds the normal program
 #   tools/locals.sh same    is generated/plain the same as generated/default? (the generator changes nothing while the options are off)
@@ -27,7 +27,7 @@ case "$1" in
     for t in ppc_tests ppc_tests_locals ppc_tests_locals_fault; do echo "$t: $(grep "^test cases" "../../../../work/lists/$t.txt")"; done;;
   done)  # the trial's options off again: the release is packed from this build folder
     KC_CMAKE_ARGS="-DKC_LOCALS=OFF -DREXGLUE_BUILD_TESTS=OFF -DREXGLUE_PPC_TESTS_FAULT=OFF" bash tools/build.sh "${2:-kc_done}";;
-  build) KC_CMAKE_ARGS="-DKC_LOCALS=ON" bash tools/build.sh "${2:-kc_locals}" --target knightscontract_locals;;
+  build) KC_CMAKE_ARGS="-DKC_LOCALS=ON" bash tools/build.sh "${2:-kc_locals}" --target knightscontract knightscontract_locals kc_memory_test;;
   same) python tools/same_code.py generated/default generated/plain;;
   *) sed -n 2,8p "$0"; exit 2;;
 esac

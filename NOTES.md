@@ -1152,7 +1152,7 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       thread 76%, GPU Commands 73%, workers ~30%: this crowd fight is GPU-bound at the top clock (NOTES 46's
       59.5 FPS / 93-100% at 60 was deck_play.txt's first stage). So the 59.5 FPS figure does not cover the
       heaviest episode; 2004 needs GPU-work cuts (not found yet), not command-thread cuts.
-    - **kc_fence_wait_pause_us=50 (kcfk1_b1): bad.** The run never passed the title screen (script inputs
+    - **(Wrong conclusion, see NOTES 69.)** **kc_fence_wait_pause_us=50 (kcfk1_b1): bad.** The run never passed the title screen (script inputs
       missed: 1.8 s stalls every ~6 s, 15 FPS windows, APU 7.5 W, GPU 542 MHz): sleeping 50 us per spin
       call cripples loading/boot and the title. Not usable.
     - **kc_fence_wait_pause_us=0 (yield; kcfk2_b1):** reached play; 50.5 vs 48.2 FPS (A range 48.2-51.4
@@ -1213,7 +1213,7 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       / 66%, CPU 2739 / 2812 MHz, GPU 1082 / 1148 MHz busy 71% / 83%, APU 12.2 / 11.9 W**; CP waits: no commands
       8.5 ms/frame (0.3x) = the GPU Commands thread waits for the game's threads: CPU-bound, not GPU-bound like
       2004's 48-54 FPS at 14.6 W.
-    - **Fence spin-then-sleep (Top Spin 3 scheme) on KC: bad.** `kc_fence_wait_spin_us` + `kc_fence_wait_pause_us`
+    - **(Wrong conclusion, see NOTES 69: b1 measured the title screen.)** **Fence spin-then-sleep (Top Spin 3 scheme) on KC: bad.** `kc_fence_wait_spin_us` + `kc_fence_wait_pause_us`
       changed to spin 200 us then sleep N us (`kc103_b1`/`b2`, 100 us): **40.9 / 35.4 FPS, 60-held 47% / 19%,
       worst frame 1.9 s / 1.8 s, APU 6.4-7.5 W, GPU 636 MHz** vs the 51.1 FPS baseline: the wait must not sleep
       (the game's threads hold the pipeline together while spinning). Reverted `src/kc_fence_wait.cpp` to the
@@ -1526,27 +1526,53 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
         sub_8277ED20 that use v14-v31 without saving them (sub_82A57A08 gets v23 / v25 / v29 / v31 back from sub_82A57880).
       - cr0 in the list is only mfcr saving a register nobody reads: harmless.
 
-68. **2026-12-23 - hidden test runs, and registers in locals prepared** (built, nothing run in the game).
+68. **2026-12-23 - hidden test runs, and registers in locals prepared** (built and tested without the game).
     - **Hidden runs.** SDK 2b1c856f (`test_run_hidden`) is in the build work/bins/hid1223: 99 steps, no error. `tools/runs.sh` starts the game only
       through Top Spin 3's `work/pc.py` with that switch, silent and without vibration, and refuses a build that doesn't know it. The scripts
       themselves refuse too when called directly (`tools/hidden_only.ps1`, exit 72; tried on five of them). `post_input.ps1` finds a hidden
       window by its class: Windows' "main window" of a process is empty for one. **Not run yet:** any of it with the game.
     - **A build that did nothing said "exit 0"**: Git Bash turns `cmd /c` into a path, so cmd opened and closed. `tools/build.sh` now only
       believes a line that the build itself writes at its end.
-    - **Registers in locals, the generator** (SDK branch `locals`, one commit, off by default): each function is asked. Registers stay in ctx for
-      the save / restore helpers, functions with exception scopes, funclets and their callers, callers of setjmp, and the
-      game's list (`registers_in_ctx`, config/knightscontract_locals.toml, made by `tools/check_locals.py --toml`). Such a function really calls the
-      helpers; the others drop the calls but still leave the return address in the frame, which the log of a bad call follows.
-    - Proof so far: with the options off all 38,520 functions come out the same to the letter (`tools/locals.sh same`). The instruction tests give
-      the same with and without locals: 1,479 of 1,481 pass, the 2 others fail in both and are known (507 of 1,506 test functions use locals).
-      In the game 34,633 functions use them. `tools/check_locals_code.py` checks the rules in the generated code.
-    - Four readers and a second opinion on each looked for what could break. Found and closed: the six unnamed helpers; `PPCRegister x{}` clears
-      only the first byte of the union; r12 given to a call through a pointer; the stack probe (size in r12); branches by bdz and jump tables
-      to a helper; **the video decoder keeps constants in v64-v72 across calls** (nine functions). Not a danger: waiting loops (guest
-      loads are volatile), callbacks, hooks, setjmp, the many "v14-v31" entries.
-    - `check_locals.py` had skipped the 76 functions with exception scopes (their last brace is indented): 38,444 instead of 38,520.
-    - Open: how much faster it is, nobody knows yet. The arguments r3-r10 and f1-f13 stay in ctx. One risk only a run can show: the handler for
-      device registers knows few instruction forms, and the compiler may now choose others (log "Unable to decode MMIO").
+    - **Registers in locals, the generator** (SDK commit 2da15d55 on the shared SDK, 9747d7f4 here; off by default): each function is asked.
+      Registers stay in ctx for the save / restore helpers, functions with exception scopes, funclets, callers of funclets and of setjmp, and
+      for every function that passes a register on outside the calling convention or takes one. The generator finds those itself
+      (`register_flow.cpp`): it follows each register through all functions and calls. The SDK session's review had shown that compiled code does
+      this too (Top Spin 3: v92 through three functions). The generated function says why ("// Registers in ctx: ...").
+      config/knightscontract_locals.toml only holds four functions that reach theirs through a pointer.
+    - Here: 34,633 of 38,520 functions use locals, 534 are kept in ctx by the search. It finds what three readers found by hand: the video
+      decoder keeps constants in v64-v72 across calls (nine functions), and the stack probe takes its size in r12.
+    - **Proof without the game:** off = all 38,520 functions the same to the letter (`tools/locals.sh same`). 1,505 instruction tests, 24 of them
+      new: 1,503 pass with and without locals, the same 2 fail in both and are known; with planted faults 268 fail (`tools/locals.sh test`).
+      `tools/check_locals_code.py`: no rule broken. The trial program is built (work/bins/loc_on), 57.1 MB instead of 68.2.
+    - Read, with a second opinion on each: waiting loops are safe (guest loads are volatile), callbacks, hooks, fibers and setjmp too.
+      `PPCRegister x{}` clears only the first byte of the union; the locals say {.u64 = 0}.
+    - Open: how much faster it is (work/lists/n2.txt, old and new in turns). One risk only a run can show: the handler for device registers
+      knows few instruction forms (log "Unable to decode MMIO").
+    - **A possible second step** (two other projects do it, PLAYBOOK G3): keep *all* registers in locals, r1, r3-r10, f1-f13 and v0-v13 too, and store the
+      changed ones before each call and load them again after it. That needs no trust in the convention, so also no search; but it stores and loads
+      more at calls. Ours leaves the arguments in ctx and costs nothing at a call. Best of both: ours for what the convention covers, theirs
+      for the arguments between two calls. Only worth it if the first step shows a clear gain.
+
+69. **2026-12-23 - three speed ideas prepared (PLAYBOOK part G), and an old mistake found** (nothing run in the game yet).
+    - **The "stalls of the fence wait" were our own test switch.** Runs with `--kc_start_mission` searched all guest memory for the episode table
+      every 5 s on the game's main thread: 0.2-0.3 s on the PC, 1.0-1.3 s on the Deck, 1.8 s with the processor clocked down. Of the Deck's logs 0 of
+      25 runs without the switch have such stalls, 48 of 61 with it. They made the title and menus stop and go, so button presses at fixed times
+      missed. kc103_b1, "40.9 FPS with spin-then-sleep", **shows the title screen in every picture** (work/snaps/kc103_cmp.png). So NOTES 48 and 50
+      prove nothing about the fence wait. Players never had this: the switch is for tests. The search now takes 2 MB a frame.
+    - **G7, fence wait:** `kc_fence_wait_pause_us` = N sleeps N us between checks, now only after `kc_fence_wait_spin_us` (200) of spinning; a new wait is
+      recognised by the stamp the game puts on it. Off (-1). To decide on the Deck: `ab_fence.txt` at 60 FPS (off and 100 us in turns of 12 s;
+      `tools/ab_watts.py` reads watts and clocks). Passed: fewer watts, no lost frames, and the processor clock looked at: a thread that rests can
+      pull the clock down.
+    - **G5, memcpy and memset by the host** (`kc_host_memory`, off; src/kc_memory.cpp). sub_8269AB30 is the library's memcpy (upwards only, returns the target),
+      sub_8269B110 its memset. In dperf 5-6 % of the listed samples of the main and render threads, 10-11 % of two others. As hooks, not
+      through `[rexcrt]`: that can be switched while playing, needs no new generated code, and leaves the odd cases to the original (copying upwards
+      onto itself, device registers, the 0xE0000000 border). No memmove found that uses them. `tests/memory_test.cpp` compares both without the
+      game (built with the next build). To decide: `ab_host_memory.txt`, 720p unlocked, off and on in turns of 5 s.
+    - **G4, `skip_msr`, on paper:** no list of this game needs the lock. All 528 places enclose exactly one atomic operation with no other memory
+      access in it: 403 counters, 19 exchanges, 1 bit, 105 compare-and-exchange. The 32 of those that belong to lists and queues (16 functions,
+      e.g. sub_8229ACA8, sub_82A0C248) read their pointers *before* they take the lock, so it never protected them from A-B-A, here or on
+      the console. What the lock also does is keep the game's counters waiting for the GPU thread and the handle table, which use the same
+      one. So worth a trial after registers in locals; it needs new generated code, the instruction tests and many starts.
 
 ## Test loop
 

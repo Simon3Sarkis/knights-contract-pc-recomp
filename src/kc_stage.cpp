@@ -53,10 +53,8 @@ constexpr uint32_t Be(uint32_t v) {
 uint32_t LoadBe(const uint8_t* p) { return Be(*reinterpret_cast<const uint32_t*>(p)); }
 
 std::vector<uint8_t*> g_starts;  // host addresses of episode 1's _startMissionNumber in every copy found
-std::chrono::steady_clock::time_point g_next_scan{};
 // Missions changed 103 -> kc_start_mission by the hook below. A successful start sets the mission twice (NEW
-// GAME, then the real start: NOTES 38); after that the episode tables aren't needed, and their scan of guest
-// memory every 5 s held the game thread 200 ms on the PC, 600 ms on the Deck (runs ct2004, dk2004nm).
+// GAME, then the real start: NOTES 38); after that the episode tables aren't needed, and the search for them ends.
 std::atomic<int> g_jumps{0};
 
 // Readable regions overlapping [base, base + 4 GB): VirtualQuery on Windows, /proc/self/maps on Linux.
@@ -94,28 +92,45 @@ std::vector<std::pair<uint8_t*, uint8_t*>> ReadableRegions(uint8_t* base) {
   return regions;
 }
 
-// Scans readable memory in [base, base + 4 GB) for the episode records.
+// Looks for the episode records in readable memory, a slice at each call: the whole at once stopped the game for 0.2 s (PC) to 1.8 s
+// (Deck) every 5 s in the title and menus, and timed button presses missed (NOTES 69). Returns what this slice found.
 std::vector<uint8_t*> FindEpisodeTables(uint8_t* base) {
+  static std::vector<std::pair<uint8_t*, uint8_t*>> regions;
+  static uint8_t* at = nullptr;  // everything below is done in this pass
+  static std::chrono::steady_clock::time_point listed{};
+  constexpr ptrdiff_t kSlice = 2 << 20, kTable = 5 * 128;
   std::vector<uint8_t*> found;
-  for (const auto& [region, region_end] : ReadableRegions(base)) {
-    {
-      // q = a record's _episodeNumber (+80): five records in a row numbered n, n+1, ... (n = 0 or 1), each
-      // with a start mission (+84) between 1 and 99999. Returns episode 1's _startMissionNumber.
-      for (uint8_t* q = region; q + 5 * 128 <= region_end; q += 4) {
-        const uint32_t n = LoadBe(q);
-        if (n > 1) continue;
-        bool ok = true;
-        for (uint32_t k = 0; k < 5 && ok; ++k) {
-          const uint32_t m = LoadBe(q + 128 * k + 4);
-          ok = LoadBe(q + 128 * k) == n + k && m >= 1 && m < 100000;
-        }
-        if (ok) {
-          found.push_back(q + 4 + (n == 0 ? 128 : 0));
-          q += 5 * 128;
-        }
+  const auto now = std::chrono::steady_clock::now();
+  if (now - listed > std::chrono::milliseconds(500)) {  // memory comes and goes
+    regions = ReadableRegions(base);
+    listed = now;
+  }
+  ptrdiff_t left = kSlice;
+  for (const auto& [region, region_end] : regions) {
+    if (region_end <= at || region_end - region < kTable) continue;
+    // q = a record's _episodeNumber (+80): five records in a row numbered n, n+1, ... (n = 0 or 1), each
+    // with a start mission (+84) between 1 and 99999. Returns episode 1's _startMissionNumber.
+    uint8_t* q = std::max(region, at);
+    for (; q + kTable <= region_end && left > 0; q += 4, left -= 4) {
+      const uint32_t n = LoadBe(q);
+      if (n > 1) continue;
+      bool ok = true;
+      for (uint32_t k = 0; k < 5 && ok; ++k) {
+        const uint32_t m = LoadBe(q + 128 * k + 4);
+        ok = LoadBe(q + 128 * k) == n + k && m >= 1 && m < 100000;
+      }
+      if (ok) {
+        found.push_back(q + 4 + (n == 0 ? 128 : 0));
+        q += kTable;
       }
     }
+    if (left <= 0) {
+      at = q;  // goes on here next time
+      return found;
+    }
+    at = region_end;
   }
+  at = nullptr;  // once through: from the start again (copies are made later too)
   return found;
 }
 
@@ -171,25 +186,11 @@ void StageTick(uint8_t* base) {
   const bool log = REXCVAR_GET(kc_log_episodes);
   if (!mission && !log) return;
   if (g_jumps.load(std::memory_order_relaxed) >= 2 && !log) return;
-  const auto now = std::chrono::steady_clock::now();
-  if (g_starts.empty()) {
-    if (now < g_next_scan) return;
-    g_next_scan = now + std::chrono::seconds(5);
-    g_starts = FindEpisodeTables(base);
-    if (g_starts.empty()) return;
-    for (uint8_t* start : g_starts) {
-      REXLOG_INFO("kc episodes: episode 1's start mission found at guest {:08X}", uint32_t(start - base));
-      if (log) LogTable(base, start);
-    }
-  } else if (now >= g_next_scan) {
-    // Copies made later (the live table may be built from the file after the first scan): scan again every 5 s.
-    g_next_scan = now + std::chrono::seconds(5);
-    for (uint8_t* start : FindEpisodeTables(base)) {
-      if (std::find(g_starts.begin(), g_starts.end(), start) != g_starts.end()) continue;
-      g_starts.push_back(start);
-      REXLOG_INFO("kc episodes: another copy at guest {:08X}", uint32_t(start - base));
-      if (log) LogTable(base, start);
-    }
+  for (uint8_t* start : FindEpisodeTables(base)) {
+    if (std::find(g_starts.begin(), g_starts.end(), start) != g_starts.end()) continue;
+    g_starts.push_back(start);
+    REXLOG_INFO("kc episodes: episode 1's start mission found at guest {:08X}", uint32_t(start - base));
+    if (log) LogTable(base, start);
   }
   for (uint8_t* start : g_starts) {
     if (mission && LoadBe(start) != uint32_t(mission) && LoadBe(start) == 103) {

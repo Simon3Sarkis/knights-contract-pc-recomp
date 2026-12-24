@@ -15,7 +15,11 @@ Rules: `_shared/ORDER.md` from "2026-12-23 16:15" on. Runs only hidden and only 
 | `kc_rates60`, `kc_ratesunl` (alone) | "Unlocked" as the PC's default? | the same scene in each picture of the opening, each move at the same point (`rates_cmp.py`) | 6 min each |
 
 If keys and mouse do nothing in `kc_menus` but the pad works, that is the hidden mode, not the menu: it goes on the list below.
-**After these, once the trial build is accepted:** the same 2004 fight with and without registers in locals (NOTES 68).
+**Then registers in locals** (`work/lists/n2.txt`, about 28 minutes): the same 76 s of the 2004 fight, 720p unlocked, old and new in turns, three times
+each (3 min a run). Passed: less time per frame in all three pairs, the slowest 1 % not worse; then `kc_loc_menus` (3 min) and `kc_loc_open` (the opening
+at 60, 6 min) with the same pictures as the normal build, and no "Unable to decode MMIO" in any log.
+**Then G5** (`work/lists/n3.txt`, 4 min, needs the next build): time per frame lower with `kc_host_memory` on. **G7 on the Deck** when it is ours: `ab_fence.txt`
+at 60 FPS, 4 min (NOTES 69).
 
 **Dropped:** `unl720` (its answer, the 720p limit, is worthless: other programs ran beside it, and the owner has lowered the processor clock
 since; the locals test measures both sides anew), `dperf2` (the Deck profile: a new one after the move to the shared SDK, whose Linux code is different).
@@ -26,7 +30,7 @@ fullscreen at 4K.
 **Needs the queue's help first:** the test with 4 cores / 8 threads. The queue puts every run on processors 8 to 31 and moves it back every 2 s.
 
 Unfinished work, most valuable first:
-1. **Guest registers in locals** (NOTES 68).
+1. **Guest registers in locals** (NOTES 68): built and tested without the game; the SDK session reviews 2da15d55.
 2. **Move to the shared SDK** (docs/SHARED_SDK.md): the list is written, waits for the coordinator's word.
 3. Deck 2004 at a locked 60 (58 FPS unlocked with the depth switch, before the Linux code model change).
 4. Small: after Map / Record the pause menu's focus goes back to Resume. Needs a way to open the menu on another row (SDK request).
