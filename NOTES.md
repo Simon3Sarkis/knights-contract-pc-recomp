@@ -1594,6 +1594,9 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       multiply-add. Now v3 in the preset, and `tools/wsl_build.sh` configures each time and checks the cache: an existing folder keeps its old flags.
     - `play_2004.txt` (2 min of the fight, a picture every 10 s, paused pictures before and after) and `depth_pics.txt` (the picture part of `depth_2004.txt`)
       can share the PC. `tools/runs.sh` leaves the seat for a minute after each shared run. `tools/run_check.py <run> [<run>]` looks for trouble in logs.
+    - **`-fasync-exceptions` is not worth taking off** (kc_flags, `tools/flag_test.py`, counted in machine code, nothing run): without it the test files have
+      0.5 % fewer instructions and memory accesses with registers in ctx, 0.8-0.9 % fewer with locals. Locals themselves: 6 % fewer instructions, 22 % fewer
+      memory accesses; in the four hot functions counted 1-26 % and 19-39 %.
 
 ## Test loop
 
