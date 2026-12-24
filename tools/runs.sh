@@ -36,9 +36,10 @@ for spec in "${list[@]}"; do
   tool=run_script.ps1; share=(); [ "$kind" = m ] && tool=measure_pc.ps1; [ "$kind" = s ] && share=(--share)
   for try in 1 2 3 4 5; do
     # An agreed quiet block (PC_BLOCK=HH:MM): pc.py looks at the end of the block only when it is called, so it may not wait longer than that.
-    if [ -n "${PC_BLOCK:-}" ]; then
-      left=$(( ($(date -d "$PC_BLOCK" +%s) - $(date +%s)) / 60 - minutes ))
-      [ $left -lt 0 ] && { echo "$name: no time left before $PC_BLOCK"; exit 75; }
+    # END_BY="2026-12-24 02:50": the same for a list beside others that has to be over by then.
+    if [ -n "${PC_BLOCK:-}${END_BY:-}" ]; then
+      left=$(( ($(date -d "${PC_BLOCK:-$END_BY}" +%s) - $(date +%s)) / 60 - minutes ))
+      [ $left -lt 0 ] && { echo "$name: no time left before ${PC_BLOCK:-$END_BY}"; exit 75; }
       export MAXWAITMIN=$left
     fi
     n="$name"; k=1; while [ -e "work/userdata/$n" ] || [ -e "work/runs/$n.log" ]; do k=$((k+1)); n="${name}_$k"; done

@@ -6,21 +6,21 @@ Rules: `_shared/ORDER.md` from "2026-12-23 16:15" on, last part "the night's tes
 (NOTES 68); builds only through `tools/build.sh <label>`. Work since then lies on the local branches `wip-pause` (this repository) and
 `wip-pause` / `locals` (SDK clone). Nothing of the SDK is pushed until the owner has answered the licence question.
 
-**Tonight, beside others, starts by itself** (`work/lists/start_night.sh` -> `night.txt`, five runs, about 25 min with the pauses). Results: NOTES 70.
+**Tonight, beside others, starts by itself when the owner has stopped playing, over by 2:50** (`work/lists/start_night.sh`: `first.txt`, then `rest.txt`).
+Both programs from one build (kc_l9, 22:54): `l8_off` = registers in ctx, `l8_on` = in locals. Results: NOTES 70.
 
 | Run | What it decides | Passed when |
 |---|---|---|
-| `kc_menus` | Does the hidden mode work for this game? Does the pause menu work on Windows by pad, keys and mouse? | exit 0 (ends by its own Quit to Desktop), 15 menu pictures as in the Deck run dmenus, all 13 key and mouse actions sent, GPU switches at 4K: 0.000 % different (`pic_ab.py`) |
-| `kc_loc_play`, `kc_old_play` | Does the game run with registers in locals? | both come to their end, no TROUBLE line and no new kind of warning (`run_check.py kc_loc_play kc_old_play`), pictures show the same things |
+| `kc_on_play` (first, needed by 2:40) | Does the game run with registers in locals? | comes to its end, no TROUBLE line (`run_check.py`), pictures of the fight. Then `touch work/lists/l8_ok` |
+| `kc_off_play` | The same with registers in ctx | no kind of warning that only one has, pictures show the same things |
+| `kc_off_menus`, `kc_on_menus` | Does the pause menu work on Windows by pad, keys and mouse, hidden, in both? | exit 0 (ends by its own Quit to Desktop), 15 menu pictures as in the Deck run dmenus, all 13 key and mouse actions sent, GPU switches at 4K: 0.000 % different (`pic_ab.py`) |
 | `kc_depth_pics` | `vulkan_storage_image_depth_float_loads`: same picture at 4K? | on / off 0.000 % different where on / on is |
-| `kc_loc_menus` | The menus and paused pictures with registers in locals | as `kc_menus` |
+| `kc_mem_try`, `kc_fence_try`, `kc_perf_try`, `kc_rates_try` | Do the scripts of the quiet blocks reach their end? No figures | exit 0 |
 
-If keys and mouse do nothing in `kc_menus` but the pad works, that is the hidden mode, not the menu: it goes on the list below.
+If keys and mouse do nothing in the menu runs but the pad works, that is the hidden mode, not the menu: it goes on the list below.
 
 **Speed: quiet blocks agreed for 2026-12-24, A 3:00 to 3:40, B 3:40 to 4:10** (`work/lists/start_speed.sh` waits for them and for the file
-`work/lists/l8_ok`; by 2:40 the build must have passed its tests and one hidden start, else write to the coordinator). Both need `l8_off` and `l8_on` first: `tools/freeze_build.sh`
-after `tools/locals_all.sh kc_l8`. Every script once
-before that, beside others: `work/lists/check8.txt`. In a block: `PC_BLOCK=HH:MM bash tools/runs.sh <list>`; nothing starts that can't end in it.
+`work/lists/l8_ok`; by 2:40 the build must have passed its tests and one hidden start, else write to the coordinator). In a block: `PC_BLOCK=HH:MM bash tools/runs.sh <list>`; nothing starts that can't end in it.
 - **Block A** (`speed_a.txt`, 9 runs, a fourth pair if there is time): registers in locals, 3 pairs (`ab_pairs.py`: clock, load, others beside each) of 76 s of the 2004 fight at 720p unlocked (passed: less time per frame in all
   three, the slowest 1 % not worse); `kc_host_memory` (G5) and the depth switch at 4K off / on inside one run (`ab_2004.py --names off,on`); the
   fence wait (G7) at 60 (`ab_watts.py`: watts, busy processors, no lost frames; the Deck decides).

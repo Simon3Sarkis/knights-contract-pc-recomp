@@ -1605,6 +1605,8 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     - **`-fasync-exceptions` is not worth taking off** (kc_flags, `tools/flag_test.py`, counted in machine code, nothing run): without it the test files have
       0.5 % fewer instructions and memory accesses with registers in ctx, 0.8-0.9 % fewer with locals. Locals themselves: 6 % fewer instructions, 22 % fewer
       memory accesses; in the four hot functions counted 1-26 % and 19-39 %.
+    - **Both programs built** (kc_l9, 22:54): 57.1 MB with registers in locals, 68.2 MB without. `kc_memory_test`: the host's copy and fill give the same
+      bytes as the game's in 200,000 calls and are faster at every size from 16 bytes to 16 KB (beside a build, so no exact figures; 1 KB: 370 -> 12 ns copy).
 
 ## Test loop
 
