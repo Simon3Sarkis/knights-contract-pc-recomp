@@ -1548,10 +1548,15 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       `PPCRegister x{}` clears only the first byte of the union; the locals say {.u64 = 0}.
     - Open: how much faster it is (work/lists/n2.txt, old and new in turns; both sides built from one tree).
     - **Second review by the SDK session (21:48): no function of this game or Top Spin 3 decided wrongly, may run; four gaps closed since**
-      (c081e8fe, not compiled yet): a store only saves a register that still holds the caller's value; kept registers changed below a call, also
+      (8b340837; on the shared base 45158a02): a store only saves a register that still holds the caller's value; kept registers changed below a call, also
       through pointers; changes that must not get past a function in ctx for another reason; warnings that name the reader. Measured on both
       games: apart from exception code nothing changes an r or f register for good, only v14-v31 and a few from v64 up.
       `tools/locals_all.sh <label>` runs the whole trial: generator, tests, new code, checks, both programs, memory test.
+    - **Corrected generator run over the game (22:29, kc_l9):** 1,512 of 1,514 instruction tests pass with registers in ctx and in locals (the two known
+      failures), the planted faults fail 274; options off: all 38,520 functions identical; on: 540 in ctx (534 before), 14 functions differ from the
+      reviewed build, rules kept. `cror a,b,b` disassembles as `crmove`, which the generator doesn't know; no such word in this game or Top Spin 3.
+      Four warnings about readers without a setter: sub_82968AE4 is dead code (its only branch comes from 0x82968AD0, which nothing refers to); the
+      other three (r14 r15, f26-f30, v58-v62) not traced; all four stay in ctx.
     - **What the last reader found in the machine code** (counted in the object files, not timed; the 152 functions of the Deck profile, weighted):
       on Windows locals make them 18 % shorter. **On the Deck expect less:** there the compiler already keeps much of ctx in registers
       (loads of such registers 4.7 % of the instructions, stores 10.2 %, most of them cheap). So a gain on the PC says nothing about the Deck.
