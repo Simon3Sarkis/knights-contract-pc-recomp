@@ -16,7 +16,7 @@
 #include <rex/hook.h>
 #include <rex/ppc/func.h>
 
-#include "generated/default/knightscontract_init.h"
+#include "knightscontract_init.h"
 
 REXCVAR_DEFINE_INT32(kc_fence_wait_pause_us, -1, "Knights Contract",
                      "The game's GPU fence wait spin: -1 spins as the game does, 0 yields the thread after "

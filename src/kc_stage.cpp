@@ -32,7 +32,7 @@
 
 #include "kc_stage.h"
 
-#include "generated/default/knightscontract_init.h"
+#include "knightscontract_init.h"
 
 REXCVAR_DEFINE_INT32(kc_start_mission, 0, "Knights Contract",
                      "Testing (later stages): NEW GAME starts at this mission number (episode 1's start mission is "

@@ -10,7 +10,7 @@
 #include <rex/hook.h>
 #include <rex/logging.h>
 
-#include "generated/default/knightscontract_init.h"
+#include "knightscontract_init.h"
 
 REXCVAR_DEFINE_BOOL(kc_log_save_manager, false, "Knights Contract",
                     "Debug: log every state change of the game's save manager (sub_82239070)");

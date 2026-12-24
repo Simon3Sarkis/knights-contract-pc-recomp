@@ -6,6 +6,7 @@
 #   4. the same tour again on that cache: a second start (<Prefix>2).
 # -SkipCapture: steps 3-4 only, on the current build. Usage: & .\tools\shader_proof.ps1 [-Prefix coldon] [-SkipCapture]
 param([string]$Prefix = 'coldon', [switch]$SkipCapture)
+. (Join-Path $PSScriptRoot 'hidden_only.ps1'); Assert-HiddenRun -NoHiddenMode 'this script builds and runs in one; its steps have to go through tools/build.sh and tools/runs.sh, which'
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 Set-Location $root

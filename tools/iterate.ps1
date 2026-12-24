@@ -1,6 +1,7 @@
 # Regenerate, rebuild and run Knights Contract for a while, then print the end of the newest log.
 # Usage: tools\iterate.ps1 [-RunSeconds 60] [-SkipCodegen] [-SkipBuild]
 param([int]$RunSeconds = 60, [switch]$SkipCodegen, [switch]$SkipBuild)
+. (Join-Path $PSScriptRoot 'hidden_only.ps1'); Assert-HiddenRun -NoHiddenMode 'this script (it builds outside the queue too)'
 
 $ErrorActionPreference = 'Continue'
 $root = Split-Path $PSScriptRoot -Parent

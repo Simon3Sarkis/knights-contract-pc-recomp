@@ -1,0 +1,532 @@
+# Functions that read or hand back a register outside the calling convention, and their callers: they keep their registers in
+# ctx when the generator puts registers into C++ locals. Made by tools/check_locals.py --toml; don't edit.
+registers_in_ctx = [
+  0x8219AA58,  # reads r12 after sub_8269BF94
+  0x821E3AB0,  # reads r12 after sub_8269BF94
+  0x821E3C30,  # reads r12 after sub_8269BF94
+  0x821EC9D8,  # reads r12 after sub_8269BF94
+  0x82209788,  # reads f0 after sub_822D79A0
+  0x8223AC20,  # reads r12 after sub_8269BF94
+  0x822529F0,  # reads r12 after sub_8269BF94
+  0x82258FD8,  # reads r12 after sub_8269BF94
+  0x8228B448,  # reads r12
+  0x8228D46C,  # reads r12
+  0x8228DBB8,  # reads r12
+  0x8228DEF8,  # reads r12
+  0x822D79A0,  # leaves f0 for sub_82209788
+  0x822F7D90,  # reads r12 after sub_8269BF94
+  0x8231C188,  # reads r12 after sub_8269BF94
+  0x823BAB60,  # reads r12 after sub_8269BF94
+  0x823C9B80,  # reads f0 after sub_829E9B28
+  0x823DFB00,  # reads f0 after sub_8241DC18
+  0x8240F278,  # reads r12 after sub_8269BF94
+  0x8241DC18,  # leaves f0 for sub_823DFB00
+  0x82430BD8,  # reads f0 after sub_829E9B28
+  0x82462A9C,  # reads r12
+  0x82462EDC,  # reads r12
+  0x82462F64,  # reads r12
+  0x82463000,  # reads r12
+  0x8246493C,  # reads r12
+  0x82464C64,  # reads r12
+  0x82464C8C,  # reads r12
+  0x82464CB8,  # reads r12
+  0x82465AA8,  # reads r12
+  0x82465C34,  # reads r12
+  0x82465C5C,  # reads r12
+  0x82467C98,  # reads r12
+  0x82467CC0,  # reads r12
+  0x824689CC,  # reads r12
+  0x82469EEC,  # reads r12
+  0x8246AA90,  # reads r12
+  0x824A29D0,  # reads r12 after sub_8269BF94
+  0x8257AC08,  # leaves r11 for sub_8261F8C0
+  0x8258F850,  # reads r11 after sub_8257AC08
+  0x825A07C0,  # reads r11 after sub_8257AC08
+  0x825B75B0,  # reads r11 after sub_8257AC08
+  0x825E64B8,  # reads r11 after sub_8257AC08
+  0x825EDF78,  # reads r11 after sub_8257AC08
+  0x825F0378,  # reads r11 after sub_8257AC08
+  0x825F09B8,  # reads r11 after sub_8257AC08
+  0x825F2428,  # reads r11 after sub_8257AC08
+  0x825F3478,  # reads r11 after sub_8257AC08
+  0x825F5B70,  # reads r11 after sub_8257AC08
+  0x82602DE8,  # reads r11 after sub_8257AC08
+  0x82606338,  # reads r11 after sub_8257AC08
+  0x826094B0,  # reads f0 r11 after sub_8257AC08
+  0x82613880,  # reads r11 after sub_8257AC08
+  0x82615990,  # reads r11 after sub_8257AC08
+  0x82615D40,  # reads r11 after sub_8257AC08
+  0x82617040,  # reads r11 after sub_8257AC08
+  0x8261B580,  # reads r11 after sub_8257AC08
+  0x8261E820,  # reads r11 after sub_8257AC08
+  0x8261F8C0,  # reads r11 after sub_8257AC08
+  0x8261FEC8,  # reads r11 after sub_8257AC08
+  0x826219D8,  # reads r11 after sub_8257AC08
+  0x82621C08,  # reads r11 after sub_8257AC08
+  0x82621EF8,  # reads r11 after sub_8257AC08
+  0x82622C38,  # reads r11 after sub_8257AC08
+  0x82623C60,  # reads r11 after sub_8257AC08
+  0x826245F8,  # reads r11 after sub_8257AC08
+  0x82624720,  # reads r11 after sub_8257AC08
+  0x82631B50,  # reads r11 after sub_8257AC08
+  0x8264C538,  # reads r11 after sub_8257AC08
+  0x8264D160,  # reads r11 after sub_8257AC08
+  0x8264E028,  # reads r11 after sub_8257AC08
+  0x8264E458,  # reads r11 after sub_8257AC08
+  0x82652780,  # reads r11 after sub_8257AC08
+  0x82654798,  # reads r11 after sub_8257AC08
+  0x8267B490,  # leaves ctr for sub_8267BB10
+  0x8267BB10,  # reads ctr after sub_8267B490
+  0x82692360,  # reads r12 after sub_8269BF94
+  0x82696D48,  # calls sub_826975F0
+  0x826975C8,  # reads r12
+  0x826975F0,  # reads r12
+  0x82697640,  # calls sub_826978BC
+  0x826978BC,  # reads r12
+  0x826978E4,  # reads r12
+  0x82697938,  # calls sub_82698180
+  0x82698180,  # reads r12
+  0x826981A0,  # reads r12
+  0x8269B104,  # gives r12 to a pointer call
+  0x8269BF94,  # leaves r12 for sub_821E3C30
+  0x8269DAE0,  # reads f14 f15 f16 f17 f18 f19 f20 f21 f22 f23 f24 f25 f26 f27 f28 f29 f30 f31 r14 r15 r16 r17 r18 r1
+  0x8269E368,  # calls sub_8269E4EC
+  0x8269E4CC,  # reads r12
+  0x8269E4EC,  # reads r12
+  0x8269FBA0,  # reads r12 after sub_8269FCC4
+  0x8269FCC4,  # leaves r12 for sub_8269FBA0
+  0x8269FCE8,  # reads r12
+  0x8269FD14,  # reads r12
+  0x8269FD80,  # calls sub_8269FE1C
+  0x8269FE1C,  # reads r12
+  0x8269FE3C,  # reads r12
+  0x8269FFE8,  # calls sub_826A0178
+  0x826A0178,  # reads r12
+  0x826A11C8,  # leaves r11 for sub_826AB208
+  0x826A7F98,  # calls sub_826A80BC
+  0x826A80BC,  # reads r12
+  0x826A80DC,  # reads r12
+  0x826A8160,  # calls sub_826A8298
+  0x826A8278,  # reads r12
+  0x826A8298,  # reads r12
+  0x826A82D8,  # calls sub_826A849C
+  0x826A847C,  # reads r12
+  0x826A849C,  # reads r12
+  0x826A85A8,  # calls sub_826A86F0
+  0x826A86D0,  # reads r12
+  0x826A86F0,  # reads r12
+  0x826A88F8,  # calls sub_826A8B80
+  0x826A8B80,  # reads r12
+  0x826A8BA0,  # reads r12
+  0x826AA990,  # calls sub_826AAA34
+  0x826AAA34,  # reads r12
+  0x826AAA54,  # reads r12
+  0x826AAC70,  # reads r11 after sub_826AAD38
+  0x826AAD38,  # leaves r11 for sub_826AAC70
+  0x826AADA0,  # calls sub_826AAFDC
+  0x826AAFDC,  # reads r31
+  0x826AB208,  # reads r11 after sub_826A11C8
+  0x826AC428,  # calls sub_826AC598
+  0x826AC578,  # reads r12
+  0x826AC598,  # reads r12
+  0x826AC6B8,  # calls sub_826AC7C0
+  0x826AC7C0,  # reads r12
+  0x826AC7E0,  # reads r12
+  0x826F5AA0,  # calls sub_82706628
+  0x826F5B00,  # calls sub_82706398
+  0x826F7E58,  # leaves f0 for sub_826F8800
+  0x826F8800,  # reads f0 after sub_826F7E58
+  0x826FF9D8,  # calls sub_8272D078
+  0x82700E90,  # calls sub_8273A4C0
+  0x82702E70,  # gets back v14 v15 v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 v30 v31
+  0x827061A0,  # calls sub_82702E70
+  0x82706398,  # calls sub_82700E90
+  0x82706628,  # calls sub_826FF9D8
+  0x82723E80,  # leaves f0 for sub_82724B90
+  0x82724380,  # leaves f0 for sub_82724B90
+  0x82724B90,  # reads f0 after sub_82723E80
+  0x82727670,  # hands back v17 v24 v25 v26 v27
+  0x8272D078,  # gets back v17 v24 v25 v26 v27
+  0x8272ED70,  # gets back v14 v16 v17 v18 v19
+  0x8272F5F8,  # leaves v32 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47 v48 v49 v50 v51 v52 v53 v54 v
+  0x82732E88,  # reads v32 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47 v48 v49 v50 v51 v52 v53 v54 v5
+  0x82738708,  # calls sub_827826D8
+  0x827396C0,  # calls sub_82738708
+  0x8273A4C0,  # calls sub_82738708
+  0x8273CF98,  # gets back v23 v25 v26 v27 v29 v30 v31
+  0x827440E8,  # hands back v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 v30 v31
+  0x82746338,  # hands back v14 v15 v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 v30 v31
+  0x82746A18,  # hands back v23 v25 v26 v27 v29 v30 v31
+  0x82747EC0,  # hands back v14 v16 v17 v18 v19
+  0x827482F0,  # hands back v14 v16 v17 v18 v19
+  0x82748890,  # hands back v14 v15 v16 v17 v18 v19 v20 v21 v22 v25 v26 v27 v30 v31
+  0x82748AD0,  # hands back v14 v15 v16 v17 v18 v19 v20 v21 v22 v25 v26 v27 v30 v31
+  0x82767728,  # reads v28 v29 v30 v31
+  0x82767AB0,  # reads v16
+  0x82767DF8,  # reads v31
+  0x8277D228,  # hands back v16 v17 v20 v21 v22 v25
+  0x8277D860,  # hands back v14 v16 v17 v20 v21 v22 v23 v25
+  0x8277ED20,  # hands back v14 v15 v16 v17 v18 v19 v21
+  0x8277F6B0,  # gets back v14 v15 v16 v17 v18 v19 v21
+  0x8277F6C0,  # hands back v24
+  0x8277F970,  # gets back v24
+  0x8277F980,  # gets back v24
+  0x8277F9A0,  # gets back v24
+  0x8277F9B0,  # gets back v24
+  0x827814A8,  # gets back v14 v15 v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 v30 v31
+  0x827826D8,  # calls sub_827814A8
+  0x82787500,  # reads v16
+  0x82788B20,  # reads v24
+  0x82794D40,  # hands back v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 v30 v31
+  0x827950D8,  # hands back v14 v15 v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 v30 v31
+  0x82795598,  # hands back v16 v17 v26 v27 v28 v29 v30 v31
+  0x82796080,  # hands back v19 v20 v21 v22 v23 v25
+  0x827975A0,  # hands back v14 v15 v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 v30 v31
+  0x82797DC0,  # hands back v14 v15 v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 v30 v31
+  0x827E8130,  # reads r12 after sub_8269BF94
+  0x827ED5D8,  # reads r12 after sub_8269BF94
+  0x82821AA0,  # reads f0 after sub_826F7E58
+  0x82851738,  # leaves f0 for sub_828523A8
+  0x82851EF8,  # reads f0 after sub_82851738
+  0x82852160,  # reads f0 after sub_82851738
+  0x828523A8,  # reads f0 after sub_82851738
+  0x82868F78,  # leaves f0 for sub_8286A510
+  0x8286A510,  # reads f0 after sub_82868F78
+  0x82968AE4,  # reads r11
+  0x8297D1C0,  # calls sub_8297D254
+  0x8297D254,  # reads r12
+  0x8297D274,  # reads r12
+  0x8297D548,  # calls sub_8297D61C
+  0x8297D5FC,  # reads r12
+  0x8297D61C,  # reads r12
+  0x8297D740,  # calls sub_8297D7D4
+  0x8297D7D4,  # reads r12
+  0x8297D7F4,  # reads r12
+  0x8297D900,  # calls sub_8297DBBC
+  0x8297DB9C,  # reads r12
+  0x8297DBBC,  # reads r12
+  0x8297E318,  # calls sub_8297E414
+  0x8297E414,  # reads r12
+  0x8297E450,  # calls sub_8297E554
+  0x8297E554,  # reads r12
+  0x8297E574,  # reads r12
+  0x8297E850,  # calls sub_8297E8F4
+  0x8297E8D4,  # reads r12
+  0x8297E8F4,  # reads r12
+  0x8297E938,  # calls sub_8297EAD0
+  0x8297EAB0,  # reads r12
+  0x8297EAD0,  # reads r12
+  0x8297EED0,  # calls sub_8297EF50
+  0x8297EF50,  # reads r12
+  0x8297EF80,  # reads r12
+  0x8297F04C,  # reads r12
+  0x8297F0C0,  # calls sub_8297F144
+  0x8297F144,  # reads r12
+  0x8297F17C,  # reads r12
+  0x8297F510,  # calls sub_8297F634
+  0x8297F634,  # reads r12
+  0x8297F654,  # reads r12
+  0x8297F7F8,  # reads r12 after sub_8297F8D4
+  0x8297F8D4,  # leaves r12 for sub_8297F7F8
+  0x8297F8F8,  # reads r12
+  0x8297F924,  # reads r12
+  0x8297FF40,  # calls sub_8298003C
+  0x8298001C,  # reads r12
+  0x8298003C,  # reads r12
+  0x82981958,  # calls sub_82981A34
+  0x82981A34,  # reads r12
+  0x82981A54,  # reads r12
+  0x829846CC,  # reads r12
+  0x82988B1C,  # reads r12
+  0x82988C00,  # reads r12
+  0x82988C28,  # reads r12
+  0x829890B8,  # reads r12
+  0x829890E0,  # reads r12
+  0x82989614,  # reads r12
+  0x8298983C,  # reads r12
+  0x8298998C,  # reads r12
+  0x829899B4,  # reads r12
+  0x82989C94,  # reads r12
+  0x82989D3C,  # reads r12
+  0x8298A5BC,  # reads r12
+  0x8298A664,  # reads r12
+  0x8298A708,  # reads r12
+  0x8298AA98,  # reads r12
+  0x8298AE78,  # reads r12
+  0x8298AEA0,  # reads r12
+  0x8298AECC,  # reads r12
+  0x8298AFB4,  # reads r12
+  0x8298AFDC,  # reads r12
+  0x8298B008,  # reads r12
+  0x8298B034,  # reads r12
+  0x8298C15C,  # reads r12
+  0x8298C184,  # reads r12
+  0x8298C244,  # reads r12
+  0x8298C318,  # reads r12
+  0x8298C47C,  # reads r12
+  0x8298C53C,  # reads r12
+  0x8298C604,  # reads r12
+  0x8298C8E0,  # reads r12
+  0x8298C9CC,  # reads r12
+  0x8298CA58,  # reads r12
+  0x8298CAF4,  # reads r12
+  0x8298CC84,  # reads r12
+  0x8298CF34,  # reads r12
+  0x8298D184,  # reads r12
+  0x8298D4D4,  # reads r12
+  0x8298D4FC,  # reads r12
+  0x8298D524,  # reads r12
+  0x8298D54C,  # reads r12
+  0x8298D7B4,  # reads r12
+  0x8298D7DC,  # reads r12
+  0x8298D9B4,  # reads r12
+  0x8298D9DC,  # reads r12
+  0x8298E2D0,  # reads r12
+  0x8298E2F8,  # reads r12
+  0x8298E320,  # reads r12
+  0x8298E3DC,  # reads r12
+  0x8298E4BC,  # reads r12
+  0x8298E5F8,  # reads r12
+  0x8298E6B4,  # reads r12
+  0x8298E7BC,  # reads r12
+  0x82990878,  # reads r12
+  0x829908A0,  # reads r12
+  0x82993D98,  # reads r12
+  0x82993DC0,  # reads r12
+  0x8299476C,  # reads r12
+  0x82994794,  # reads r12
+  0x82994A38,  # reads r12
+  0x82994A60,  # reads r12
+  0x82994A8C,  # reads r12
+  0x82994AB8,  # reads r12
+  0x82994AE4,  # reads r12
+  0x82994CD0,  # reads r12
+  0x82994CF8,  # reads r12
+  0x82994D24,  # reads r12
+  0x82994D50,  # reads r12
+  0x82994FFC,  # reads r12
+  0x82995024,  # reads r12
+  0x82997A20,  # reads r12
+  0x82997A48,  # reads r12
+  0x82997A74,  # reads r12
+  0x82997AA0,  # reads r12
+  0x82997ACC,  # reads r12
+  0x82997AF8,  # reads r12
+  0x82997B24,  # reads r12
+  0x82998024,  # reads r12
+  0x82998494,  # reads r12
+  0x8299854C,  # reads r12
+  0x82998574,  # reads r12
+  0x829985A0,  # reads r12
+  0x829986E8,  # reads r12
+  0x82998710,  # reads r12
+  0x8299873C,  # reads r12
+  0x829B91F8,  # reads r12
+  0x829BA040,  # reads r12
+  0x829BA068,  # reads r12
+  0x829BA090,  # reads r12
+  0x829BA0B8,  # reads r12
+  0x829BA49C,  # reads r12
+  0x829BAC20,  # reads r12
+  0x829BAE2C,  # reads r12
+  0x829BAF28,  # reads r12
+  0x829BB080,  # reads r12
+  0x829BB138,  # reads r12
+  0x829BB1B4,  # reads r12
+  0x829BBEC0,  # reads r12
+  0x829BC024,  # reads r12
+  0x829BC04C,  # reads r12
+  0x829BDB20,  # reads r12
+  0x829BDD68,  # reads r12
+  0x829BE598,  # reads r12
+  0x829BEAF0,  # reads r12
+  0x829BEB18,  # reads r12
+  0x829BEB40,  # reads r12
+  0x829BEB68,  # reads r12
+  0x829BEB90,  # reads r12
+  0x829BF080,  # reads r12
+  0x829BF0A8,  # reads r12
+  0x829BF0D0,  # reads r12
+  0x829BF0F8,  # reads r12
+  0x829BF120,  # reads r12
+  0x829BF25C,  # reads r12
+  0x829BF37C,  # reads r12
+  0x829E9B28,  # leaves f0 for sub_82430BD8
+  0x829FE964,  # reads r12
+  0x829FF9CC,  # reads r12
+  0x829FF9F4,  # reads r12
+  0x82A000E4,  # reads r12
+  0x82A00110,  # reads r12
+  0x82A0013C,  # reads r12
+  0x82A0053C,  # reads r12
+  0x82A00688,  # reads r12
+  0x82A00E7C,  # reads r12
+  0x82A00EA4,  # reads r12
+  0x82A00ECC,  # reads r12
+  0x82A00EF4,  # reads r12
+  0x82A00F1C,  # reads r12
+  0x82A00F44,  # reads r12
+  0x82A01780,  # reads r12
+  0x82A017A8,  # reads r12
+  0x82A01A08,  # reads r12
+  0x82A05050,  # reads r12
+  0x82A05720,  # reads r12
+  0x82A05F18,  # reads r12
+  0x82A08254,  # reads r12
+  0x82A08280,  # reads r12
+  0x82A082AC,  # reads r12
+  0x82A082D8,  # reads r12
+  0x82A0A0A0,  # reads r12
+  0x82A0A0C8,  # reads r12
+  0x82A0A2A0,  # reads r12
+  0x82A0A4A0,  # reads r12
+  0x82A0A83C,  # reads r12
+  0x82A0B124,  # reads r12
+  0x82A0B14C,  # reads r12
+  0x82A0B174,  # reads r12
+  0x82A0B19C,  # reads r12
+  0x82A0B1C4,  # reads r12
+  0x82A0BF80,  # reads f0 after sub_82A0EBA8
+  0x82A0EBA8,  # leaves f0 for sub_82A0BF80
+  0x82A175F0,  # reads r12 after sub_8269BF94
+  0x82A1A5A0,  # reads r12
+  0x82A1B0E8,  # reads r12
+  0x82A1B110,  # reads r12
+  0x82A1B13C,  # reads r12
+  0x82A2292C,  # reads r12
+  0x82A23AF0,  # reads r12
+  0x82A240A0,  # calls sub_82A24F90
+  0x82A24350,  # reads r12
+  0x82A24370,  # calls sub_82A24F90
+  0x82A24800,  # calls sub_82A24FEC
+  0x82A24F90,  # gives r12 to a pointer call
+  0x82A24FEC,  # loads every register from memory
+  0x82A25174,  # reads r2
+  0x82A28010,  # gets back v24 v25 v26 v27 v28 v29 v30 v31
+  0x82A28DC0,  # reads v32 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47 v48 v49 v50 v51 v52 v53 v54 v5
+  0x82A28EC8,  # hands back v24 v25 v26 v27 v28 v29 v30 v31
+  0x82A28FD8,  # hands back v24 v25 v26 v27 v28 v29 v30 v31
+  0x82A29138,  # calls sub_8277D228
+  0x82A2B6E8,  # gets back v14 v15 v16 v17 v18 v19 v20 v21 v22 v25 v26 v27 v30 v31
+  0x82A2C0D8,  # leaves v32 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47 v48 v49 v50 v51 v52 v53 v54 v
+  0x82A2C248,  # reads v32 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47 v48 v49 v50 v51 v52 v53 v54 v5
+  0x82A2C358,  # leaves v32 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47 v48 v49 v50 v51 v52 v53 v54 v
+  0x82A2E828,  # gets back v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 v30 v31
+  0x82A2E878,  # gets back v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 v30 v31
+  0x82A2E8C8,  # leaves v32 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47 v48 v49 v50 v51 v52 v53 v54 v
+  0x82A2EC40,  # reads v32 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47 v48 v49 v50 v51 v52 v53 v54 v5
+  0x82A2ED60,  # reads v32 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47 v48 v49 v50 v51 v52 v53 v54 v5
+  0x82A2EE78,  # reads v32 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47 v48 v49 v50 v51 v52 v53 v54 v5
+  0x82A2EFE8,  # reads v32 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47 v48 v49 v50 v51 v52 v53 v54 v5
+  0x82A2F128,  # reads v32 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47 v48 v49 v50 v51 v52 v53 v54 v5
+  0x82A2F2D0,  # reads v32 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47 v48 v49 v50 v51 v52 v53 v54 v5
+  0x82A2F460,  # reads v17 v18 v21 v22 v23 v25
+  0x82A2F6C0,  # reads v32 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47 v48 v49 v50 v51 v52 v53 v54 v5
+  0x82A2FA08,  # reads v32 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47 v48 v49 v50 v51 v52 v53 v54 v5
+  0x82A30008,  # gets back v14 v15 v16 v18 v19 v20 v21 v22 v25 v26
+  0x82A309A8,  # leaves v32 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47 v48 v49 v50 v51 v52 v53 v54 v
+  0x82A356D8,  # leaves v32 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47 v48 v49 v50 v51 v52 v53 v54 v
+  0x82A3ABF8,  # leaves v32 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47 v48 v49 v50 v51 v52 v53 v54 v
+  0x82A3D808,  # leaves v32 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47 v48 v49 v50 v51 v52 v53 v54 v
+  0x82A44C48,  # leaves v32 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47 v48 v49 v50 v51 v52 v53 v54 v
+  0x82A48968,  # gets back v24 v25 v26 v27 v28 v29 v30 v31
+  0x82A49948,  # leaves v32 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47 v48 v49 v50 v51 v52 v53 v54 v
+  0x82A49F90,  # leaves v32 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47 v48 v49 v50 v51 v52 v53 v54 v
+  0x82A4A4E8,  # leaves v32 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47 v48 v49 v50 v51 v52 v53 v54 v
+  0x82A4AA50,  # hands back v17 v18 v19 v20 v21 v22 v23
+  0x82A4ADF8,  # hands back v28 v30
+  0x82A4B0B8,  # reads v69 v72
+  0x82A4B320,  # hands back v20 v21 v28 v30
+  0x82A4BF80,  # hands back v30
+  0x82A4C138,  # hands back v30
+  0x82A4C270,  # hands back v30
+  0x82A4C428,  # reads v64 v65
+  0x82A4C680,  # calls sub_82A4BF80, which changes kept registers
+  0x82A4C6F8,  # gets back v30
+  0x82A4CAA8,  # calls sub_82A4BF80, which changes kept registers
+  0x82A4CB18,  # calls sub_82A4BF80, which changes kept registers
+  0x82A4CED0,  # calls sub_82A4C138, which changes kept registers
+  0x82A4CF40,  # gets back v30
+  0x82A4D2F0,  # calls sub_82A4C138, which changes kept registers
+  0x82A4D360,  # calls sub_82A4C138, which changes kept registers
+  0x82A4D718,  # calls sub_82A4C270, which changes kept registers
+  0x82A4D790,  # gets back v30
+  0x82A4DB40,  # calls sub_82A4C270, which changes kept registers
+  0x82A4DBB0,  # calls sub_82A4C270, which changes kept registers
+  0x82A4DF68,  # hands back v15 v16 v17 v18 v21 v22 v23 v24
+  0x82A4E1F8,  # hands back v24 v25
+  0x82A4E5F8,  # hands back v14 v15 v20 v21 v22 v23 v24 v25 v27
+  0x82A4E8C0,  # hands back v16 v17
+  0x82A4EAC8,  # hands back v16 v23 v24 v25
+  0x82A4ED68,  # hands back v14 v18 v19 v20 v21 v22 v23 v24 v25
+  0x82A4F0C0,  # gets back v15 v16 v17 v18 v21 v22 v23 v24
+  0x82A4F0D8,  # reads v14 v15 v16 v17 v18 v20
+  0x82A4F2F0,  # reads v14 v15 v17
+  0x82A4F6A0,  # reads v24
+  0x82A4FD80,  # gets back v26 v29 v30 v31
+  0x82A4FF40,  # gets back v14 v15 v20 v21 v22 v23 v24 v25 v27
+  0x82A4FF60,  # gets back v16 v23 v24 v25
+  0x82A501A8,  # gets back v16 v23 v24 v25
+  0x82A50728,  # gets back v16 v23 v24 v25
+  0x82A50778,  # gets back v16 v17
+  0x82A50798,  # gets back v14 v18 v19 v20 v21 v22 v23 v24 v25
+  0x82A509E0,  # gets back v14 v18 v19 v20 v21 v22 v23 v24 v25
+  0x82A50F60,  # gets back v14 v18 v19 v20 v21 v22 v23 v24 v25
+  0x82A50FB0,  # hands back v24 v25 v26 v27 v28 v29 v30 v31
+  0x82A51070,  # hands back v24 v25 v26 v27 v28 v29 v30 v31
+  0x82A52150,  # reads v31
+  0x82A52BC8,  # reads v31
+  0x82A54870,  # hands back v14 v17 v18 v19 v20 v25 v26
+  0x82A54AE8,  # hands back v14 v23 v24 v25 v26 v27 v29 v31
+  0x82A54D98,  # hands back v14 v15 v16 v17 v18 v19 v20 v21 v24 v25
+  0x82A55018,  # hands back v15 v16 v17 v18
+  0x82A552B8,  # hands back v14 v17 v19 v20 v21 v23 v27 v29 v30
+  0x82A555E0,  # hands back v14 v15 v16 v17 v18 v19 v20 v21 v22
+  0x82A558A0,  # hands back v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v30
+  0x82A55AD0,  # hands back v14 v15 v23 v24 v25 v26 v27 v28 v29 v31
+  0x82A55D60,  # hands back v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 v30
+  0x82A55F90,  # gets back v14 v17 v18 v19 v20 v25 v26
+  0x82A55FB0,  # gets back v14 v23 v24 v25 v26 v27 v29 v31
+  0x82A55FD0,  # gets back v14 v15 v16 v17 v18 v19 v20 v21 v24 v25
+  0x82A55FF0,  # gets back v15 v16 v17 v18
+  0x82A56010,  # gets back v19 v20 v21 v22 v23 v24 v25
+  0x82A56248,  # gets back v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v30
+  0x82A567C8,  # gets back v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v30
+  0x82A56820,  # gets back v14 v17 v19 v20 v21 v23 v27 v29 v30
+  0x82A56840,  # gets back v14 v15 v23 v24 v25
+  0x82A56A78,  # gets back v14 v15 v23 v24 v25 v26 v27 v28 v29 v31
+  0x82A56FF8,  # gets back v14 v15 v23 v24 v25 v26 v27 v28 v29 v31
+  0x82A57050,  # gets back v14 v15 v16 v17 v18 v19 v20 v21 v22
+  0x82A57070,  # gets back v19 v20 v21 v22 v23 v24 v25
+  0x82A572A8,  # gets back v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 v30
+  0x82A57828,  # gets back v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 v30
+  0x82A57880,  # hands back v17 v18 v19 v20 v21 v23 v24 v25 v29 v31
+  0x82A57A08,  # gets back v17 v18 v19 v20 v21 v23 v24 v25 v29 v31
+  0x82A57DE0,  # gets back v14 v17 v18 v19 v20 v25 v26
+  0x82A57E48,  # gets back v14 v23 v24 v25 v26 v27 v29 v31
+  0x82A57EB0,  # gets back v14 v15 v16 v17 v18 v19 v20 v21 v24 v25
+  0x82A57F18,  # gets back v15 v16 v17 v18
+  0x82A57F80,  # gets back v19 v20 v21 v22 v23
+  0x82A581E8,  # gets back v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v30
+  0x82A587E8,  # gets back v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v30
+  0x82A58868,  # gets back v14 v17 v19 v20 v21 v23 v27 v29 v30
+  0x82A588D0,  # gets back v14 v15 v23
+  0x82A58B38,  # gets back v14 v15 v23 v24 v25 v26 v27 v28 v29 v31
+  0x82A59138,  # gets back v14 v15 v23 v24 v25 v26 v27 v28 v29 v31
+  0x82A591B8,  # gets back v14 v15 v16 v17 v18 v19 v20 v21 v22
+  0x82A59220,  # gets back v19 v20 v21 v22 v23
+  0x82A59488,  # gets back v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 v30
+  0x82A59A88,  # gets back v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 v30
+  0x82A5CAF8,  # calls sub_82A4B0B8
+  0x82A5CC40,  # calls sub_82A4B0B8
+  0x82A5CE98,  # gets back v28 v30
+  0x82A5CFE8,  # gets back v28 v30
+  0x82A5D258,  # gets back v20 v21 v28 v30
+  0x82A5D3B8,  # gets back v20 v21 v28 v30
+  0x82A5D668,  # gets back v20 v21 v28 v30
+  0x82A5DA58,  # gets back v20 v21 v28 v30
+  0x82A5E130,  # leaves v32 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47 v48 v49 v50 v51 v52 v53 v54 v
+  0x82A74470,  # gets back v14 v15 v16 v17 v18 v19 v20 v21 v22 v25 v26 v27 v30 v31
+  0x82A74F18,  # gets back v16 v17 v20 v21 v22 v23 v25
+  0x82A75710,  # gets back v14 v15 v16 v17 v18 v19 v20 v21 v22 v25 v26 v27 v30 v31
+]

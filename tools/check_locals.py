@@ -1,6 +1,8 @@
 """Is it safe to keep guest registers in C++ locals (codegen options *_as_local)? Reads code generated WITHOUT them.
 
-Usage: python -I tools/check_locals.py [generated dir]
+Usage: python -I tools/check_locals.py [--toml FILE] [generated dir]      about a minute, 4 processes at low priority
+--toml writes the list for the generator (registers_in_ctx): every function named under livein, aftercall and handed_back, what
+they call or get called by, and the callers. A register a function only passes on counts as read by it too.
 With the options a register no longer passes between functions through ctx, so this lists every function that relies on it:
   livein   reads r0/r2/r11/r12, r14-r31, f0, f14-f31, v14-v31, v32-v127, cr, ctr, xer before setting it (saving a register the
            ABI keeps to the own stack does not count): it expects it from its caller
@@ -11,10 +13,11 @@ The __save* / __rest* helpers are left out (the option drops the calls to them).
 """
 import collections
 import glob
+import multiprocessing
 import re
 import sys
 
-D = sys.argv[1] if len(sys.argv) > 1 else 'generated/default'
+D = 'generated/default'
 REG = re.compile(r'\bctx\.(r\d+|f\d+|v\d+|cr\d|ctr|xer|reserved)\b')
 FN = re.compile(r'^DEFINE_REX_FUNC\((\w+)\)')
 CALL = re.compile(r'\b(\w+)\(ctx, base\);|REX_CALL_INDIRECT_FUNC\(')
@@ -39,7 +42,8 @@ def tracked(r):
     return kept(r) or given_up(r) or r in ('r2',)
 
 
-def analyse(name, L):
+def analyse(name, L, takes=None):
+    takes = takes or {}
     n = len(L)
     use = [frozenset()] * n; df = [frozenset()] * n; succ = [()] * n; call = [None] * n
     labels = {l[:-1]: i for i, l in enumerate(L) if l.endswith(':') and l.startswith('loc_')}
@@ -85,6 +89,7 @@ def analyse(name, L):
         c = CALL.search(l)
         if c:
             call[i] = c[1] or '?'
+            regs |= takes.get(c[1], frozenset())  # what the callee expects from here
         if l.startswith('return') or '__builtin_trap()' in l or l.startswith('REX_FATAL'):
             succ[i] = ()
         elif l.startswith('goto '):
@@ -162,34 +167,141 @@ def analyse(name, L):
 # Helpers the generated code knows by address only (a scanned entry without a name hides the name): first address of each kind.
 HELP = {'sub_8269B060': '__savegprlr_14', 'sub_8269B0B0': '__restgprlr_14', 'sub_8269B270': '__savefpr_14', 'sub_8269B2BC': '__restfpr_14',
         'sub_8269CFA0': '__savevmx_14', 'sub_8269D238': '__restvmx_14'}
-if __name__ == '__main__':
-    total = 0; kinds = collections.Counter(); out = []
-    for f in sorted(glob.glob(D + '/*_recomp.*.cpp')):
-        name = None; body = []
-        for l in open(f, encoding='utf-8', errors='replace'):
-            m = FN.match(l)
-            if m:
-                name = m[1]; body = []; continue
-            if name and l.startswith('}'):
-                total += 1
-                if not name.startswith(('__save', '__rest')) and name not in HELP:
-                    r = analyse(name, body)
-                    calls = r.pop('calls')
-                    if r:
-                        out.append((name, len(body), r, calls))
-                        for k in r:
-                            kinds[k] += 1
-                name = None; continue
+
+
+def done(name, body):
+    return name, (None if name.startswith(('__save', '__rest')) or name in HELP else body)
+
+
+def functions(path):
+    name = None; body = []
+    for l in open(path, encoding='utf-8', errors='replace'):
+        m = FN.match(l)
+        if m:  # a function ends where the next begins: one with exception scopes has an indented last brace
             if name:
-                s = l.strip()
-                if s and not s.startswith('//'):
-                    body.append(s)
-    print(total, 'functions;', dict(kinds))
-    nosave = {name: set(r['nosave']) for name, _, r, _ in out if 'nosave' in r}
-    for name, n, r, calls in sorted(out, key=lambda x: ('livein' not in x[2], 'aftercall' not in x[2], str(x[2]))):
-        # a callee that changes a register this function reads without setting it: a value handed back
+                yield done(name, body)
+            name = m[1]; body = []; continue
+        if name and l.strip() and not l.startswith('}'):
+            t = l.strip()
+            if not t.startswith('//'):
+                body.append(t)
+    if name:
+        yield done(name, body)
+
+
+def one_file(path):
+    out = []
+    for name, body in functions(path):
+        if body is None:
+            out.append((name, 0, {}, ())); continue
+        r = analyse(name, body); calls = r.pop('calls')
+        out.append((name, len(body), r, tuple(calls)))
+    return path, out
+
+
+def again(args):
+    path, names, takes = args
+    out = []
+    for name, body in functions(path):
+        if name in names:
+            r = analyse(name, body, takes); calls = r.pop('calls')
+            out.append((name, len(body), r, tuple(calls)))
+    return path, out
+
+
+# Found by reading (NOTES 68): they give a register to a function they reach through a pointer, or load all of them from memory.
+BY_HAND = {'sub_82A24F90': 'gives r12 to a pointer call', 'sub_8269B104': 'gives r12 to a pointer call',
+           'sub_82A24FEC': 'loads every register from memory'}
+HARMLESS = ({'cr0'}, {'cr0', 'cr1', 'cr5', 'cr7'})  # mfcr storing condition registers that nobody set
+
+
+def main():
+    a = sys.argv[1:]; toml = ''
+    if a[:1] == ['--toml']:
+        toml = a[1]; a = a[2:]
+    d = a[0] if a else D
+    files = sorted(glob.glob(d + '/*_recomp.*.cpp'))
+    where = {}; res = {}
+    with multiprocessing.Pool(4, initializer=low) as pool:
+        for path, out in pool.imap_unordered(one_file, files):
+            for name, n, r, calls in out:
+                where[name] = path; res[name] = (n, r, calls)
+        callers = collections.defaultdict(set)
+        for name, (n, r, calls) in res.items():
+            for c in calls:
+                callers[c].add(name)
+        # a register that a function only passes on to one it calls
+        takes = {n: frozenset(v[1]['livein']) for n, v in res.items() if 'livein' in v[1] and set(v[1]['livein']) not in HARMLESS}
+        todo = set().union(*[callers[n] for n in takes]) if takes else set()
+        rounds = 0
+        while todo and rounds < 12:
+            rounds += 1; by = collections.defaultdict(set)
+            for n in todo:
+                by[where[n]].add(n)
+            todo = set()
+            for path, out in pool.imap_unordered(again, [(p, n, {c: takes[c] for m in n for c in res[m][2] if c in takes}) for p, n in by.items()]):
+                for name, n, r, calls in out:
+                    res[name] = (n, r, calls); new = frozenset(r.get('livein', ()))
+                    if set(new) not in HARMLESS and new and new != takes.get(name):
+                        takes[name] = new; todo |= callers[name]
+    kinds = collections.Counter(k for n, r, c in res.values() for k in r)
+    print(len(res), 'functions;', dict(kinds), f'; {rounds} rounds for registers passed on')
+    nosave = {n: set(v[1]['nosave']) for n, v in res.items() if 'nosave' in v[1]}
+    need = {}
+
+    def add(name, why):
+        if name in res and not name.startswith(('__save', '__rest')) and name not in HELP:
+            need.setdefault(name, why)
+    for name, (n, r, calls) in res.items():
         back = {c: sorted(nosave[c] & set(r.get('maybe_unset', []) + r.get('livein', []))) for c in calls if c in nosave}
         back = {c: v for c, v in back.items() if v}
         if back:
             r['handed_back'] = back
-        print(name, n, r)
+            add(name, 'gets back ' + ' '.join(sorted(set().union(*back.values()))))
+            for c, v in back.items():
+                add(c, 'hands back ' + ' '.join(v))
+        for c, regs in r.get('aftercall', {}).items():
+            if set(regs) not in HARMLESS and c != '?':
+                add(name, f"reads {' '.join(regs)} after {c}"); add(c, f"leaves {' '.join(regs)} for {name}")
+    for name, why in BY_HAND.items():
+        add(name, why)
+        for c in callers[name]:
+            add(c, f'calls {name}')
+    for name, regs in takes.items():
+        add(name, 'reads ' + ' '.join(sorted(regs)))
+        for c in callers[name]:
+            add(c, f'calls {name}')
+    # A function on the list that changes a kept register without saving it does that in ctx. Its callers then have to save and
+    # restore theirs in ctx as well, so that nobody further up sees the change.
+    for name in [n for n in need if n in nosave and nosave[n] != {'r31'}]:
+        for c in callers[name]:
+            add(c, f'calls {name}, which changes kept registers')
+    for name, (n, r, calls) in sorted(res.items(), key=lambda x: ('livein' not in x[1][1], 'aftercall' not in x[1][1], str(x[1][1]))):
+        if r:
+            print(name, n, r)
+    print(len(need), 'functions have to keep their registers in ctx')
+    if toml:
+        with open(toml, 'w', newline='\n') as f:
+            f.write('# Functions that read or hand back a register outside the calling convention, and their callers: they keep their registers in\n'
+                    '# ctx when the generator puts registers into C++ locals. Made by tools/check_locals.py --toml; don\'t edit.\n'
+                    'registers_in_ctx = [\n')
+            for name in sorted(need, key=lambda n: n[-8:]):
+                m = re.search(r'([0-9A-F]{8})$', name)
+                if m:
+                    f.write(f'  0x{m[1]},  # {need[name][:100]}\n')
+                else:
+                    print('NO ADDRESS:', name, need[name])
+            f.write(']\n')
+
+
+def low():
+    if sys.platform == 'win32':
+        import ctypes
+        k = ctypes.windll.kernel32
+        k.GetCurrentProcess.restype = ctypes.c_void_p
+        k.SetPriorityClass(ctypes.c_void_p(k.GetCurrentProcess()), 0x40)
+
+
+if __name__ == '__main__':
+    low()
+    main()

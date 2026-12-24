@@ -1,4 +1,6 @@
 # Run the game with a test input script, take screenshots, and wait for the script's quit.
+# Started by tools/runs.sh only: hidden, through the shared queue (tools/hidden_only.ps1). KC_ARGS = more arguments for the game
+# (powershell -File breaks one with a colon, like --aspect_ratio=21:9, in two).
 # Usage: & .\tools\run_script.ps1 -Script tests\input\press_start.txt [-Name run1] [-Timeout 180]
 #        [-Save work\saves\main_menu]   start from a copy of this user-data folder (default: empty)
 # Every run gets its own user-data folder, work\userdata\<Name> (saves, profiles), so runs repeat;
@@ -12,6 +14,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $bin = if ($BinDir) { (Resolve-Path $BinDir).Path } else { Join-Path $root 'out\build\win-amd64-relwithdebinfo' }
 $scriptPath = (Resolve-Path $Script).Path
+if ($env:KC_ARGS) { $GameArgs = @($GameArgs) + @($env:KC_ARGS -split '\s+' | Where-Object { $_ }) }
 if (-not $Name) { $Name = [IO.Path]::GetFileNameWithoutExtension($scriptPath) + '_' + (Get-Date -Format 'HHmmss') }
 
 # Same staging as iterate.ps1: runtime DLLs, config, game junction.
@@ -26,6 +29,7 @@ if (-not $BinDir) { Get-ChildItem (Join-Path $root 'third_party\rexglue-sdk\out\
 if (-not $BinDir) { Copy-Item (Join-Path $root 'config\knightscontract.runtime.toml') (Join-Path $bin 'knightscontract.toml') -Force }
 if (-not (Test-Path (Join-Path $bin 'game'))) { cmd /c mklink /J "$(Join-Path $bin 'game')" "$(Join-Path $root 'game')" | Out-Null }
 
+. (Join-Path $PSScriptRoot 'hidden_only.ps1'); Assert-HiddenRun -Bin $bin -GameArgs $GameArgs
 $userData = Join-Path $root "work\userdata\$Name"
 if (Test-Path $userData) { throw "user data folder $userData exists; pick another -Name" }
 New-Item -ItemType Directory -Force $userData | Out-Null
@@ -42,6 +46,7 @@ $runLog = Join-Path $bin "logs\run_$Name.log"
 $args = @("--input_script=`"$scriptPath`"", "--user_data_root=`"$userData`"", "--cache_root=`"$cache`"",
           "--input_script_snap_dir=`"$snapDir`"", "--log_file=`"$runLog`"") + $GameArgs
 $proc = Start-Process (Join-Path $bin 'knightscontract.exe') -WorkingDirectory $bin -ArgumentList $args -PassThru
+$null = $proc.Handle  # without it PowerShell 5.1 forgets the exit code
 "run $Name (pid $($proc.Id))"
 # RTX 4090 only (owner's rule, 2026-12-19): stops this run if its log names another GPU.
 . (Join-Path $PSScriptRoot 'gpu_guard.ps1')
@@ -49,7 +54,7 @@ $proc = Start-Process (Join-Path $bin 'knightscontract.exe') -WorkingDirectory $
 
 # Keys and clicks from the script (snaps called do_...), posted to this game's window only: no focus needed.
 if (Select-String -Path $scriptPath -Pattern 'snap do_' -Quiet) {
-  $post = Start-Process powershell -WindowStyle Hidden -PassThru -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSScriptRoot\post_input.ps1`"", '-Name', $Name
+  $post = Start-Process powershell -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $root "work\runs\$Name.post.txt") -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSScriptRoot\post_input.ps1`"", '-Name', $Name
 }
 
 $deadline = (Get-Date).AddSeconds($Timeout); $lost = $false
@@ -77,3 +82,4 @@ if (Test-Path $snapDir) {
 }
 Select-String -Path $log.FullName -Pattern 'input_script|critical|FATAL|\[error\]' | ForEach-Object { $_.Line.Substring([Math]::Min(26, $_.Line.Length)) }
 if ($lost) { "NOT IN ITS SCENE: $Name"; exit 78 }
+. (Join-Path $PSScriptRoot 'run_end.ps1'); exit (Get-RunEnd -LogPath (Join-Path $runs "$Name.log") -ExitCode $proc.ExitCode)

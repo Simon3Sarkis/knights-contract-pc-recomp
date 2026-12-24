@@ -23,7 +23,7 @@
 #include <rex/ui/flags.h>
 #include <rex/ui/window.h>
 
-#include "generated/default/knightscontract_init.h"
+#include "knightscontract_init.h"
 
 REXCVAR_DEFINE_INT32(kc_frame_rate, 60, "Knights Contract",
                      "Frame rate: 30 (the console's), 60, 90, 120 or any rate up to 360, -1 = the display's refresh "

@@ -1,6 +1,6 @@
 // knightscontract - ReXGlue Recompiled Project
 
-#include "generated/default/knightscontract_init.h"
+#include "knightscontract_init.h"
 
 #include "kc_app.h"
 

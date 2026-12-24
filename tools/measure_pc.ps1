@@ -1,6 +1,6 @@
 # Measure PC gameplay cost: GPU busy %, board W and process CPU time (+ CPU package W) sampled about once a second
 # beside the game's own frame stats, over the input script. Starts the game exactly like run_script.ps1 and copies
-# the log. Run it through _shared\game_run.ps1 -Timing (tools/runs.sh does), which keeps the PC clear.
+# the log. Started by tools/runs.sh only: hidden, alone on the PC (tools/hidden_only.ps1). KC_ARGS = more arguments for the game.
 # tools/meas_analyze.py reads the result.
 # Usage: measure_pc.ps1 -Script tests\input\deck_2004.txt -Name meas_2004 -Save work\saves\after_create
 #        -GameArgs "--kc_start_mission=2004 --kc_frame_rate=0 --log_frame_stats=true" [-Affinity 0xFF]
@@ -23,6 +23,8 @@ $scriptPath = (Resolve-Path $Script).Path
   if (-not $BinDir) { Copy-Item (Join-Path $root 'config\knightscontract.runtime.toml') (Join-Path $bin 'knightscontract.toml') -Force }
   if (-not (Test-Path (Join-Path $bin 'game'))) { cmd /c mklink /J "$(Join-Path $bin 'game')" "$(Join-Path $root 'game')" | Out-Null }
 
+  if ($env:KC_ARGS) { $GameArgs = @($GameArgs) + @($env:KC_ARGS -split '\s+' | Where-Object { $_ }) }
+  . (Join-Path $PSScriptRoot 'hidden_only.ps1'); Assert-HiddenRun -Bin $bin -GameArgs $GameArgs
   $userData = Join-Path $root "work\userdata\$Name"
   if (Test-Path $userData) { throw "user data folder $userData exists; pick another -Name" }
   New-Item -ItemType Directory -Force $userData | Out-Null
@@ -34,7 +36,10 @@ $scriptPath = (Resolve-Path $Script).Path
   $args = @("--input_script=`"$scriptPath`"", "--user_data_root=`"$userData`"", "--cache_root=`"$cache`"",
             "--input_script_snap_dir=`"$snapDir`"", "--log_file=`"$runLog`"") + $GameArgs
   $proc = Start-Process (Join-Path $bin 'knightscontract.exe') -WorkingDirectory $bin -ArgumentList $args -PassThru
-  # -Affinity 0xFF = the first 8 logical processors (4 cores / 8 threads): a stand-in for a low-end PC.
+  $null = $proc.Handle  # without it PowerShell 5.1 forgets the exit code
+  $script:proc = $proc
+  # -Affinity: processors for the game alone. The shared queue pins every run off the first 8 and puts it back every 2 s, so
+  # the 4 core / 8 thread test needs the queue's help first (tools/runs.sh refuses it).
   if ($Affinity) { $proc.ProcessorAffinity = [IntPtr]$Affinity }
   "run $Name (pid $($proc.Id))"
 
@@ -85,3 +90,4 @@ $scriptPath = (Resolve-Path $Script).Path
   "log: work\runs\$Name.log"
 }
 if ($script:lost) { "NOT IN ITS SCENE: $Name"; exit 78 }
+. (Join-Path $PSScriptRoot 'run_end.ps1'); exit (Get-RunEnd -LogPath (Join-Path $root "work\runs\$Name.log") -ExitCode $script:proc.ExitCode)

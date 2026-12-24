@@ -46,7 +46,7 @@
 #include "kc_stage.h"
 #include "kc_wide.h"
 
-#include "generated/default/knightscontract_init.h"
+#include "knightscontract_init.h"
 
 REXCVAR_DEFINE_BOOL(kc_probe_stacks, false, "Knights Contract",
                     "Testing: with kc_probe_frame, the CPU sampler walks the game thread's stack (every 5 ms) and "

@@ -69,3 +69,27 @@ if(NOT WIN32 AND TARGET rexruntime)
         VERBATIM
     )
 endif()
+
+# Trial (tools/locals.sh): the same program from code that keeps guest registers in C++ locals, beside the normal one.
+option(KC_LOCALS "Add knightscontract_locals, built from generated/locals" OFF)
+if(KC_LOCALS AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/generated/locals/sources.cmake")
+    include(generated/locals/sources.cmake)
+    set_source_files_properties(${GENERATED_SOURCES} PROPERTIES COMPILE_OPTIONS "${REXGLUE_RECOMP_OPTIONS}")
+    set(KC_LOCALS_INCLUDES ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${CMAKE_CURRENT_SOURCE_DIR}/generated/locals)
+    add_library(knightscontract_locals_recomp OBJECT EXCLUDE_FROM_ALL ${GENERATED_SOURCES})
+    target_include_directories(knightscontract_locals_recomp PRIVATE ${KC_LOCALS_INCLUDES})
+    target_link_libraries(knightscontract_locals_recomp PRIVATE rex::runtime)
+    rexglue_apply_target_settings(knightscontract_locals_recomp)
+    rexglue_apply_recomp_settings(knightscontract_locals_recomp
+        "${CMAKE_CURRENT_SOURCE_DIR}/generated/locals/knightscontract_pch.h")
+    add_executable(knightscontract_locals EXCLUDE_FROM_ALL WIN32 ${KC_SOURCES})
+    target_include_directories(knightscontract_locals PRIVATE ${KC_LOCALS_INCLUDES} ${REXSDK_DIR}/thirdparty/xxHash)
+    target_link_libraries(knightscontract_locals PRIVATE knightscontract_locals_recomp rex::runtime)
+    rexglue_configure_target(knightscontract_locals GPU_PLUGINS xenos)
+    if(WIN32)
+        target_link_libraries(knightscontract_locals PRIVATE dbghelp winmm)
+    endif()
+    set_target_properties(knightscontract_locals PROPERTIES OUTPUT_NAME knightscontract
+        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/locals)
+endif()

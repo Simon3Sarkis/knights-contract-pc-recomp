@@ -25,7 +25,7 @@
 #include <rex/hook.h>
 #include <rex/logging.h>
 
-#include "generated/default/knightscontract_init.h"
+#include "knightscontract_init.h"
 #include "kc_menu.h"
 #include "kc_mouse.h"
 

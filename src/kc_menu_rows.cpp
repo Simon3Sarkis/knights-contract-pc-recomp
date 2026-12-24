@@ -33,7 +33,7 @@
 #include <rex/logging.h>
 #include <rex/system/kernel_state.h>
 
-#include "generated/default/knightscontract_init.h"
+#include "knightscontract_init.h"
 #include "kc_mouse.h"
 #include "kc_pause.h"
 

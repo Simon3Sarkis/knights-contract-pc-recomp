@@ -16,6 +16,7 @@
 # Logs and the settings file are in {data} (logs\, knightscontract.user.toml).
 # Then: nothing new outside {install} (Documents, AppData, LocalAppData, the desktop, the Start menu).
 param([string]$Zip = '', [string]$Iso = 'F:\Xbox 360 Recomps\Knights Contract (Europe).iso')
+. (Join-Path $PSScriptRoot 'hidden_only.ps1'); Assert-HiddenRun -NoHiddenMode 'the launcher test'
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent

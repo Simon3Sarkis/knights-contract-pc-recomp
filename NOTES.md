@@ -1526,6 +1526,28 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
         sub_8277ED20 that use v14-v31 without saving them (sub_82A57A08 gets v23 / v25 / v29 / v31 back from sub_82A57880).
       - cr0 in the list is only mfcr saving a register nobody reads: harmless.
 
+68. **2026-12-23 - hidden test runs, and registers in locals prepared** (built, nothing run in the game).
+    - **Hidden runs.** SDK 2b1c856f (`test_run_hidden`) is in the build work/bins/hid1223: 99 steps, no error. `tools/runs.sh` starts the game only
+      through Top Spin 3's `work/pc.py` with that switch, silent and without vibration, and refuses a build that doesn't know it. The scripts
+      themselves refuse too when called directly (`tools/hidden_only.ps1`, exit 72; tried on five of them). `post_input.ps1` finds a hidden
+      window by its class: Windows' "main window" of a process is empty for one. **Not run yet:** any of it with the game.
+    - **A build that did nothing said "exit 0"**: Git Bash turns `cmd /c` into a path, so cmd opened and closed. `tools/build.sh` now only
+      believes a line that the build itself writes at its end.
+    - **Registers in locals, the generator** (SDK branch `locals`, one commit, off by default): each function is asked. Registers stay in ctx for
+      the save / restore helpers, functions with exception scopes, funclets and their callers, callers of setjmp, and the
+      game's list (`registers_in_ctx`, config/knightscontract_locals.toml, made by `tools/check_locals.py --toml`). Such a function really calls the
+      helpers; the others drop the calls but still leave the return address in the frame, which the log of a bad call follows.
+    - Proof so far: with the options off all 38,520 functions come out the same to the letter (`tools/locals.sh same`). The instruction tests give
+      the same with and without locals: 1,479 of 1,481 pass, the 2 others fail in both and are known (507 of 1,506 test functions use locals).
+      In the game 34,633 functions use them. `tools/check_locals_code.py` checks the rules in the generated code.
+    - Four readers and a second opinion on each looked for what could break. Found and closed: the six unnamed helpers; `PPCRegister x{}` clears
+      only the first byte of the union; r12 given to a call through a pointer; the stack probe (size in r12); branches by bdz and jump tables
+      to a helper; **the video decoder keeps constants in v64-v72 across calls** (nine functions). Not a danger: waiting loops (guest
+      loads are volatile), callbacks, hooks, setjmp, the many "v14-v31" entries.
+    - `check_locals.py` had skipped the 76 functions with exception scopes (their last brace is indented): 38,444 instead of 38,520.
+    - Open: how much faster it is, nobody knows yet. The arguments r3-r10 and f1-f13 stay in ctx. One risk only a run can show: the handler for
+      device registers knows few instruction forms, and the compiler may now choose others (log "Unable to decode MMIO").
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.
@@ -1536,7 +1558,7 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
   "gpu: <name>" and stop a run whose log names another GPU.
 - Before each run: no more than two games running on this PC (other sessions run GRAW 2, Top Spin 3,
   Forza 3); wait if two are running.
-- Build: `devenv.bat cmake --build out/build/win-amd64-relwithdebinfo` (builds the SDK runtime too).
+- Build: `bash tools/build.sh <label>` (in turn with the other ports; builds the SDK runtime too). Runs: `bash tools/runs.sh <list>`, hidden only (NOTES 68).
 
 ## Tried and wrong
 - Showing late frames at once above 30 FPS (`kc_late_swap_now`, in 8210255, taken out again): the game's swap flags already say so

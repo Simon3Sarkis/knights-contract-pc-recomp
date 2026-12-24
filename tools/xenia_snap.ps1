@@ -6,6 +6,7 @@
 # Screen copies (Xenia has no in-game snap): keep the window uncovered while it runs.
 param([int[]]$At = @(5, 10, 20), [string]$OutDir = "$PSScriptRoot\..\work\snaps\xenia", [string]$Prefix = 'xen',
       [string]$AudioWav = '')
+. (Join-Path $PSScriptRoot 'hidden_only.ps1'); Assert-HiddenRun -NoHiddenMode 'Xenia'
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing

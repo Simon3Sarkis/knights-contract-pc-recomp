@@ -37,7 +37,7 @@
 #include <rex/ui/window.h>
 #include <rex/ui/window_listener.h>
 
-#include "generated/default/knightscontract_init.h"
+#include "knightscontract_init.h"
 #include "kc_menu_rows.h"
 #include "kc_pause.h"
 #include "kc_prompts.h"

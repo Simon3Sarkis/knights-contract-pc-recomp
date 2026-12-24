@@ -1,23 +1,35 @@
 # Knights Contract (Xbox 360, Europe) PC port: plan
 
-## Resume here (paused 2026-12-22 05:55 on the owner's word; nothing is queued or running)
+## Resume here (2026-12-23, evening: building and preparing is allowed, starting the game is not yet)
 
-Start only when the coordinator says the pause is over; read `_shared/ORDER.md` first. Everything is on `main`; no unbuilt source code.
-Queue again, in this order (lists are in work/lists, not in git; builds in work/bins/life0316):
-1. PC, timed, alone: `bash tools/runs.sh work/lists/p1.txt` = `cpu720` (CPU profile of 2004) and `depth4k` (depth switch at 4K:
-   speed, then pictures). If depth4k passes: `vulkan_storage_image_depth_float_loads = true` in config/knightscontract.runtime.toml.
-2. PC, shared: `bash tools/runs.sh work/lists/s3.txt` = `menus4kb` (pause menu, keys, mouse, Quit to Desktop on Windows).
-3. Deck: `RUN_ENV=PERF=1 bash work/lists/deck_list.sh work/lists/deck_perf.txt` = `dperf2` (CPU profile by thread and with callers; delete
-   work/runs/dperf2.remote.txt first, it is from the stopped start).
-4. PC, timed: `unl720` once more; the last one had other programs beside it.
+Rules: `_shared/ORDER.md` from "2026-12-23 16:15" on. Runs only hidden and only through `tools/runs.sh` (NOTES 68); builds only through
+`tools/build.sh <label>`. Work since then lies on the local branches `wip-pause` (this repository) and `wip-pause` / `locals` (SDK clone).
+
+**Ready to run:** `bash tools/runs.sh work/lists/n1.txt`, build work/bins/hid1223, about 22 minutes in all. If the time is short: in this order.
+
+| Run | What it decides | Passed when | Time |
+|---|---|---|---|
+| `kc_menus` (shared) | Does the hidden mode work for this game? Does the pause menu work on Windows by pad, keys and mouse? | exit 0 (ends by its own Quit to Desktop), 15 menu pictures as in the Deck run dmenus, all 13 key and mouse actions sent, GPU switches at 4K: 0.000 % different | 3 min |
+| `kc_depth4k` (alone) | `vulkan_storage_image_depth_float_loads` on for everybody? | faster with it on (`ab_2004.py`), the slowest windows not worse, on / off pictures the same, no other program busy | 4 min |
+| `kc_cpu720` (alone) | Is the PC's limit at 720p the main thread's own work, as on the Deck, or a wait? | 30 or more "kc probe" lines in play. Own work over 85 % = go on with registers in locals; waits over 30 % = first a map of who waits for whom (PLAYBOOK E4) | 3 min |
+| `kc_rates60`, `kc_ratesunl` (alone) | "Unlocked" as the PC's default? | the same scene in each picture of the opening, each move at the same point (`rates_cmp.py`) | 6 min each |
+
+If keys and mouse do nothing in `kc_menus` but the pad works, that is the hidden mode, not the menu: it goes on the list below.
+**After these, once the trial build is accepted:** the same 2004 fight with and without registers in locals (NOTES 68).
+
+**Dropped:** `unl720` (its answer, the 720p limit, is worthless: other programs ran beside it, and the owner has lowered the processor clock
+since; the locals test measures both sides anew), `dperf2` (the Deck profile: a new one after the move to the shared SDK, whose Linux code is different).
+
+**Needs a visible window: a time the owner chooses.** The look of the cursor and a real mouse; fullscreen, the display row and the refresh rate row;
+sound; a real controller; the setup window and RecompLauncher (`tools/test_recomplauncher.ps1`); pictures against Xenia; one final speed figure in
+fullscreen at 4K.
+**Needs the queue's help first:** the test with 4 cores / 8 threads. The queue puts every run on processors 8 to 31 and moves it back every 2 s.
 
 Unfinished work, most valuable first:
-1. **Guest registers in locals** (NOTES 67): the most promising CPU saving, probably for all five ports. Steps: name the helpers in the
-   scanned toml, keep r12 in ctx for funclets (SDK codegen), clear the list of `tools/check_locals.py`, generate into a second folder,
-   build, compare speed and pictures. Not started beyond the check.
-2. Unlocked as the PC default: still a check of fight and cutscene speed against 60.
-3. 4 cores / 8 threads test; Deck 2004 at a locked 60 (55 -> 58 FPS unlocked with the depth switch).
-4. Small: after Map / Record the pause menu's focus goes back to Resume.
+1. **Guest registers in locals** (NOTES 68).
+2. **Move to the shared SDK** (docs/SHARED_SDK.md): the list is written, waits for the coordinator's word.
+3. Deck 2004 at a locked 60 (58 FPS unlocked with the depth switch, before the Linux code model change).
+4. Small: after Map / Record the pause menu's focus goes back to Resume. Needs a way to open the menu on another row (SDK request).
 
 ## Update (2026-12-20 14:55, DeepSeek later session): PC baselines, 2004/103 traces, skip/fast32/fence/sleep, CPU flags
 

@@ -7,7 +7,7 @@
 # From Top Spin 3. Started by run_script.ps1 when the script has such lines; ends with the game.
 param([Parameter(Mandatory = $true)][string]$Name)
 Add-Type @"
-using System; using System.Runtime.InteropServices;
+using System; using System.Runtime.InteropServices; using System.Text;
 public class Post {
   [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
@@ -15,6 +15,19 @@ public class Post {
   [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT p);
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int hh, uint f);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  delegate bool Each(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] static extern bool EnumWindows(Each e, IntPtr l);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(IntPtr h, StringBuilder s, int n);
+  // The game's window, hidden or not (Process.MainWindowHandle knows only visible ones): SDL's own class, and a title
+  // (a hidden run has a second window of that class, without one). Only windows of the desktop this script runs on.
+  public static IntPtr WindowOf(uint wanted) {
+    IntPtr found = IntPtr.Zero;
+    EnumWindows((h, l) => { uint pid; GetWindowThreadProcessId(h, out pid); if (pid != wanted) return true;
+      var s = new StringBuilder(64); GetClassNameW(h, s, 64); if (s.ToString() != "SDL_app") return true;
+      GetWindowTextW(h, s, 64); if (s.Length == 0) return true; found = h; return false; }, IntPtr.Zero);
+    return found; }
   public struct RECT { public int Left, Top, Right, Bottom; }
   public struct POINT { public int X, Y; } }
 "@
@@ -35,7 +48,8 @@ while (-not $game.HasExited) {
   foreach ($f in (Get-ChildItem $dir -Filter 'do_*.bmp' -ErrorAction SilentlyContinue)) {
     if ($done[$f.BaseName]) { continue }
     $done[$f.BaseName] = $true
-    $game.Refresh(); $h = $game.MainWindowHandle
+    $h = [Post]::WindowOf([uint32]$game.Id)
+    if ($h -eq [IntPtr]::Zero) { "$($f.BaseName): THE GAME'S WINDOW WAS NOT FOUND, nothing sent"; continue }
     $a = $f.BaseName.Split('_')
     $r = New-Object Post+RECT; [Post]::GetClientRect($h, [ref]$r) | Out-Null
     $at = { param($m, $w) $x = [int]($r.Right * [double]$a[3] / 1000); $y = [int]($r.Bottom * [double]$a[4] / 1000)

@@ -45,7 +45,7 @@
 
 #include <rex/ui/overlay/launcher_overlay.h>
 
-#include "generated/default/knightscontract_init.h"
+#include "knightscontract_init.h"
 #include "kc_install.h"
 #include "kc_menu.h"
 #include "kc_menu_rows.h"
