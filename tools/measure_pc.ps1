@@ -49,9 +49,10 @@ $scriptPath = (Resolve-Path $Script).Path
   # Sample nvidia-smi + process CPU + RAPL every ~500 ms until quit or timeout.
   $csv = Join-Path $root "work\meas\$Name.csv"
   New-Item -ItemType Directory -Force (Split-Path $csv) | Out-Null
+  $nominal = (Get-CimInstance Win32_Processor | Select-Object -First 1).MaxClockSpeed
   $sw = [System.Diagnostics.Stopwatch]::StartNew()
   $lines = New-Object System.Collections.Generic.List[string]
-  $lines.Add('t_ms,wall_ms,cpu_total_s,gpu_util,gpu_power_w,vram_mb,sm_mhz,sys_cpu_pct,cpu_pkg_w')
+  $lines.Add('t_ms,wall_ms,cpu_total_s,gpu_util,gpu_power_w,vram_mb,sm_mhz,sys_cpu_pct,cpu_pkg_w,cpu_mhz,load_8_15,load_16_31')
   while (-not $proc.HasExited -and $sw.Elapsed.TotalSeconds -lt $Timeout) {
     # A wait for a screen that never came: not where it is meant to measure. Only on the way in, not during play.
     if ($sw.Elapsed.TotalSeconds -lt 150 -and
@@ -62,16 +63,21 @@ $scriptPath = (Resolve-Path $Script).Path
     $wall = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
     $p = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
     $nv = (nvidia-smi --query-gpu=utilization.gpu,power.draw,memory.used,clocks.sm --format=csv,noheader,nounits) -join ','
-    $cput = ''; $sys = ''; $pkg = ''
+    $cput = ''; $sys = ''; $pkg = ''; $mhz = ''; $near = @(); $far = @()
     if ($p) { try { $cput = [math]::Round($p.TotalProcessorTime.TotalSeconds, 2) } catch {} }
     try {
-      $cs = (Get-Counter '\Processor(_Total)\% Processor Time','\Energy Meter(RAPL_Package0_PKG)\Power' -ErrorAction SilentlyContinue).CounterSamples
+      $cs = (Get-Counter '\Processor(_Total)\% Processor Time','\Energy Meter(RAPL_Package0_PKG)\Power',
+        '\Processor Information(_Total)\% Processor Performance','\Processor Information(*)\% Processor Time' -ErrorAction SilentlyContinue).CounterSamples
       foreach ($s in $cs) {
-        if ($s.Path -match 'processor') { $sys = [math]::Round($s.CookedValue, 1) }
+        # The clock while working, and where the work is: 8-15 are the half of the 9950X3D with the big cache, 16-31 the other.
+        if ($s.Path -match 'processor performance') { $mhz = [int]($s.CookedValue / 100 * $nominal) }
+        elseif ($s.Path -match 'processor information') { if ($s.InstanceName -match '^0,(\d+)$') { $n = [int]$Matches[1]; if ($n -ge 16) { $far += $s.CookedValue } elseif ($n -ge 8) { $near += $s.CookedValue } } }
+        elseif ($s.Path -match 'processor') { $sys = [math]::Round($s.CookedValue, 1) }
         elseif ($s.Path -match 'energy') { $pkg = [math]::Round($s.CookedValue / 1000.0, 1) }
       }
     } catch {}
-    $lines.Add("$t,$wall,$cput,$nv,$sys,$pkg")
+    $half = @($near, $far) | ForEach-Object { if ($_) { [math]::Round(($_ | Measure-Object -Average).Average, 1) } else { '' } }
+    $lines.Add("$t,$wall,$cput,$nv,$sys,$pkg,$mhz,$($half[0]),$($half[1])")
     $el = [int]$sw.ElapsedMilliseconds - $t
     if ($el -lt 450) { Start-Sleep -Milliseconds (450 - $el) }
   }

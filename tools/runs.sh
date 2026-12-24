@@ -35,6 +35,12 @@ for spec in "${list[@]}"; do
   IFS='|' read -r kind name script minutes bin args <<< "$spec"
   tool=run_script.ps1; share=(); [ "$kind" = m ] && tool=measure_pc.ps1; [ "$kind" = s ] && share=(--share)
   for try in 1 2 3 4 5; do
+    # An agreed quiet block (PC_BLOCK=HH:MM): pc.py looks at the end of the block only when it is called, so it may not wait longer than that.
+    if [ -n "${PC_BLOCK:-}" ]; then
+      left=$(( ($(date -d "$PC_BLOCK" +%s) - $(date +%s)) / 60 - minutes ))
+      [ $left -lt 0 ] && { echo "$name: no time left before $PC_BLOCK"; exit 75; }
+      export MAXWAITMIN=$left
+    fi
     n="$name"; k=1; while [ -e "work/userdata/$n" ] || [ -e "work/runs/$n.log" ]; do k=$((k+1)); n="${name}_$k"; done
     # The switch stands on the command line too: pc.py looks for it there. Everything else goes through KC_ARGS.
     KC_ARGS="$args --audio_mute=true --hid_rumble_enabled=false" python "$PCPY" run --label "$n" --minutes "$minutes" "${share[@]}" -- \
