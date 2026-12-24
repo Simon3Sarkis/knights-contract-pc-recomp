@@ -1,4 +1,4 @@
-# Second heavy scene: mission 103, the first fight in the burning village, limited by the processor on the Deck (NOTES 50).
+# Second heavy scene: mission 103, the first fight in the burning village (Deck: NOTES 72).
 # perf_2004.txt's way in and its 76 s of play, with deck_103.txt's keys that close the Combo List page. A picture every 12 s or so
 # (f###): the fight can end early and a scene follows (kc103_a1, d_end), so only windows with the fight on the picture count.
 # Flags: --kc_start_mission=103 --log_frame_stats=true --kc_test_full_life=true --kc_frame_rate=0 (time per frame) or 60 (watts)

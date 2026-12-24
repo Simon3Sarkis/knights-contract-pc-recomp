@@ -1615,6 +1615,35 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     are the usual fast clear; the points not looked at). Episode 2004 (trace4k): every logged pass starts at 0,0, every logged copy reads 1x. So
     `vulkan_merge_bands` has nothing to merge here. Not looked at: other episodes and boss fights.
 
+72. **2026-12-24, 2:21 to 3:20 - registers in locals run in the game; the Deck with the package of 2026-12-22** (then everything paused for Twisted Metal).
+    - **Registers in locals: the first run in the game passed** (PC, `kc_on_play_2`, program l8_on, hidden, 60 FPS setting): boot, menu, the whole fight of episode
+      2004, pause; 16 clean pictures, no fault, no new kind of warning. Exit 78 only because the fight was won after about 1:45 and the next scene had begun; the
+      script's last check looks for the fight's gauge. No speed figure: other programs kept the PC 98 % busy. `kc_on_play` before it was ended by a false alarm
+      in pc.py after 95 s, while 1,349 shaders were being prepared (57.7 s beside that load; once per shader cache). **Not run: the program with registers in ctx (l8_off).**
+    - **Deck, mission 103, the first village fight** (`fight_103.txt`, 76 s of play, `tools/play_parts.py`; every picture shows play in the village), the side
+      before G3 / G5 / G7:
+
+      | Setting | Runs | FPS | Slowest frame | Watts | Processor / graphics clock |
+      |---|---|---|---|---|---|
+      | 60 | df103_60a, b, c | 60.0, 60.0, 60.0 (every 2 s window) | 17.7, 32.3, 17.7 ms | 13.56, 13.43, 13.59 | 3345-3454 / 1053-1143 MHz |
+      | unlocked | df103_0a, b, c | 81.1, 80.9, 78.2 | 32.6, 28.0, 31.5 ms | 15.02, 15.10, 14.93 | 2714-2760 / 1537-1574 MHz |
+
+      Unlocked it is NOT plainly limited by the processor (as NOTES 50 says of an older build): graphics 83-100 % busy at nearly full clock, the main thread full too (104 %),
+      the command thread waits 2.5-3.6 ms a frame for the game and 4.7-5.8 ms in the swap. Both share about 15 W. NOTES 50's 51.1 FPS runs are not
+      comparable: longer script, a scene without a fight at the end.
+    - **G7, fence wait with a 100 us sleep: slower in all three runs, no watts saved** (episode 2004, off / on in turns of 12 s): dfen60a 18.02 -> 18.78 ms, dfen60b
+      17.83 -> 18.43, dfen0 (unlocked) 17.19 -> 18.09; watts 14.52 -> 14.55, 14.94 -> 15.03, 14.86 -> 15.41 (4 to 8 readings a side). Stays off on the Deck.
+    - **Depth switch in turns of 12 s at the 60 setting: undecided.** ddep60a 18.78 -> 18.27 ms, ddep60b 17.87 -> 18.13; watts 15.06 -> 15.26, 14.92 -> 14.78. The fight
+      itself changes more than that from turn to turn. NOTES 66 (turns of 5 s, 97 windows, 55.2 -> 58.4 FPS) stays the better measurement. For the next one: short turns,
+      off / on / on / off (GRAW's way). In these runs too the fight was over before the end, so the last turns may show the next scene.
+    - Episode 2004 doesn't hold 60 on the Deck: 54-56 FPS at the 60 setting, at 14.5-15.3 W.
+    - **Profile** (`dperf2` episode 2004, `dperf103`; 60 s, unlocked, our own code only), share of all samples: main thread 30.9 / 30.6 %, command thread 18.1 / 16.2, render
+      thread 13.3 / 14.5, four more 7.5-9.2 each. No hot spot: the biggest function of the main thread is sub_822E94C8 with 4.0 / 3.3 % of it, then sub_8269AB30, 822ECB98, 822E3CB8,
+      822E4070, 829AA730. About 95 % of the main thread is the game's own translated code: what makes all of it cheaper (registers in locals) fits better than single
+      functions. **Callers failed again:** perf records them, but finds no way up the stack (every function has the same value with and without its callees), although the program has
+      `.eh_frame`. The samples lie on the Deck (`runs/dperf2.callers.data`, `dperf103.callers.data`). `KNIGHTSCONTRACT_ALLOW_PTRACE` + stacksample.sh is the other way.
+    - `remote_run.sh` ends our run within seconds when a game is started from Steam (tested with a stand-in: seen after 2 s, our game gone after 4). `tools/deck/turn.sh`: one lock for a whole turn.
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.

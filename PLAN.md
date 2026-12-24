@@ -1,42 +1,37 @@
 # Knights Contract (Xbox 360, Europe) PC port: plan
 
-## Resume here (2026-12-23, 22:00: the hidden checks of the night have the coordinator's word)
+## Resume here (2026-12-24, 3:20: PAUSED on the owner's word of 3:01, everything goes to Twisted Metal)
 
-Rules: `_shared/ORDER.md` from "2026-12-23 16:15" on, last part "the night's test order". Runs only hidden and only through `tools/runs.sh`
-(NOTES 68); builds only through `tools/build.sh <label>`. Work since then lies on the local branches `wip-pause` (this repository) and
-`wip-pause` / `locals` (SDK clone). Nothing of the SDK is pushed until the owner has answered the licence question.
+Nothing of ours runs or waits, on the PC or the Deck. Only the coordinator lifts the pause (`_shared/locks/quiet-owner-pause.lock`). Rules: the end of `_shared/ORDER.md`. Runs only
+hidden, through `tools/runs.sh` (NOTES 68); builds only through `tools/build.sh <label>`. Work lies on the local branches `wip-pause` (here) and `wip-pause` / `locals`
+(SDK clone; `locals` 8b340837 is checked out, 45158a02 on `locals-shared` is the reviewed one for the shared SDK). Nothing of the SDK is pushed until the owner has answered the licence question.
 
-**Tonight, beside others, starts by itself when the PC is ours, no end time** (`work/lists/start_night.sh`: `first.txt`, then `rest.txt`).
-Both programs from one build (kc_l9, 22:54): `l8_off` = registers in ctx, `l8_on` = in locals. Results: NOTES 70.
+**Ready:** two programs from one build, `work/bins/l8_off` (registers in ctx) and `work/bins/l8_on` (in locals). l8_on has run through episode 2004 without a fault (NOTES 72),
+so `work/lists/l8_ok` is there and the speed blocks may start.
+
+**Next steps, in this order, once the coordinator says so:**
+1. **Block A, 35 to 40 minutes alone on the PC:** `bash work/lists/start_speed.sh a HH:MM` (the block's end). Registers in locals, 3 pairs old / new of 76 s of the 2004 fight at 720p unlocked
+   (`python tools/ab_pairs.py kc_g3_old1 kc_g3_new1 kc_g3_old2 kc_g3_new2 kc_g3_old3 kc_g3_new3`; passed: less time per frame in all three, the slowest 1 % not worse), then
+   `kc_g5_mem` (`ab_2004.py --names off,on`), `kc_g7_fence` (`ab_watts.py`), a fourth pair if there is time.
+2. **Block B, 35 minutes:** `start_speed.sh b HH:MM`. `kc_cpu720` (own work of the main thread over 85 % = go on with registers; waits over 30 % = first a map of who waits for whom,
+   PLAYBOOK E4), `kc_rates60` / `kc_ratesunl` ("Unlocked" as the PC's default, `rates_cmp.py`), `kc_loc_open` against kc_rates60, `kc_depth4k` last.
+   Each run prints which processors the game was allowed: the queue gives 8 to 31 (FFFFFF00). Anything less = the run doesn't count.
+3. **Checks beside others:** `bash work/lists/start_night.sh rest` (about 40 minutes; lets the other ports go first):
 
 | Run | What it decides | Passed when |
 |---|---|---|
-| `kc_on_play` (first) | Does the game run with registers in locals? | comes to its end, no TROUBLE line (`run_check.py`), pictures of the fight. Then `touch work/lists/l8_ok` |
-| `kc_off_play` | The same with registers in ctx | no kind of warning that only one has, pictures show the same things |
+| `kc_off_play` | The 2004 fight with registers in ctx, against kc_on_play_2 | no kind of warning that only one has, pictures show the same things (exit 78 after a won fight is fine) |
 | `kc_off_menus`, `kc_on_menus` | Does the pause menu work on Windows by pad, keys and mouse, hidden, in both? | exit 0 (ends by its own Quit to Desktop), 15 menu pictures as in the Deck run dmenus, all 13 key and mouse actions sent, GPU switches at 4K: 0.000 % different (`pic_ab.py`) |
 | `kc_depth_pics` | `vulkan_storage_image_depth_float_loads`: same picture at 4K? | on / off 0.000 % different where on / on is |
-| `kc_mem_try`, `kc_fence_try`, `kc_perf_try`, `kc_rates_try` | Do the scripts of the quiet blocks reach their end? No figures | exit 0 |
+| `kc_mem_try`, `kc_fence_try`, `kc_perf_try`, `kc_rates_try` | Do the scripts reach their end? Not needed if the blocks ran first | exit 0 |
 
-If keys and mouse do nothing in the menu runs but the pad works, that is the hidden mode, not the menu: it goes on the list below.
+   If keys and mouse do nothing in the menu runs but the pad works, that is the hidden mode, not the menu: it goes on the list below.
+4. **Tell the SDK session** (`local_bbf9fe26-67d2-4c7f-92c5-7dc86ae73e19`) the pictures and the figures of on against off: it then merges the generator change. The run itself passed; the figures are missing.
+5. **New Linux build** (WSL, needs the coordinator's word) with G3 and G5, then the Deck again: `fight_103.txt` against tonight's figures (60: 13.4-13.6 W; unlocked: 78-81 FPS at
+   15 W), episode 2004 with short turns off / on / on / off. `NOT_BEFORE="..." bash tools/deck/turn.sh work/lists/deck_turn.txt 120`.
 
-**Speed: quiet blocks A (40 min) and B (30 min).** Off for the night of 2026-12-24 (the owner plays); the coordinator gives a new time, probably in the
-morning. Nothing starts by itself. Then: `work/lists/start_speed.sh a|b HH:MM` (the end); it refuses while `owner-plays.txt` or a `quiet-*.lock` is there or
-`work/lists/l8_ok` is missing.
-- **Block A** (`speed_a.txt`, 9 runs, a fourth pair if there is time): registers in locals, 3 pairs (`ab_pairs.py`: clock, load, others beside each) of 76 s of the 2004 fight at 720p unlocked (passed: less time per frame in all
-  three, the slowest 1 % not worse); `kc_host_memory` (G5) and the depth switch at 4K off / on inside one run (`ab_2004.py --names off,on`); the
-  fence wait (G7) at 60 (`ab_watts.py`: watts, busy processors, no lost frames; the Deck decides).
-- **Block B** (`speed_b.txt`, 4 runs): `kc_cpu720` (own work of the main thread over 85 % = go on with registers; waits over 30 % = first a map of who
-  waits for whom, PLAYBOOK E4); `kc_rates60` / `kc_ratesunl` ("Unlocked" as the PC's default: same scenes, same moves, `rates_cmp.py`); `kc_loc_open`
-  (the opening with registers in locals, against kc_rates60).
-
-**Steam Deck, 2026-12-24 after GRAW, about 3:30, 2 hours at most, the package of 2026-12-22 03:17** (`tools/deck/turn.sh work/lists/deck_turn.txt 120`, one
-deck.lock for the whole turn; starts on GRAW's word = `work/lists/deck_go`, or from 3:30 when the lock has been free for 3 minutes). None of it has run yet.
-- `df103_60a-c`, `df103_0a-c` (`fight_103.txt`): second heavy scene, limited by the processor: time per frame and watts before G3, G5, G7. Only windows
-  whose pictures show the fight count.
-- `dperf2`, `dperf103`: where the processor time goes, by thread and with callers, in both scenes. Not a speed figure.
-- `ddep60a/b` (`ab_depth12.txt`): the depth switch at 60, off and on in turns of 12 s: watts, lost frames.
-- `dfen60a/b`, `dfen0`: G7 itself, already in this package (`kc_fence_wait_pause_us` -1 / 100, only switched during play): watts at 60, time per frame unlocked.
-- Not in this package: `kc_host_memory` (G5) and registers in locals (G3). They need a new Linux build.
+**Tonight's Deck figures** (NOTES 72): mission 103 holds 60 at 13.5 W, 80 FPS unlocked at 15.0 W. Episode 2004: 54-56 FPS at 14.5-15.3 W. The fence sleep (G7) made every run slower: stays off on
+the Deck. The depth switch: undecided tonight, NOTES 66 stands. No single hot function in the profile.
 
 **The next Linux build** configures itself for x86-64-v3 each time (preset and `tools/wsl_build.sh`); not built yet. The Deck folder had v3 by hand already
 (NOTES 43), so the Deck's old figures stay comparable in this point.
@@ -50,7 +45,7 @@ fullscreen at 4K.
 **Needs the queue's help first:** the test with 4 cores / 8 threads. The queue puts every run on processors 8 to 31 and moves it back every 2 s.
 
 Unfinished work, most valuable first:
-1. **Guest registers in locals** (NOTES 68): built and tested without the game; the SDK session reviews 2da15d55.
+1. **Guest registers in locals** (NOTES 68, 70, 72): reviewed and approved, first run in the game passed; speed not measured.
 2. **Move to the shared SDK** (docs/SHARED_SDK.md): the list is written, waits for the coordinator's word.
 3. Deck 2004 at a locked 60 (58 FPS unlocked with the depth switch, before the Linux code model change).
 4. Small: after Map / Record the pause menu's focus goes back to Resume. Needs a way to open the menu on another row (SDK request).
