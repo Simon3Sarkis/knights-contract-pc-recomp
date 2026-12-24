@@ -1615,7 +1615,7 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     are the usual fast clear; the points not looked at). Episode 2004 (trace4k): every logged pass starts at 0,0, every logged copy reads 1x. So
     `vulkan_merge_bands` has nothing to merge here. Not looked at: other episodes and boss fights.
 
-72. **2026-12-24, 2:21 to 3:20 - registers in locals run in the game; the Deck with the package of 2026-12-22** (then everything paused for Twisted Metal).
+72. **2026-12-24, 2:21 to 3:07 - registers in locals run in the game; the Deck with the package of 2026-12-22** (then everything paused for Twisted Metal).
     - **Registers in locals: the first run in the game passed** (PC, `kc_on_play_2`, program l8_on, hidden, 60 FPS setting): boot, menu, the whole fight of episode
       2004, pause; 16 clean pictures, no fault, no new kind of warning. Exit 78 only because the fight was won after about 1:45 and the next scene had begun; the
       script's last check looks for the fight's gauge. No speed figure: other programs kept the PC 98 % busy. `kc_on_play` before it was ended by a false alarm

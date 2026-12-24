@@ -1,6 +1,6 @@
 # Knights Contract (Xbox 360, Europe) PC port: plan
 
-## Resume here (2026-12-24, 3:20: PAUSED on the owner's word of 3:01, everything goes to Twisted Metal)
+## Resume here (2026-12-24, 3:10: PAUSED on the owner's word of 3:01, everything goes to Twisted Metal)
 
 Nothing of ours runs or waits, on the PC or the Deck. Only the coordinator lifts the pause (`_shared/locks/quiet-owner-pause.lock`). Rules: the end of `_shared/ORDER.md`. Runs only
 hidden, through `tools/runs.sh` (NOTES 68); builds only through `tools/build.sh <label>`. Work lies on the local branches `wip-pause` (here) and `wip-pause` / `locals`
