@@ -11,6 +11,8 @@ param([Parameter(Mandatory = $true)][string]$Script, [Parameter(Mandatory = $tru
       [string]$Save = '', [int]$Timeout = 600, [string[]]$GameArgs = @(), [switch]$HaveLock, [switch]$KeepCache,
       [string]$CacheName = '')
 if (-not $CacheName) { $CacheName = $Name }
+# Before the lock is taken or a cache deleted (run_script.ps1 checks the rest): hidden runs only, ORDER.md 2026-12-23.
+if ($env:REX_TEST_RUN_HIDDEN -ne '1') { 'refused: game runs only hidden and through tools/runs.sh'; exit 72 }
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $lock = Join-Path (Split-Path $root -Parent) '_shared\locks\perf.lock'

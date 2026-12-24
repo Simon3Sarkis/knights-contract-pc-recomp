@@ -8,6 +8,7 @@ With the options a register no longer passes between functions through ctx, so t
            ABI keeps to the own stack does not count): it expects it from its caller
   aftercall  reads a register the ABI gives up over a call (r0, r11, r12, f0, v32-v63, cr0/1/5/6/7, ctr, xer) after a call without setting it
   maybe_unset  its own (saved) register, but read before it is set on some path: harmless unless handed_back names a callee
+  switches  stores or loads six or more kept registers somewhere else than on its stack: thread, fiber or exception code
   nosave   changes a register the ABI keeps without saving it first: its caller would see the change through ctx
 The __save* / __rest* helpers are left out (the option drops the calls to them).
 """
@@ -26,6 +27,9 @@ ASSIGN = re.compile(r'^(?:--)?ctx\.(r\d+|f\d+|v\d+|cr\d|ctr|xer|reserved)((?:\.\
 CRSET = re.compile(r'^ctx\.(cr\d)\.(compare|set\w*)')
 VSTORE = re.compile(r'^(?:simde)?_?\w*store\w*\((?:\([^)]*\))?\s*&?ctx\.(v\d+)\b')
 SAVE = re.compile(r'REX_STORE_U64\((?:ctx\.r1\.u32|ctx\.r12\.u32|ea|ctx\.r11\.u32)[^,]*, ctx\.([rf]\d+)\.u64\)')
+
+# load: 1 = register, 2 = base; store: 3 = base, 4 = register
+AWAY = re.compile(r'^ctx\.([rf]\d+)\.u64 = REX_LOAD_U64\(ctx\.(r\d+)\.u32|^REX_STORE_U64\(ctx\.(r\d+)\.u32[^,]*, ctx\.([rf]\d+)\.u64\)')
 
 
 def kept(r):
@@ -160,6 +164,10 @@ def analyse(name, L, takes=None):
         res['livein'] = sorted(live[0] - own)
     if ns:
         res['nosave'] = sorted(ns)
+    # Switching code (threads, fibers, exceptions): six or more kept registers stored to or loaded from another place than the stack.
+    away = {m[1] or m[4] for l in L for m in [AWAY.search(l)] if m and (m[2] or m[3]) not in ('r1', 'r12') and kept(m[1] or m[4])}
+    if len(away) >= 6:
+        res['switches'] = sorted(away)
     res['calls'] = {c for c in call if c}
     return res
 
@@ -263,6 +271,11 @@ def main():
         for c, regs in r.get('aftercall', {}).items():
             if set(regs) not in HARMLESS and c != '?':
                 add(name, f"reads {' '.join(regs)} after {c}"); add(c, f"leaves {' '.join(regs)} for {name}")
+    for name, (n, r, calls) in res.items():
+        if 'switches' in r:
+            add(name, 'switches ' + ' '.join(r['switches'])[:60])
+            for c in callers[name]:
+                add(c, f'calls {name}')
     for name, why in BY_HAND.items():
         add(name, why)
         for c in callers[name]:

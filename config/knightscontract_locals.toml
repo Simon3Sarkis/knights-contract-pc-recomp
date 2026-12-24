@@ -53,6 +53,7 @@ registers_in_ctx = [
   0x82602DE8,  # reads r11 after sub_8257AC08
   0x82606338,  # reads r11 after sub_8257AC08
   0x826094B0,  # reads f0 r11 after sub_8257AC08
+  0x82610190,  # calls sub_826094B0
   0x82613880,  # reads r11 after sub_8257AC08
   0x82615990,  # reads r11 after sub_8257AC08
   0x82615D40,  # reads r11 after sub_8257AC08
@@ -89,7 +90,8 @@ registers_in_ctx = [
   0x826981A0,  # reads r12
   0x8269B104,  # gives r12 to a pointer call
   0x8269BF94,  # leaves r12 for sub_821E3C30
-  0x8269DAE0,  # reads f14 f15 f16 f17 f18 f19 f20 f21 f22 f23 f24 f25 f26 f27 f28 f29 f30 f31 r14 r15 r16 r17 r18 r1
+  0x8269D7C0,  # switches f14 f15 f16 f17 f18 f19 f20 f21 f22 f23 f24 f25 f26 f27 f28 
+  0x8269DAE0,  # switches f14 f15 f16 f17 f18 f19 f20 f21 f22 f23 f24 f25 f26 f27 f28 
   0x8269E368,  # calls sub_8269E4EC
   0x8269E4CC,  # reads r12
   0x8269E4EC,  # reads r12
@@ -132,6 +134,7 @@ registers_in_ctx = [
   0x826AC6B8,  # calls sub_826AC7C0
   0x826AC7C0,  # reads r12
   0x826AC7E0,  # reads r12
+  0x826D6680,  # calls sub_82813400
   0x826F5AA0,  # calls sub_82706628
   0x826F5B00,  # calls sub_82706398
   0x826F7E58,  # leaves f0 for sub_826F8800
@@ -185,6 +188,8 @@ registers_in_ctx = [
   0x82797DC0,  # hands back v14 v15 v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 v30 v31
   0x827E8130,  # reads r12 after sub_8269BF94
   0x827ED5D8,  # reads r12 after sub_8269BF94
+  0x82806B30,  # calls sub_82813400
+  0x82813400,  # switches f22 f24 f26 f27 f28 f29 f30 f31
   0x82821AA0,  # reads f0 after sub_826F7E58
   0x82851738,  # leaves f0 for sub_828523A8
   0x82851EF8,  # reads f0 after sub_82851738
@@ -400,7 +405,7 @@ registers_in_ctx = [
   0x82A24370,  # calls sub_82A24F90
   0x82A24800,  # calls sub_82A24FEC
   0x82A24F90,  # gives r12 to a pointer call
-  0x82A24FEC,  # loads every register from memory
+  0x82A24FEC,  # switches f14 f15 f16 f17 f18 f19 f20 f21 f22 f23 f24 f25 f26 f27 f28 
   0x82A25174,  # reads r2
   0x82A28010,  # gets back v24 v25 v26 v27 v28 v29 v30 v31
   0x82A28DC0,  # reads v32 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47 v48 v49 v50 v51 v52 v53 v54 v5
