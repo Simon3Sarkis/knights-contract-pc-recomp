@@ -1589,6 +1589,12 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
       the console. What the lock also does is keep the game's counters waiting for the GPU thread and the handle table, which use the same
       one. So worth a trial after registers in locals; it needs new generated code, the instruction tests and many starts.
 
+70. **2026-12-23, 22:00 - Linux preset v3, the night's hidden checks** (written, not run yet).
+    - `linux-base` said x86-64-v2; the Linux builds so far got v3 on the command line (NOTES 43), but a new folder would have been v2, without fused
+      multiply-add. Now v3 in the preset, and `tools/wsl_build.sh` configures each time and checks the cache: an existing folder keeps its old flags.
+    - `play_2004.txt` (2 min of the fight, a picture every 10 s, paused pictures before and after) and `depth_pics.txt` (the picture part of `depth_2004.txt`)
+      can share the PC. `tools/runs.sh` leaves the seat for a minute after each shared run. `tools/run_check.py <run> [<run>]` looks for trouble in logs.
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.

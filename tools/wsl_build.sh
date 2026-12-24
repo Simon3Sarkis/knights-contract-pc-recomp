@@ -24,6 +24,11 @@ wsl.exe -d Ubuntu-24.04 -u root -- bash -c 'set -e
   bash "/mnt/f/Xbox 360 Recomps/Knights Contract/tools/wsl_sync.sh"
   cd /root/kc
   find tools -name "*.sh" -exec sed -i "s/\r$//" {} +
+  # Always: a folder configured before keeps the flags it had, whatever the preset says now.
+  nice -n 19 cmake --preset linux-amd64-relwithdebinfo
+  for v in C CXX; do
+    grep -q "^CMAKE_${v}_FLAGS:.*-march=x86-64-v3" out/build/linux-amd64-relwithdebinfo/CMakeCache.txt || { echo "$v is not configured for x86-64-v3"; exit 1; }
+  done
   nice -n 19 cmake --build out/build/linux-amd64-relwithdebinfo --parallel 4
   bash tools/make_deck_package_linux.sh
   mkdir -p "/mnt/f/Xbox 360 Recomps/Knights Contract/dist/knightscontract-deck-linux"

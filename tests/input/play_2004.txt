@@ -1,0 +1,327 @@
+# Does a build play like another one? Episode 2004, 2 minutes of depth_2004.txt's seeded fight with a picture about every 10 s, and the
+# same standing picture (ours paused) before the first step and after the fight. The fight never goes twice the same way, so its pictures
+# show the same things, not the same pixels. Compare two runs with tools/grid.py; the log has to be free of errors.
+# Flags: --kc_start_mission=2004 --kc_frame_rate=60 --log_frame_stats=true --kc_test_full_life=true --hid_virtual_pad=xboxone
+0      log phase: boot
+# The way in (shorter than fixed times, and it stops the run if a screen never comes, exit 78): START until the auto-save
+# message shows, A closes it, NEW GAME and SQUIRE from the main menu, START through the movies until the spell orb of the
+# gauges is there; B closes the Witchcraft page a START too many opens (a dodge in play), and the orb has to be back.
+# (START only from 18 s on: tapped during the logos, the main menu ignored A later in 2 of 3 Deck runs, ddepth2 / ddepth4.)
+18000  pressuntil START 4000 846 480 107 107 105 25 90000
++1000  press LEFT 150
++500   press A 150
++0     waitpixel 593 288 255 255 255 25 30000
++2000  press A 150
++3000  snap way_difficulty
++2000  press A 150
++4000  snap way_loading
++0     pressuntil START 3000 1114 583 138 123 138 30 60000
++1500  press B 150
++2500  waitpixel 1114 583 138 123 138 30 20000
++500   snap way_in
++0      press BACK 120
++1500   log .
++1200  snap w_paused
++0      press B 120
++1500   log .
++0      waitpixel 1114 583 138 123 138 30 20000
++0      log phase: play
++3000   log .
++0      stick L 0 -1 1500
++1500   press X 100
++0      snap f004
++0      log .
++300    press Y 100
++600    press Y 100
++0      stick L 1 0 1500
++1500   press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press B 100
++0      stick L 1 0 1500
++1500   press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L 0.7 -0.7 800
++800    press X 100
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++0      stick L -1 0 2500
++2500   press X 100
++300    press Y 100
++0      snap f015
++600    press Y 100
++300    press RB 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press RB 100
++0      stick L 0 -1 1500
++1500   press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press Y 100
++600    press Y 100
++0      stick L -1 0 1500
++1500   press X 100
++0      stick L 1 0 2500
++2500   press X 100
++0      snap f027
++0      stick L -1 0 1500
++1500   press X 100
++300    press Y 100
++600    press Y 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L -0.7 -0.7 1500
++1500   press X 100
++0      stick L 0 -1 2500
++2500   press X 100
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++0      stick L 0.7 0.7 2500
++2500   press X 100
++0      snap f037
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L -0.7 -0.7 1500
++1500   press X 100
++300    press Y 100
++600    press Y 100
++0      stick L 0.7 -0.7 800
++800    press X 100
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++0      stick L -0.7 -0.7 1500
++1500   press X 100
++0      stick L 1 0 2500
++2500   press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press B 100
++0      stick L -0.7 0.7 2500
++2500   press X 100
++0      snap f050
++250    press X 100
++250    press X 100
++250    press X 100
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++0      stick L 1 0 1500
++1500   press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press Y 100
++600    press Y 100
++0      stick L 0.7 0.7 2500
++2500   press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press Y 100
++600    press Y 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press Y 100
++0      snap f060
++600    press Y 100
++300    press B 100
++0      stick L -0.7 -0.7 1500
++1500   press X 100
++0      stick L 1 0 1500
++1500   press X 100
++0      log .
++0      stick L 0.7 0.7 800
++800    press X 100
++300    press Y 100
++600    press Y 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press B 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L 0.7 -0.7 2500
++2500   press X 100
++0      stick L 0 -1 1500
++1500   press X 100
++0      snap f071
++300    press B 100
++0      stick L 0.7 -0.7 1500
++1500   press X 100
++300    press Y 100
++600    press Y 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L 1 0 800
++800    press X 100
++0      stick L -1 0 800
++800    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L 0 1 800
++800    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press RB 100
++300    press Y 100
++0      snap f082
++600    press Y 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press Y 100
++600    press Y 100
++300    press Y 100
++600    press Y 100
++0      stick L 0.7 -0.7 1500
++1500   press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L 0.7 -0.7 800
++800    press X 100
++0      stick L -1 0 1500
++1500   press X 100
++0      stick L -0.7 0.7 2500
++2500   press X 100
++0      snap f092
++0      stick L 0 1 2500
++2500   press X 100
++0      stick L 1 0 1500
++1500   press X 100
++300    press Y 100
++600    press Y 100
++0      stick L -1 0 2500
++2500   press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press Y 100
++600    press Y 100
++300    press RB 100
++300    press Y 100
++600    press Y 100
++0      snap f102
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L -0.7 -0.7 1500
++1500   press X 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L 0 -1 800
++800    press X 100
++300    press Y 100
++600    press Y 100
++300    press Y 100
++600    press Y 100
++250    press X 100
++250    press X 100
++250    press X 100
++300    press Y 100
++600    press Y 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L -0.7 0.7 800
++800    press X 100
++300    press Y 100
++600    press Y 100
++300    press B 100
++0      snap f112
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++0      stick L 1 0 2500
++2500   press X 100
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++120    press A 80
++250    press X 100
++250    press X 100
++250    press X 100
++300    press B 100
++250    press X 100
++250    press X 100
++250    press X 100
++0      stick L -0.7 0.7 2500
++0      snap d_end
++0      log still in the fight?
++0      waitpixel 1114 583 138 123 138 30 20000
++0      log phase: end
++0      press BACK 120
++1500   log .
++1200  snap e_paused
++0      press B 120
++1500   log .
++0      waitpixel 1114 583 138 123 138 30 20000
++500    quit

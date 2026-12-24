@@ -1,25 +1,33 @@
 # Knights Contract (Xbox 360, Europe) PC port: plan
 
-## Resume here (2026-12-23, evening: building and preparing is allowed, starting the game is not yet)
+## Resume here (2026-12-23, 22:00: the hidden checks of the night have the coordinator's word)
 
-Rules: `_shared/ORDER.md` from "2026-12-23 16:15" on. Runs only hidden and only through `tools/runs.sh` (NOTES 68); builds only through
-`tools/build.sh <label>`. Work since then lies on the local branches `wip-pause` (this repository) and `wip-pause` / `locals` (SDK clone).
+Rules: `_shared/ORDER.md` from "2026-12-23 16:15" on, last part "the night's test order". Runs only hidden and only through `tools/runs.sh`
+(NOTES 68); builds only through `tools/build.sh <label>`. Work since then lies on the local branches `wip-pause` (this repository) and
+`wip-pause` / `locals` (SDK clone). Nothing of the SDK is pushed until the owner has answered the licence question.
 
-**Ready to run:** `bash tools/runs.sh work/lists/n1.txt`, build work/bins/hid1223, about 22 minutes in all. If the time is short: in this order.
+**Tonight, beside others, starts by itself** (`work/lists/start_night.sh` -> `night.txt`, five runs, about 25 min with the pauses). Results: NOTES 70.
 
-| Run | What it decides | Passed when | Time |
-|---|---|---|---|
-| `kc_menus` (shared) | Does the hidden mode work for this game? Does the pause menu work on Windows by pad, keys and mouse? | exit 0 (ends by its own Quit to Desktop), 15 menu pictures as in the Deck run dmenus, all 13 key and mouse actions sent, GPU switches at 4K: 0.000 % different | 3 min |
-| `kc_depth4k` (alone) | `vulkan_storage_image_depth_float_loads` on for everybody? | faster with it on (`ab_2004.py`), the slowest windows not worse, on / off pictures the same, no other program busy | 4 min |
-| `kc_cpu720` (alone) | Is the PC's limit at 720p the main thread's own work, as on the Deck, or a wait? | 30 or more "kc probe" lines in play. Own work over 85 % = go on with registers in locals; waits over 30 % = first a map of who waits for whom (PLAYBOOK E4) | 3 min |
-| `kc_rates60`, `kc_ratesunl` (alone) | "Unlocked" as the PC's default? | the same scene in each picture of the opening, each move at the same point (`rates_cmp.py`) | 6 min each |
+| Run | What it decides | Passed when |
+|---|---|---|
+| `kc_menus` | Does the hidden mode work for this game? Does the pause menu work on Windows by pad, keys and mouse? | exit 0 (ends by its own Quit to Desktop), 15 menu pictures as in the Deck run dmenus, all 13 key and mouse actions sent, GPU switches at 4K: 0.000 % different (`pic_ab.py`) |
+| `kc_loc_play`, `kc_old_play` | Does the game run with registers in locals? | both come to their end, no TROUBLE line and no new kind of warning (`run_check.py kc_loc_play kc_old_play`), pictures show the same things |
+| `kc_depth_pics` | `vulkan_storage_image_depth_float_loads`: same picture at 4K? | on / off 0.000 % different where on / on is |
+| `kc_loc_menus` | The menus and paused pictures with registers in locals | as `kc_menus` |
 
 If keys and mouse do nothing in `kc_menus` but the pad works, that is the hidden mode, not the menu: it goes on the list below.
-**Then registers in locals** (`work/lists/n2.txt`, about 28 minutes): the same 76 s of the 2004 fight, 720p unlocked, old and new in turns, three times
-each (3 min a run). Passed: less time per frame in all three pairs, the slowest 1 % not worse; then `kc_loc_menus` (3 min) and `kc_loc_open` (the opening
-at 60, 6 min) with the same pictures as the normal build, and no "Unable to decode MMIO" in any log.
-**Then G5** (`work/lists/n3.txt`, 4 min, needs the next build): time per frame lower with `kc_host_memory` on. **G7 on the Deck** when it is ours: `ab_fence.txt`
-at 60 FPS, 4 min (NOTES 69).
+
+**Speed, needs quiet blocks (the coordinator asks for them), old and new in turns.** Both need `l8_off` and `l8_on` first: `tools/freeze_build.sh`
+after `tools/locals_all.sh kc_l8`. In a block: `PC_BLOCK=HH:MM bash tools/runs.sh work/lists/speed_a.txt`.
+- **Block A, 35 min** (`speed_a.txt`, 9 runs): registers in locals, 3 pairs of 76 s of the 2004 fight at 720p unlocked (passed: less time per frame in all
+  three, the slowest 1 % not worse); `kc_host_memory` (G5) and the depth switch at 4K off / on inside one run (`ab_2004.py --names off,on`); the
+  fence wait (G7) at 60 (`ab_watts.py`: watts, busy processors, no lost frames; the Deck decides).
+- **Block B, 28 min** (`speed_b.txt`, 4 runs): `kc_cpu720` (own work of the main thread over 85 % = go on with registers; waits over 30 % = first a map of who
+  waits for whom, PLAYBOOK E4); `kc_rates60` / `kc_ratesunl` ("Unlocked" as the PC's default: same scenes, same moves, `rates_cmp.py`); `kc_loc_open`
+  (the opening with registers in locals, against kc_rates60).
+
+**The next Linux build** configures itself for x86-64-v3 each time (preset and `tools/wsl_build.sh`); not built yet. The Deck folder had v3 by hand already
+(NOTES 43), so the Deck's old figures stay comparable in this point.
 
 **Dropped:** `unl720` (its answer, the 720p limit, is worthless: other programs ran beside it, and the owner has lowered the processor clock
 since; the locals test measures both sides anew), `dperf2` (the Deck profile: a new one after the move to the shared SDK, whose Linux code is different).

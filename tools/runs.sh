@@ -3,7 +3,7 @@
 # (ORDER.md, 2026-12-23 evening). It waits for the owner's programs and the other projects, and gives way to them.
 #   tools/runs.sh <list file>     lines: kind  name  script  max-minutes  game arguments...      CHECK=1: only looks at the list
 #   m = measured (measure_pc.ps1, alone), r = run_script.ps1 (alone), s = run_script.ps1 with --share, beside other projects'
-#   checks: menus, pictures, text; never speed. The first argument "bin=work/bins/<name>" is needed: a copy of a build
+#   checks: menus, pictures, text; never speed; 9 minutes at most, and a minute's pause after each. The first argument "bin=work/bins/<name>" is needed: a copy of a build
 #   (tools/freeze_build.sh) that knows the hidden switch, so that a new build doesn't change the runs that wait.
 # Each run starts from the after_create save, silent, without vibration, and ends with one "RUN <name> rc=<n>" line.
 # 0 = came to its end. 76 = gave way: started again under a new name, up to 5 times. 78 = NOT IN ITS SCENE, or ended early.
@@ -20,6 +20,7 @@ while read -r kind name script minutes args; do
   [[ $name =~ ^[A-Za-z0-9_]+$ ]] || e="the name has to be letters, digits and _"
   [[ $minutes =~ ^([2-9]|[12][0-9]|30)$ ]] || e="minutes: 2 to 30"
   [ -f "tests/input/$script" ] || e="no tests/input/$script"
+  [ "$kind" = s ] && [[ $minutes =~ ^[0-9]+$ ]] && [ "$minutes" -gt 9 ] && e="a shared run has 9 minutes at most"
   case "$args" in *aff=*) e="aff= doesn't work in the shared queue: it puts the game back on its processors every 2 s";; esac
   bin="${args%% *}"; case "$bin" in bin=*) bin="${bin#bin=}";; *) e="bin=work/bins/<name> is needed";; esac
   [ -n "$e" ] || [ -f "$bin/knightscontract.exe" ] || e="no $bin"
@@ -44,5 +45,6 @@ for spec in "${list[@]}"; do
     [ $rc -eq 76 ] || break
   done
   [ $rc -eq 0 ] || fail=1
+  [ "$kind" = s ] && sleep "${SEAT_PAUSE:-60}"  # the other ports' turn (ORDER.md, 2026-12-23 21:58)
 done
 exit $fail
