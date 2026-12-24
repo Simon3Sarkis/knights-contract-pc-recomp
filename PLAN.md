@@ -6,12 +6,12 @@ Rules: `_shared/ORDER.md` from "2026-12-23 16:15" on, last part "the night's tes
 (NOTES 68); builds only through `tools/build.sh <label>`. Work since then lies on the local branches `wip-pause` (this repository) and
 `wip-pause` / `locals` (SDK clone). Nothing of the SDK is pushed until the owner has answered the licence question.
 
-**Tonight, beside others, starts by itself when the owner has stopped playing, over by 2:50** (`work/lists/start_night.sh`: `first.txt`, then `rest.txt`).
+**Tonight, beside others, starts by itself when the PC is ours, no end time** (`work/lists/start_night.sh`: `first.txt`, then `rest.txt`).
 Both programs from one build (kc_l9, 22:54): `l8_off` = registers in ctx, `l8_on` = in locals. Results: NOTES 70.
 
 | Run | What it decides | Passed when |
 |---|---|---|
-| `kc_on_play` (first, needed by 2:40) | Does the game run with registers in locals? | comes to its end, no TROUBLE line (`run_check.py`), pictures of the fight. Then `touch work/lists/l8_ok` |
+| `kc_on_play` (first) | Does the game run with registers in locals? | comes to its end, no TROUBLE line (`run_check.py`), pictures of the fight. Then `touch work/lists/l8_ok` |
 | `kc_off_play` | The same with registers in ctx | no kind of warning that only one has, pictures show the same things |
 | `kc_off_menus`, `kc_on_menus` | Does the pause menu work on Windows by pad, keys and mouse, hidden, in both? | exit 0 (ends by its own Quit to Desktop), 15 menu pictures as in the Deck run dmenus, all 13 key and mouse actions sent, GPU switches at 4K: 0.000 % different (`pic_ab.py`) |
 | `kc_depth_pics` | `vulkan_storage_image_depth_float_loads`: same picture at 4K? | on / off 0.000 % different where on / on is |
@@ -19,8 +19,9 @@ Both programs from one build (kc_l9, 22:54): `l8_off` = registers in ctx, `l8_on
 
 If keys and mouse do nothing in the menu runs but the pad works, that is the hidden mode, not the menu: it goes on the list below.
 
-**Speed: quiet blocks A (40 min) and B (30 min).** 3:00 and 3:40 on 2026-12-24 only if at 2:50 `owner-plays.txt` and every `quiet-*.lock` are gone and
-`work/lists/l8_ok` is there (`work/lists/at_0250.sh`); probably they move. A block at a new time: `work/lists/start_speed.sh a|b HH:MM` (the end).
+**Speed: quiet blocks A (40 min) and B (30 min).** Off for the night of 2026-12-24 (the owner plays); the coordinator gives a new time, probably in the
+morning. Nothing starts by itself. Then: `work/lists/start_speed.sh a|b HH:MM` (the end); it refuses while `owner-plays.txt` or a `quiet-*.lock` is there or
+`work/lists/l8_ok` is missing.
 - **Block A** (`speed_a.txt`, 9 runs, a fourth pair if there is time): registers in locals, 3 pairs (`ab_pairs.py`: clock, load, others beside each) of 76 s of the 2004 fight at 720p unlocked (passed: less time per frame in all
   three, the slowest 1 % not worse); `kc_host_memory` (G5) and the depth switch at 4K off / on inside one run (`ab_2004.py --names off,on`); the
   fence wait (G7) at 60 (`ab_watts.py`: watts, busy processors, no lost frames; the Deck decides).

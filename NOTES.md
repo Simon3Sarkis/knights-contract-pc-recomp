@@ -1608,6 +1608,13 @@ Build: RelWithDebInfo, Vulkan, 1280x720 game resolution, presented 2560x1440 on 
     - **Both programs built** (kc_l9, 22:54): 57.1 MB with registers in locals, 68.2 MB without. `kc_memory_test`: the host's copy and fill give the same
       bytes as the game's in 200,000 calls and are faster at every size from 16 bytes to 16 KB (beside a build, so no exact figures; 1 KB: 370 -> 12 ns copy).
 
+71. **2026-12-24 - no bands in Knights Contract** (question from the coordinator: GRAW's merged bands took 14-15 W down to 9-10 W on the Deck).
+    Read from logs we already had, nothing run. 13,600 logged draws (drawlogplay: the first stage in play, about 800 draws a frame; drawlogmovie, drawlog2d):
+    the window offset is 0 in every one, and no run of 12 draws comes twice in a frame. The scene is 1280x720 without MSAA, colour and depth
+    together 7.4 MB, which fits the 10 MB of EDRAM. Every draw on a 4x MSAA surface is a single point or a 3-vertex rectangle, no scenery (rectangles
+    are the usual fast clear; the points not looked at). Episode 2004 (trace4k): every logged pass starts at 0,0, every logged copy reads 1x. So
+    `vulkan_merge_bands` has nothing to merge here. Not looked at: other episodes and boss fights.
+
 ## Test loop
 
 - `tools/iterate.ps1`: codegen, build, short run.
