@@ -19,8 +19,8 @@ Both programs from one build (kc_l9, 22:54): `l8_off` = registers in ctx, `l8_on
 
 If keys and mouse do nothing in the menu runs but the pad works, that is the hidden mode, not the menu: it goes on the list below.
 
-**Speed: quiet blocks agreed for 2026-12-24, A 3:00 to 3:40, B 3:40 to 4:10** (`work/lists/start_speed.sh` waits for them and for the file
-`work/lists/l8_ok`; by 2:40 the build must have passed its tests and one hidden start, else write to the coordinator). In a block: `PC_BLOCK=HH:MM bash tools/runs.sh <list>`; nothing starts that can't end in it.
+**Speed: quiet blocks A (40 min) and B (30 min).** 3:00 and 3:40 on 2026-12-24 only if at 2:50 `owner-plays.txt` and every `quiet-*.lock` are gone and
+`work/lists/l8_ok` is there (`work/lists/at_0250.sh`); probably they move. A block at a new time: `work/lists/start_speed.sh a|b HH:MM` (the end).
 - **Block A** (`speed_a.txt`, 9 runs, a fourth pair if there is time): registers in locals, 3 pairs (`ab_pairs.py`: clock, load, others beside each) of 76 s of the 2004 fight at 720p unlocked (passed: less time per frame in all
   three, the slowest 1 % not worse); `kc_host_memory` (G5) and the depth switch at 4K off / on inside one run (`ab_2004.py --names off,on`); the
   fence wait (G7) at 60 (`ab_watts.py`: watts, busy processors, no lost frames; the Deck decides).
@@ -28,11 +28,20 @@ If keys and mouse do nothing in the menu runs but the pad works, that is the hid
   waits for whom, PLAYBOOK E4); `kc_rates60` / `kc_ratesunl` ("Unlocked" as the PC's default: same scenes, same moves, `rates_cmp.py`); `kc_loc_open`
   (the opening with registers in locals, against kc_rates60).
 
+**Steam Deck, 2026-12-24 after GRAW, about 3:30, 2 hours at most, the package of 2026-12-22 03:17** (`tools/deck/turn.sh work/lists/deck_turn.txt 120`, one
+deck.lock for the whole turn; starts on GRAW's word = `work/lists/deck_go`, or from 3:30 when the lock has been free for 3 minutes). None of it has run yet.
+- `df103_60a-c`, `df103_0a-c` (`fight_103.txt`): second heavy scene, limited by the processor: time per frame and watts before G3, G5, G7. Only windows
+  whose pictures show the fight count.
+- `dperf2`, `dperf103`: where the processor time goes, by thread and with callers, in both scenes. Not a speed figure.
+- `ddep60a/b` (`ab_depth12.txt`): the depth switch at 60, off and on in turns of 12 s: watts, lost frames.
+- `dfen60a/b`, `dfen0`: G7 itself, already in this package (`kc_fence_wait_pause_us` -1 / 100, only switched during play): watts at 60, time per frame unlocked.
+- Not in this package: `kc_host_memory` (G5) and registers in locals (G3). They need a new Linux build.
+
 **The next Linux build** configures itself for x86-64-v3 each time (preset and `tools/wsl_build.sh`); not built yet. The Deck folder had v3 by hand already
 (NOTES 43), so the Deck's old figures stay comparable in this point.
 
 **Dropped:** `unl720` (its answer, the 720p limit, is worthless: other programs ran beside it, and the owner has lowered the processor clock
-since; the locals test measures both sides anew), `dperf2` (the Deck profile: a new one after the move to the shared SDK, whose Linux code is different).
+since; the locals test measures both sides anew).
 
 **Needs a visible window: a time the owner chooses.** The look of the cursor and a real mouse; fullscreen, the display row and the refresh rate row;
 sound; a real controller; the setup window and RecompLauncher (`tools/test_recomplauncher.ps1`); pictures against Xenia; one final speed figure in

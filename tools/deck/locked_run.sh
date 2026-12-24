@@ -3,12 +3,14 @@
 # then 75), runs remote_run.sh with the native package and the fresh save, and gives the lock back at the end.
 #   tools/deck/locked_run.sh <name> <tests/input/x.txt> <minutes> [--flags...]   (in the background)
 #   RUN=run_nested.sh gives the game a display of its own (1280x800) for keys and clicks (post_input.sh); not for timing.
+#   DECK_HELD=1: turn.sh holds the lock for the whole turn already.
 #   PUSH=1 copies the package (dist/knightscontract-deck-linux) to the Deck first, under the same lock.
 # A run with OVERLAP lines (someone else's game started on the Deck meanwhile) ends with 76: not a result;
 # 77 = over its time limit and stopped, 1 = the script never got to its quit.
 cd "$(dirname "$0")/../.." || exit 2
 LOCK="$(pwd)/../_shared/locks/deck.lock"; NAME="$1"; SCRIPT="$2"; MIN="$3"; shift 3
 T0=$(date +%s); last=""
+if [ "${DECK_HELD:-}" != 1 ]; then
 sleep 6  # others waiting get the lock first, between two runs of a list
 until ( set -o noclobber; echo "Knights Contract $NAME, pid $$ $(date +%d_%H:%M), $MIN min" > "$LOCK" ) 2>/dev/null; do
   now="$(cat "$LOCK" 2>/dev/null)"; [ "$now" != "$last" ] && echo "$(date +%T) waiting: $now"; last="$now"
@@ -16,6 +18,7 @@ until ( set -o noclobber; echo "Knights Contract $NAME, pid $$ $(date +%d_%H:%M)
   sleep 2
 done
 trap 'rm -f "$LOCK"' EXIT INT TERM
+fi
 echo "$(date +%T) start $NAME"
 if [ "${PUSH:-}" = 1 ]; then
   CHECK_ONLY=1 bash tools/deck/remote_run.sh check - || exit $?

@@ -27,8 +27,9 @@ SAVE_ENV=""
 # From Forza 3's remote_run.sh; here a Deck that doesn't answer counts as busy.
 OTHERS='SuperOdyssey|fifastreet|forza3(\.exe)?$|topspin|graw|clang|cc1plus|ld\.lld'
 for i in $(seq 1 121); do
-  if procs=$(ssh -n -o ConnectTimeout=8 "$DECK" 'ps -eo comm=') && [ -n "$procs" ]; then
-    other=$(echo "$procs" | grep -E "^($OTHERS|knights)" | sort -u | tr '\n' ' ') || true
+  # Anything started from Steam counts too, whatever it is: that is the owner with the Deck in hand.
+  if procs=$(ssh -n -o ConnectTimeout=8 "$DECK" 'ps -eo comm=; pgrep -f "[S]teamLaunch AppId=" >/dev/null && echo steam-game; true') && [ -n "$procs" ]; then
+    other=$(echo "$procs" | grep -E "^($OTHERS|knights|steam-game)" | sort -u | tr '\n' ' ') || true
   else
     other="no answer over SSH"
   fi
@@ -51,7 +52,8 @@ ssh "$DECK" "cd ~/$DEST && rm -rf userdata-$NAME snaps/$NAME && \
     bash -c 'tools/deck/${RUN:-run.sh} $NAME $SCRIPT$EXTRA > runs/$NAME.out 2>&1' >/dev/null && \
   end=\$((\$(date +%s) + $((LIMIT + 75)))); while [ \$(date +%s) -lt \$end ]; do systemctl --user is-active -q kc-$NAME || break; \
     o=\$(ps -eo comm= | grep -E '^($OTHERS)' | sort -u | tr '\\n' ' '); \
-    [ -n \"\$o\" ] && echo \"OVERLAP \$(date +%T) \$o\"; sleep 3; done; \
+    [ -n \"\$o\" ] && echo \"OVERLAP \$(date +%T) \$o\"; \
+    pgrep -f '[S]teamLaunch AppId=' >/dev/null && { echo \"OVERLAP \$(date +%T) a game from Steam: ours stops\"; systemctl --user stop kc-$NAME; break; }; sleep 3; done; \
   systemctl --user is-active -q kc-$NAME && { echo \"TIMEOUT: stopped kc-$NAME\"; systemctl --user stop kc-$NAME; }; \
   cat runs/$NAME.out"
 mkdir -p work/runs "work/snaps/$NAME"
