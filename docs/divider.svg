@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 24" width="1200" height="24" role="img" aria-label="Section divider">
+  <defs>
+    <linearGradient id="kc-div" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#D92338" stop-opacity="0"/>
+      <stop offset="0.3" stop-color="#B81E37" stop-opacity="0.72"/>
+      <stop offset="0.5" stop-color="#E6B450" stop-opacity="0.95"/>
+      <stop offset="0.7" stop-color="#B81E37" stop-opacity="0.72"/>
+      <stop offset="1" stop-color="#D92338" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="20" y="11" width="1160" height="2" rx="1" fill="url(#kc-div)"/>
+  <!-- Gothic crimson-gold arcane sigil diamond -->
+  <polygon points="600,3 610,12 600,21 590,12" fill="none" stroke="#E6B450" stroke-width="1.8"/>
+  <polygon points="600,7 605,12 600,17 595,12" fill="#D92338"/>
+</svg>

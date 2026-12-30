@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="83% overall progress">
+  <defs>
+    <linearGradient id="kc-p-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#161422"/>
+      <stop offset="1" stop-color="#0B0913"/>
+    </linearGradient>
+    <radialGradient id="kc-p-glow" cx="0.14" cy="0.5" r="0.34">
+      <stop offset="0" stop-color="#D92338" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#D92338" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="kc-p-ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E11D38"/>
+      <stop offset="0.65" stop-color="#C81E37"/>
+      <stop offset="1" stop-color="#E6B450"/>
+    </linearGradient>
+    <linearGradient id="kc-p-bar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#881327"/>
+      <stop offset="0.7" stop-color="#C81E37"/>
+      <stop offset="1" stop-color="#E6A145"/>
+    </linearGradient>
+    <clipPath id="kc-p-card"><rect width="1200" height="300" rx="16"/></clipPath>
+    <clipPath id="kc-p-c1"><rect x="596" y="43" width="520" height="18" rx="9"/></clipPath>
+    <clipPath id="kc-p-c2"><rect x="596" y="92" width="520" height="18" rx="9"/></clipPath>
+    <clipPath id="kc-p-c3"><rect x="596" y="141" width="520" height="18" rx="9"/></clipPath>
+    <clipPath id="kc-p-c4"><rect x="596" y="190" width="520" height="18" rx="9"/></clipPath>
+    <clipPath id="kc-p-c5"><rect x="596" y="239" width="520" height="18" rx="9"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#kc-p-card)">
+    <rect width="1200" height="300" fill="url(#kc-p-bg)"/>
+    <rect width="1200" height="300" fill="url(#kc-p-glow)"/>
+    <line x1="336" y1="30" x2="336" y2="270" stroke="#4D3D59" stroke-opacity="0.65" stroke-width="1.5"/>
+
+    <!-- Gothic arcane magic circle around crimson-gold ring -->
+    <circle cx="168" cy="150" r="115" fill="none" stroke="#E6B450" stroke-opacity="0.28" stroke-width="1.4" stroke-dasharray="10 6 3 6"/>
+    <rect x="92" y="74" width="152" height="152" fill="none" stroke="#D92338" stroke-opacity="0.24" stroke-width="1.4" transform="rotate(45 168 150)"/>
+    <g fill="#E6B450" opacity="0.72">
+      <polygon points="168,26 173,34 168,42 163,34"/>
+      <polygon points="168,258 173,266 168,274 163,266"/>
+      <polygon points="44,150 52,145 60,150 52,155"/>
+      <polygon points="276,150 284,145 292,150 284,155"/>
+    </g>
+    <circle cx="168" cy="150" r="95" fill="none" stroke="#282238" stroke-width="16"/>
+    <circle cx="168" cy="150" r="95" fill="none" stroke="url(#kc-p-ring)" stroke-width="16" stroke-linecap="round" transform="rotate(-90 168 150)" pathLength="100" stroke-dasharray="83 100"/>
+    <text x="168" y="156" text-anchor="middle" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="56" font-weight="800" fill="#FAF6F0">83%</text>
+    <text x="168" y="188" text-anchor="middle" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="1.5" fill="#D4C4A8">OVERALL</text>
+
+    <!-- Five area rows -->
+    <g font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+      <text x="362" y="60" font-size="22" font-weight="600" fill="#F0ECF7">Core game</text>
+      <rect x="596" y="43" width="520" height="18" rx="9" fill="#252036"/>
+      <g clip-path="url(#kc-p-c1)"><rect x="596" y="43" width="422" height="18" fill="url(#kc-p-bar)"/></g>
+      <text x="1178" y="60" text-anchor="end" font-size="23" font-weight="700" fill="#FFFFFF">81%</text>
+
+      <text x="362" y="109" font-size="22" font-weight="600" fill="#F0ECF7">Platforms and input</text>
+      <rect x="596" y="92" width="520" height="18" rx="9" fill="#252036"/>
+      <g clip-path="url(#kc-p-c2)"><rect x="596" y="92" width="413" height="18" fill="url(#kc-p-bar)"/></g>
+      <text x="1178" y="109" text-anchor="end" font-size="23" font-weight="700" fill="#FFFFFF">79%</text>
+
+      <text x="362" y="158" font-size="22" font-weight="600" fill="#F0ECF7">Performance</text>
+      <rect x="596" y="141" width="520" height="18" rx="9" fill="#252036"/>
+      <g clip-path="url(#kc-p-c3)"><rect x="596" y="141" width="410" height="18" fill="url(#kc-p-bar)"/></g>
+      <text x="1178" y="158" text-anchor="end" font-size="23" font-weight="700" fill="#FFFFFF">79%</text>
+
+      <text x="362" y="207" font-size="22" font-weight="600" fill="#F0ECF7">Graphics options</text>
+      <rect x="596" y="190" width="520" height="18" rx="9" fill="#252036"/>
+      <g clip-path="url(#kc-p-c4)"><rect x="596" y="190" width="498" height="18" fill="url(#kc-p-bar)"/></g>
+      <text x="1178" y="207" text-anchor="end" font-size="23" font-weight="700" fill="#FFFFFF">96%</text>
+
+      <text x="362" y="256" font-size="22" font-weight="600" fill="#F0ECF7">Player features</text>
+      <rect x="596" y="239" width="520" height="18" rx="9" fill="#252036"/>
+      <g clip-path="url(#kc-p-c5)"><rect x="596" y="239" width="461" height="18" fill="url(#kc-p-bar)"/></g>
+      <text x="1178" y="256" text-anchor="end" font-size="23" font-weight="700" fill="#FFFFFF">89%</text>
+    </g>
+  </g>
+  <rect x="0.75" y="0.75" width="1198.5" height="298.5" rx="16" fill="none" stroke="#6E5468" stroke-width="1.5"/>
+</svg>

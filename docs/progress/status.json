@@ -1,0 +1,131 @@
+{
+ "version": "work in progress",
+ "summary": "60 FPS play, 4K, wide screens, setup and PC settings work, while playing through later stages and bosses, above-60 speed checks and heavy Steam Deck fights remain open.",
+ "areas": [
+  {
+   "name": "Core game",
+   "share": 45,
+   "parts": [
+    {
+     "name": "Campaign and game modes",
+     "progress": 65,
+     "weight": 3,
+     "text": "Menus, saves, cutscenes, the first stage and the start of every later episode load and play. Full later stages, bosses and most movies have not been played through yet."
+    },
+    {
+     "name": "Graphics and sound",
+     "progress": 85,
+     "weight": 3,
+     "text": "Higher resolutions look clean without edge lines and audio works, with early scenes matching the console. Later stages, bosses and cutscenes still need checking."
+    },
+    {
+     "name": "First-start setup",
+     "progress": 100,
+     "weight": 2,
+     "text": "Checks your European disc, installs the game, prepares shaders, creates shortcuts with the game's icon and redoes shaders after a driver update."
+    }
+   ],
+   "value": 81.25
+  },
+  {
+   "name": "Platforms and input",
+   "share": 15,
+   "parts": [
+    {
+     "name": "Windows",
+     "progress": 85,
+     "weight": 3,
+     "text": "Runs at 60 FPS on Windows with setup and PC options ready. No public download is out yet."
+    },
+    {
+     "name": "Steam Deck and Linux",
+     "progress": 70,
+     "weight": 3,
+     "text": "Native Linux build runs near 60 FPS in normal play on Steam Deck with no shader stutter. Heavy crowd fights and early scenes still dip around 50 FPS, and final Linux packaging is still open."
+    },
+    {
+     "name": "Keyboard, mouse and controllers",
+     "progress": 85,
+     "weight": 2,
+     "text": "Action-game keyboard and mouse layout, menu mouse, Xbox, PlayStation, Switch and Steam controllers and automatic button icons work. Full play checks by hand with real controllers remain open."
+    }
+   ],
+   "value": 79.375
+  },
+  {
+   "name": "Performance",
+   "share": 15,
+   "parts": [
+    {
+     "name": "No shader stutter",
+     "progress": 90,
+     "weight": 3,
+     "text": "Shaders are prepared before play so none build during gameplay on Windows or Steam Deck. Two rare brief pauses seen once on a fresh Steam Deck start are still being looked into."
+    },
+    {
+     "name": "60 FPS and higher rates",
+     "progress": 80,
+     "weight": 3,
+     "text": "Plays at 60 FPS by default at normal game speed (with cutscenes at 30 FPS) and offers a live 30 / 60 FPS switch; hints end slightly earlier at 60. Modes above 60 FPS wait on fight and cutscene speed checks."
+    },
+    {
+     "name": "Steam Deck speed",
+     "progress": 60,
+     "weight": 2,
+     "text": "Normal exploration holds 60 FPS on Steam Deck. Reaching a steady 60 FPS in heavy crowd battles and lowering battery draw remain open."
+    }
+   ],
+   "value": 78.75
+  },
+  {
+   "name": "Graphics options",
+   "share": 12,
+   "parts": [
+    {
+     "name": "High resolutions",
+     "progress": 95,
+     "weight": 3,
+     "text": "Resolutions up to 4K render without edge lines and switch live without restarting. A final 4K speed and picture check is open."
+    },
+    {
+     "name": "Wide screens",
+     "progress": 95,
+     "weight": 2,
+     "text": "21:9 and 32:9 widen the world while keeping menus centred and play HUD pieces at the corners; 16:10 and 4:3 keep black bars."
+    },
+    {
+     "name": "Performance overlay",
+     "progress": 100,
+     "weight": 1,
+     "text": "Game-themed overlay using the game's own font stays clear of the HUD across standard and wide screens."
+    }
+   ],
+   "value": 95.83333333333333
+  },
+  {
+   "name": "Player features",
+   "share": 13,
+   "parts": [
+    {
+     "name": "In-game PC SETTINGS and Exit",
+     "progress": 100,
+     "weight": 3,
+     "text": "Built into the title and pause menus using the game's own look, with Apply, Discard, Defaults prompts and live changes."
+    },
+    {
+     "name": "Pause menu",
+     "progress": 75,
+     "weight": 2,
+     "text": "A cleaner pause menu works on Steam Deck. Mouse and keyboard checks on Windows and keeping cursor focus after opening Map or Record remain open."
+    },
+    {
+     "name": "RecompLauncher",
+     "progress": 85,
+     "weight": 2,
+     "text": "Ready for RecompLauncher with disc checks, shader preparation and settings sync. A run inside RecompLauncher itself is still open."
+    }
+   ],
+   "value": 88.57142857142857
+  }
+ ]
+}

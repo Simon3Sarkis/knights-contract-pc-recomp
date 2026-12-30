@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="34" viewBox="0 0 640 34" role="img" aria-label="83% overall">
+  <defs>
+    <clipPath id="clip-overall">
+      <rect width="640" height="34" rx="6"/>
+    </clipPath>
+    <linearGradient id="bg-overall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1B1928"/>
+      <stop offset="1" stop-color="#100E19"/>
+    </linearGradient>
+    <linearGradient id="fg-overall" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7A1324"/>
+      <stop offset="0.68" stop-color="#B81E37"/>
+      <stop offset="1" stop-color="#D47439"/>
+    </linearGradient>
+    <pattern id="pat-overall" width="14" height="14" patternUnits="userSpaceOnUse">
+      <polygon points="7,1 13,7 7,13 1,7" fill="none" stroke="#F5D07A" stroke-opacity="0.11" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <g clip-path="url(#clip-overall)">
+    <rect width="640" height="34" fill="url(#bg-overall)"/>
+    <rect width="531" height="34" fill="url(#fg-overall)"/>
+    <rect width="531" height="34" fill="url(#pat-overall)"/>
+    <rect width="531" height="1" fill="#FDE6B8" fill-opacity="0.4"/>
+    <rect width="640" height="34" rx="6" fill="none" stroke="#7A6248" stroke-width="1.4" stroke-opacity="0.5"/>
+  </g>
+  <text x="50%" y="22.8" text-anchor="middle" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="none" stroke="#09070F" stroke-opacity="0.82" stroke-width="2.4" stroke-linejoin="round">83% overall</text>
+  <text x="50%" y="22.8" text-anchor="middle" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF">83% overall</text>
+</svg>
